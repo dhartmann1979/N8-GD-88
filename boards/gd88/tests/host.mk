@@ -40,13 +40,14 @@ gd88PathsTest: $(HERE)gd88PathsTest.c $(ROOT)/boards/gd88/paths_gd88.c $(HERE)ho
 	$(CC) $(CFLAGS) -I$(dir $<)hostplat -I$(ROOT)/hal -I$(ROOT)/boards/gd88 -I$(ROOT)/platform/hrc7000 -I$(dir $<)../common \
 		-Wshadow -o $@ $<
 
-run-boards:: gd88PathsTest gd88CalTest bootGd88Test bootGd88bTest gd88bBoardTest gd88bBoardTestTx
+run-boards:: gd88PathsTest gd88CalTest bootGd88Test bootGd88bTest gd88bBoardTest gd88bBoardTestTx gd88PanelTest
 	./gd88PathsTest
 	./gd88CalTest
 	./bootGd88Test
 	./bootGd88bTest
 	./gd88bBoardTest
 	./gd88bBoardTestTx
+	./gd88PanelTest
 
 # N8: which init set the panel gets: a known ID (0xC505, 0x1193) over the panel record, the record over the default
 TESTS   += gd88PanelTest
