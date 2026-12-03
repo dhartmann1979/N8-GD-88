@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// Copyright (c) 2026 Die N8schicht (N8 theme and boot screen)
+// Copyright (c) 2026 Die N8schicht (N8 theme, boot screen and N8 menu)
 // Home, quick settings and the boot splash, laid out from the display size (docs/ux/information-architecture.md 3, 5;
 // docs/ux/wireframes). Regions top to bottom: status strip, place, talk target, activity, hint row.
 #include <string.h>
@@ -31,6 +31,24 @@ static uint8_t ui_accent;	// UI_ACCENT_*
 #define N8_BLUE	RGB565(0x5A, 0xC8, 0xFA)
 #define N8_BG	RGB565(0x0B, 0x0F, 0x1A)
 static bool ui_strip_fill;
+
+#if CONFIG_N8_MENU
+static int n8_mark_width(int h);
+static void draw_n8_mark(int x, int y, int h);
+
+#include "n8_icons.inc"
+
+// One N8 menu icon (tools/n8_menu_icons.py) at x, y in color c
+static void draw_n8_icon(int x, int y, uint8_t icon, color_t c)
+{
+	for (int r = 0; r < N8_ICON_PX; r++) {
+		uint16_t bits = n8_icons[icon][r];
+		for (int k = 0; k < N8_ICON_PX; k++)
+			if (bits & (0x8000u >> k))
+				gfx_pixel(x + k, y + r, c);
+	}
+}
+#endif
 
 // The highlight color over the theme's own (Settings > Display), one shade per color for both the filled status strip
 // (reverse video: the color as background, text and icons black) and the focus highlight (black text), so the two
@@ -120,6 +138,7 @@ void ui_theme_set(uint8_t theme)
 		ui_col.idle = ui_col.hint_bg = NIGHT_R1;
 		ui_col.pill_fg = RGB565(0, 0, 0);	// on the brightest red
 		ui_col.idle_fg = NIGHT_R4;
+		ui_col.banner = NIGHT_R1;
 		accent_apply();
 		return;
 	}
@@ -136,6 +155,7 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = RGB565(64, 128, 232);
 		ui_col.hint_bg = RGB565(224, 224, 224);
 		ui_col.priv = RGB565(0, 72, 200);
+		ui_col.banner = RGB565(216, 236, 252);	// a pale N8 blue
 	} else if (theme == UI_THEME_HIGH_CONTRAST) {
 		// High contrast: pure black and white, saturated meaning colors, nothing gray
 		ui_col.bg = RGB565(0, 0, 0);
@@ -148,6 +168,7 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = RGB565(0, 0, 255);
 		ui_col.hint_bg = RGB565(0, 0, 0);
 		ui_col.priv = RGB565(0, 255, 255);
+		ui_col.banner = ui_col.bg;		// nothing gray: the banner is its N8 blue rule
 	} else {
 		// N8 (the default, formerly Dark): Die N8schicht's night blue. Navy black background, blue-gray secondary
 		// text and rules, the N8 blue (#5ac8fa) as the highlight (accent_apply)
@@ -162,6 +183,7 @@ void ui_theme_set(uint8_t theme)
 		ui_col.focus = N8_BLUE;
 		ui_col.hint_bg = RGB565(20, 28, 44);
 		ui_col.priv = RGB565(150, 130, 255);
+		ui_col.banner = RGB565(18, 38, 66);	// the title banner: deep N8 blue, white text on it 14:1
 	}
 	ui_col.idle_fg = ui_col.pill_fg;
 	accent_apply();
@@ -193,6 +215,7 @@ void ui_layout_init(void)
 		ui_col.bg = 0; ui_col.fg = ui_col.dim = ui_col.line = ui_col.tx = ui_col.rx = ui_col.warn = ui_col.idle = ui_col.focus = ui_col.priv = 1;
 		ui_col.pill_fg = ui_col.pill_dark_fg = ui_col.idle_fg = 0;
 		ui_col.hint_bg = 0;
+		ui_col.banner = 0;
 	}
 
 	ui_theme_set(ui_theme);
@@ -599,6 +622,28 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		return L->strip_h;
 	// Tall display: the title on its own row, underlined
 	int y = L->strip_h;
+#if CONFIG_N8_MENU
+	// N8: the row is a banner. The N8 mark at its left, the title on the deep blue, an N8 blue rule under it. Same
+	// height as the plain row, so every screen keeps its rows
+	int mh = f->h - 6;
+	if (mh >= 8) {
+		bool mono = gfx_bpp() == 1;
+		gfx_fill(0, y, w, f->h + 2, mono ? ui_col.bg : ui_col.banner);
+		int mx = 3 + (int)L->tiny->w / 2;
+		int tx = mx + n8_mark_width(mh) + f->w;
+		// The mark only where the whole title fits beside it; a long title takes the full row
+		int need = (prefix != NULL ? gfx_text_width(f, prefix) : 0) + (prefix != NULL && name != NULL ? f->w : 0) +
+			   (name != NULL ? gfx_text_width(f, name) : 0);
+		if (need <= w - tx - 2) {
+			draw_n8_mark(mx, y + (f->h + 2 - mh) / 2, mh);
+			ui_draw_title(f, tx, y + 1, w - tx - 2, prefix, name, ui_col.fg);
+		} else {
+			ui_draw_title(f, 0, y + 1, w, prefix, name, ui_col.fg);
+		}
+		gfx_hline(0, y + f->h + 1, w, mono ? ui_col.fg : ui_col.focus);
+		return y + f->h + 2;
+	}
+#endif
 	gfx_fill(0, y, w, f->h + 2, ui_col.bg);
 	ui_draw_title(f, 0, y + 1, w, prefix, name, ui_col.fg);
 	gfx_hline(0, y + f->h + 1, w, ui_col.line);
@@ -882,7 +927,8 @@ static int n8_mark_width(int h)
 static void draw_n8_mark(int x, int y, int h)
 {
 	bool mono = gfx_bpp() == 1;
-	color_t blue = mono ? ui_col.fg : N8_BLUE, ink = ui_col.fg;
+	// Night keeps to its reds: the mark is all its brightest red there
+	color_t blue = mono || ui_theme == UI_THEME_NIGHT ? ui_col.fg : N8_BLUE, ink = ui_col.fg;
 	int t = h * 16 / 100;			// stroke width
 	if (t < 2)
 		t = 2;
@@ -3402,6 +3448,41 @@ int ui_list_rows(const ui_list_t *l)
 	return n < 1 ? 1 : n;
 }
 
+#if CONFIG_N8_MENU
+// N8: the rows from top on show their icons only if every label shown keeps its whole text beside its icon and the
+// shortest form of its value; otherwise the list goes without icons, so no row is shortened for one and all stay
+// aligned
+static bool list_icons_fit(const ui_list_t *l, uint16_t top, int rows, int w)
+{
+	const font_t *f = ui_layout.small;
+	if (ui_layout.row_h < N8_ICON_PX + 2)
+		return false;
+	bool any = false;
+	for (int r = 0; r < rows && top + r < l->count; r++) {
+		ui_item_t it;
+		it.label[0] = it.value[0] = 0;
+		it.num = 0;
+		it.flags = 0;
+		it.icon = 0;
+		l->item((uint16_t)(top + r), &it);
+		if (!it.icon)
+			continue;
+		any = true;
+		int x = 1 + (it.num ? gfx_text_width(f, "0 ") : 0) + N8_ICON_PX + f->w / 2 + 2;
+		char val[48];
+		bool more = true;
+		int vw = 0;
+		for (int level = 0; it.value[0] && more; level++) {	// the shortest alternate (row_text)
+			gfx_text_alt(it.value, level, val, sizeof val, &more);
+			vw = gfx_text_width(f, val);
+		}
+		if (x + gfx_text_width(f, it.label) + (vw ? f->w / 2 + 1 + vw : 0) > w)
+			return false;
+	}
+	return any;
+}
+#endif
+
 void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3432,12 +3513,16 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 	if (l->count == 0 && l->empty != NULL)
 		wrap_text(f, l->empty, y + 1, y_end, true, ui_col.dim);
 	int pad = (L->row_h - f->h) / 2;
+#if CONFIG_N8_MENU
+	bool icons = list_icons_fit(l, top, rows, w);
+#endif
 	for (int r = 0; r < rows && top + r < l->count; r++) {
 		uint16_t i = (uint16_t)(top + r);
 		ui_item_t it;
 		it.label[0] = it.value[0] = 0;
 		it.num = 0;
 		it.flags = 0;
+		it.icon = 0;
 		l->item(i, &it);
 		int ry = y + r * L->row_h;
 		bool focus = i == l->focus && !(it.flags & UI_ITEM_INFO);
@@ -3462,6 +3547,14 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 			char n[3] = { it.num, ' ', 0 };
 			x = gfx_text(f, x, ry + pad, n, focus ? fg : (gfx_bpp() == 1 ? fg : ui_col.dim));
 		}
+#if CONFIG_N8_MENU
+		if (icons && it.icon && it.icon < N8_ICON_COUNT) {
+			// N8: the row's icon in the highlight color (the text color on the focus bar, the rule color when dimmed)
+			color_t ic = focus || gfx_bpp() == 1 ? fg : (it.flags & UI_ITEM_DIM) ? ui_col.line : ui_col.focus;
+			draw_n8_icon(x, ry + (L->row_h - N8_ICON_PX) / 2, it.icon, ic);
+			x += N8_ICON_PX + f->w / 2 + 2;
+		}
+#endif
 		char val[48];
 		if (it.flags & UI_ITEM_EDIT) {
 			sbuf_t b;

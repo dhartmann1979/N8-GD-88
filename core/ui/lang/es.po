@@ -697,7 +697,7 @@ msgctxt "LOCK_TOAST_UNLOCKED"
 msgid "Keys unlocked"
 msgstr "Teclas desbloq."
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_menus.c
 msgctxt "TALK_WHY_DMR_CHANNELS_ONLY"
 msgid "Talk target: DMR channels only"
 msgstr "Destino: solo canales DMR"
@@ -1558,6 +1558,21 @@ msgid "Zones"
 msgstr "Zonas"
 
 #: core/ui/ui_menus.c
+msgctxt "HUB_ROW_GPS"
+msgid "GPS & diagnostics"
+msgstr "GPS y diagnóstico"
+
+#: core/ui/ui_menus.c
+msgctxt "HUB_ROW_DAPRS"
+msgid "dAPRS in-band"
+msgstr "dAPRS en llamada"
+
+#: core/ui/ui_menus.c
+msgctxt "HUB_ROW_TALK_TARGET"
+msgid "Talk target TG/PC"
+msgstr "Destino TG/PC"
+
+#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " nuevos"
@@ -1573,9 +1588,19 @@ msgid "Channels: not in this build"
 msgstr "Canales: no disponible"
 
 #: core/ui/ui_menus.c
+msgctxt "HINT_0_9_OPEN_BACK"
+msgid "0-9 open  Back"
+msgstr "0-9 abrir  Atrás"
+
+#: core/ui/ui_menus.c
 msgctxt "HINT_1_7_OPEN_BACK"
 msgid "1-7 open  Back"
 msgstr "1-7 abrir  Atrás"
+
+#: core/ui/ui_menus.c
+msgctxt "TITLE_MENU"
+msgid "Menu"
+msgstr "Menú"
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_ROW_TALK_TO"
@@ -4296,11 +4321,6 @@ msgstr "Tonos de Señalización"
 msgctxt "SET_ROW_ADVANCED"
 msgid "Advanced"
 msgstr "Avanzado"
-
-#: core/ui/ui_menus.c
-msgctxt "HINT_0_9_OPEN_BACK"
-msgid "0-9 open  Back"
-msgstr "0-9 abrir  Atrás"
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "HOME_LABEL_STEP"

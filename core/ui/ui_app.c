@@ -197,6 +197,7 @@ void ui_push(uint8_t scr, uint16_t arg)
 			it.flags = 0;
 			it.label[0] = it.value[0] = 0;
 			it.num = 0;
+			it.icon = 0;
 			d->item(stack[sp].focus, &it);
 			if (!(it.flags & (UI_ITEM_INFO | UI_ITEM_DIM)))
 				break;
@@ -1814,6 +1815,7 @@ static void list_item(const ui_scr_def_t *d, uint16_t i, ui_item_t *it)
 	it->label[0] = it->value[0] = 0;
 	it->num = 0;
 	it->flags = 0;
+	it->icon = 0;
 	d->item(i, it);
 }
 

@@ -122,6 +122,23 @@ gaps.
 
 Contacts, Recent and Messages are the "people" side, Zones, Channels and Tools the "radio" side, Settings the preferences. Nothing operational lives only in Settings (P1).
 
+### 4.1 The N8 menu (`CONFIG_N8_MENU`)
+
+This fork's build titles the Hub "Menu" and adds three items after Settings, so 1 to 7 keep their keys:
+
+| # | Destination | What it opens |
+|---|---|---|
+| 8 | **GPS & diagnostics** | Tools > Position's pages (status, sky, signal, grid) |
+| 9 | **dAPRS in-band** | Settings > Location on "Send in DMR calls"; the row's value is that setting |
+| 0 | **Talk target TG/PC** | the talk target picker, as a hold of `CONTEXT` on Home; DMR channels only (dimmed otherwise, OK says why) |
+
+On a display tall enough for a title row (`UI_TALL_PX`), the title row is a banner: the N8 mark at its left (left out
+when the title would not fit beside it), the title, and a rule in the highlight color. The rows of the Hub, Settings,
+Tools and the actions carry a 16x16 icon (`ui_item_t.icon`, `core/ui/n8_icons.h`, drawn from
+`tools/n8_menu_icons.py`) where the row is at least 18 px high and every label shown keeps its whole text beside its
+icon; otherwise the list goes without icons. The banner keeps the height of the plain title row, so no screen loses a
+row.
+
 ---
 
 ## 5. Quick settings

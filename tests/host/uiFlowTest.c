@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8 menu rows)
 // The automated UI checks of docs/ux/usability-tests.md 2, in the host simulator:
 // - press budgets: each task flow of docs/ux/task-flows.md as a script on the reference key maps, at most its budget
 //   (impossible on a key map that should have it = failure);
@@ -1534,6 +1535,13 @@ static const flow_t flows_k[] = {
 	{ "H hold # opens the talk target picker", "", "long:ctx", "screen=picker", 1, false },
 	{ "H hold # then a typed TG", "", "long:ctx up ok 3 1 0 0 ptt", "txid=3100 txpriv=0", 8, false },
 	{ "H hold # on FM: DMR only", "down", "long:ctx", "screen=home toast=Talk_target:_DMR", 1, false },
+#if CONFIG_N8_MENU
+	// N8 menu: 8 GPS, 9 dAPRS (Settings > Location on "Send in DMR calls"), 0 the talk target (DMR channels only)
+	{ "H N8 menu: 8 opens GPS", "", "ok 8", CONFIG_GPS_SKY ? "screen=gps" : "screen=info", 2, false },
+	{ "H N8 menu: 9 opens dAPRS", "", "ok 9", "screen=group focus=Send_in_DMR_calls", 2, false },
+	{ "H N8 menu: 0 opens the talk target picker", "", "ok 0", "screen=picker", 2, false },
+	{ "H N8 menu: 0 on FM: DMR only", "down", "ok 0", "screen=hub toast=Talk_target:_DMR", 2, false },
+#endif
 	{ "H FM monitor held: the pill says RX, MON stays", "down", "mondown", "shows=RX shows=MON", 1, false },
 	{ "H FM monitor released: IDLE again", "down mondown", "monup", "shows=IDLE hides=MON", 0, false },
 	{ "H DMR monitor: digital monitor, the pill stays IDLE", "", "mon", "shows=IDLE", 1, false },
@@ -1547,7 +1555,11 @@ static const flow_t flows_k[] = {
 	  "talk=3100 pos=4 screen=home", 1, false },
 	{ "N encoder: down a list", "ok", "enc+ enc+", "focus=Recent", 2, false },
 	{ "N encoder: back up a list", "ok enc+ enc+", "enc-", "focus=Messages", 1, false },
+#if CONFIG_N8_MENU
+	{ "N encoder: wraps up to the last row", "ok", "enc-", "focus=Talk_target_TG/PC", 1, false },	// N8's last row
+#else
 	{ "N encoder: wraps up to the last row", "ok", "enc-", "focus=Settings", 1, false },
+#endif
 	{ "N encoder: a number goes up", "ok 7 2 ok", "enc+", "focus=Brightness", 1, false },
 	{ "P auto power off warns", "ok 7 7 down ok long:back", "wait:1741000", "banner=Switching_off poweroff=0", 0,
 	  false },
@@ -1579,7 +1591,13 @@ static const flow_t flows_f[] = {
 	  "writes=1 toast=Saved_channel_3", 1, true },
 #endif
 	// No programmable keys: the Keys group ends at its three general rows (ui.md 3.1)
+#if CONFIG_N8_MENU
+	// N8: GPS, dAPRS and TG/PC follow Settings in the menu
+	{ "F no key rows without keys", "ok up up up up ok up up up up up ok", "down down down", "focus=Long hides=Key_1", 3,
+	  false },
+#else
 	{ "F no key rows without keys", "ok up ok up up up up up ok", "down down down", "focus=Long hides=Key_1", 3, false },
+#endif
 #if CONFIG_ZONE_EDIT
 	// No CONTEXT: long OK opens a zone's list in Zones and Channel actions in the list (information-architecture 7.5)
 	{ "F 23 move the channel in use down", "", "ok down down down down ok long:ok long:ok down ok",

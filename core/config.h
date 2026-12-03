@@ -208,6 +208,11 @@
 #ifndef CONFIG_N8_APRS_DEFAULTS
 #define CONFIG_N8_APRS_DEFAULTS		0	// the firmware: config/features.mk (on); host tests: RadioFoundry's defaults
 #endif
+// N8: the N8 menu, a banner with the N8 mark over every titled screen and icons on the rows of the main menus
+// (core/ui/n8_icons.h). On everywhere, the host tests included: the gallery shows the radio as it ships
+#ifndef CONFIG_N8_MENU
+#define CONFIG_N8_MENU			1
+#endif
 #ifndef CONFIG_FREIFUNK
 #define CONFIG_FREIFUNK			0	// the firmware: config/features.mk (on); host tests: off, but freifunkTest and uiSim
 #endif

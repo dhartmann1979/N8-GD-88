@@ -2,6 +2,56 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b3 – 03.12.2026
+
+Das Menü des Funkgeräts im N8-Design: Banner mit N8-Logo über jeder Seite, ein eigenes Iconset für Menü, Einstellungen,
+Werkzeuge und Aktionen, und drei neue Einträge im Hauptmenü für GPS, dAPRS und das Sprechziel.
+
+> **Vorschau.** Wie bisher: Original-Firmware und Codeplug vorher sichern. Codeplug und Einstellungen bleiben beim
+> Update von v26.12b2 erhalten; das CPS ist unverändert.
+
+### N8-Menü am Funkgerät
+
+- **Bannerlogo:** Die Titelzeile jeder Seite ist ein Banner in tiefem N8-Blau mit dem Mondsichel-Logo „N8“ links,
+  dem Titel und einer Linie in der Markierungsfarbe darunter. Gleiche Höhe wie die alte Titelzeile, also keine Zeile
+  weniger in den Listen. Passt ein langer Titel nicht neben das Logo, nimmt er die ganze Zeile.
+- **Iconset:** 38 Symbole (16×16 Pixel), gezeichnet in `tools/n8_menu_icons.py`:
+  - Menü: Kontakte, Nachrichten, Zuletzt, Zonen, Kanäle, Werkzeuge, Einstellungen, GPS, dAPRS, Sprechziel
+  - Einstellungen: Ton, Anzeige, Sprechen & Hören, Privatsphäre, Standort, Verbindungen, Energiesparen, Tasten,
+    Tastensperre, Mein Funkgerät, Signaltöne, Erweitert
+  - Werkzeuge: Suchlauf, Position, Hotspot, USB-Netzwerk, Gleichwellen-Relais, Roaming, Diagnose, APRS, Satellit,
+    empfangene Zonen
+  - Aktionen: Sprechen, Einzelruf, Nachricht, Funkcheck, Rufton, Position, als Kontakt speichern, Status ansagen, in
+    Kanal speichern, als Standard, Kurzdaten abfragen
+  - Symbole in N8-Blau, auf der Markierung in deren Textfarbe, gedimmte Einträge in Grau. Im Nachtmodus bleibt alles
+    rot, auch das Logo.
+  - Passt ein Text neben dem Symbol nicht ganz (schmale Displays), zeigt die Liste keine Symbole, damit nichts gekürzt
+    wird.
+- **Hauptmenü „Menü“** mit Titel und drei neuen Einträgen hinter den bisherigen (1–7 behalten ihre Nummern):
+  - **8 GPS & Diagnose:** GPS-Status (Fix, Satelliten, Position, Höhe, Tempo, Locator), Himmel, Signal und Raster.
+  - **9 dAPRS im Ruf:** öffnet *Einstellungen › Standort* auf „In DMR-Rufen senden“ (Position als GPS-Info in jedem
+    DMR-Ruf); rechts steht An oder Aus.
+  - **0 Ziel TG/PC:** die Sprechziel-Liste (Sprechgruppe, Einzelruf, Nummer eingeben, Kontakt wählen); nur auf
+    DMR-Kanälen, sonst gedimmt mit Hinweis.
+  - Hinweiszeile „0-9 öffnen“.
+- Übersetzt in Deutsch, Spanisch, Französisch, Italienisch und Chinesisch.
+- Schalter `CONFIG_N8_MENU` (an); ohne ihn baut die Firmware das alte Menü.
+
+### Tests
+
+- Neue Flow-Tests: Menü 8 öffnet GPS, 9 öffnet „In DMR-Rufen senden“, 0 öffnet die Sprechziel-Liste, 0 auf FM sagt
+  „nur DMR“. Zwei bestehende Tests auf die neue letzte Menüzeile angepasst.
+- Layout-Prüfung über alle Displayklassen: 9925 Bildschirme, keine gekürzten Texte.
+- UI-Galerie (`docs/ux/screens`) neu gerendert.
+
+### Doku
+
+- Handbuch: neue Abschnitte *Das N8-Menü* (Bedienung, Menübaum) und *GPS, dAPRS und Sprechziel am Gerät*.
+- Neue Screenshots auf Deutsch: Menü (oben und unten), Einstellungen, Werkzeuge, GPS-Status, GPS-Himmel, dAPRS,
+  Ziel TG/PC, Aktionen, Anzeige; aktualisiert: Kanäle, Kontakte, Zonen, Sprache.
+- README: N8-Menü in der Funktionsliste, drei neue Bilder.
+- `docs/ux/information-architecture.md` 4.1: das N8-Menü.
+
 ## v26.12b2 – 03.12.2026
 
 Zweite Vorschau: Programmieren per Bluetooth mit dem TIDRADIO TD-BL-1, GPS und APRS im CPS (Position im DMR-Ruf,

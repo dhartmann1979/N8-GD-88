@@ -12,7 +12,7 @@ Dieses Handbuch beschreibt die N8-Firmware für das Radioddity GD-88 (baugleich 
 6. [Bluetooth: TIDRADIO TD-BL-1](#6-bluetooth-tidradio-td-bl-1)
 7. [GPS, APRS und TG/PC](#7-gps-aprs-und-tgpc)
 8. [Freifunk: PMR446 und Freenet](#8-freifunk-pmr446-und-freenet)
-9. [Am Funkgerät](#9-am-funkgerät)
+9. [Am Funkgerät](#9-am-funkgerät) – [Das N8-Menü](#91-das-n8-menü), [GPS, dAPRS und Sprechziel](#92-gps-daprs-und-sprechziel-am-gerät)
 10. [Zurück zur Original-Firmware](#10-zurück-zur-original-firmware)
 11. [Fehlerbehebung](#11-fehlerbehebung)
 
@@ -187,10 +187,73 @@ Empfangen geht immer überall.
 - **Zweikanal:** SK1 (über PTT) wechselt zwischen A und B, lang gedrückt schaltet Zweikanal-Betrieb ein und aus.
 - **Über:** *Einstellungen › Erweitert › Über* zeigt Version, Build und Lizenz.
 
+### 9.1 Das N8-Menü
+
+Die linke Softtaste (**Menü/OK**) öffnet das Menü. Jede Seite mit Titel trägt oben den N8-Banner mit Mondsichel-Logo,
+darunter eine Linie in N8-Blau. Die Einträge von Menü, Einstellungen, Werkzeugen und den Aktionen auf einem Kontakt
+haben ein Symbol. Passt ein Text neben dem Symbol nicht ganz, zeigt die Liste keine Symbole, damit nichts gekürzt wird.
+
+| Taste | Wirkung |
+|---|---|
+| Menü/OK | Menü öffnen, Eintrag wählen, Einstellung ändern |
+| ▲ / ▼ | Eintrag wechseln; vom ersten Eintrag nach oben springt die Liste ans Ende |
+| 0–9 | Eintrag mit dieser Nummer direkt öffnen |
+| Zurück (rechte Softtaste) | eine Ebene zurück, lang gedrückt zum Startbildschirm |
+
+| | |
+|---|---|
+| ![Menü](../../screenshots/firmware/menu.png) | ![Menü, unterer Teil](../../screenshots/firmware/menu_unten.png) |
+| ![Einstellungen](../../screenshots/firmware/einstellungen.png) | ![Werkzeuge](../../screenshots/firmware/werkzeuge.png) |
+
+**Der Menübaum:**
+
+| Nr. | Eintrag | Inhalt |
+|---|---|---|
+| 1 | Kontakte | Sprechgruppen und Einzelrufe, Suche mit 0–9, `#` für Aktionen |
+| 2 | Nachrichten | DMR-Textnachrichten |
+| 3 | Zuletzt | gehörte und eigene Rufe |
+| 4 | Zonen | Zonen wechseln und bearbeiten |
+| 5 | Kanäle | alle Kanäle des Codeplugs, Kanal bearbeiten |
+| 6 | Werkzeuge | Suchlauf, Position, Hotspot, USB-Netzwerk, Gleichwellen-Relais, Roaming, Diagnose, APRS |
+| 7 | Einstellungen | Ton, Anzeige, Sprechen & Hören, Privatsphäre, Standort, Verbindungen, Energiesparen, Tasten, Tastensperre, Mein Funkgerät, Signaltöne, Erweitert |
+| 8 | GPS & Diagnose | GPS-Status mit Fix, Satelliten, Position und Höhe; ▲/▼ blättert zu Himmel (Satelliten nach System), Signal und Locator-Raster |
+| 9 | dAPRS im Ruf | öffnet *Einstellungen › Standort* auf „In DMR-Rufen senden“; rechts steht, ob es an ist |
+| 0 | Ziel TG/PC | Sprechziel wählen: Sprechgruppe (TG), Einzelruf (PC), Nummer eingeben oder Kontakt wählen. Nur auf DMR-Kanälen |
+
+Die Einträge 1 bis 7 haben dieselben Nummern wie in RadioFoundry, so gelten Tastenfolgen aus dessen Anleitung weiter.
+
+### 9.2 GPS, dAPRS und Sprechziel am Gerät
+
+**GPS & Diagnose (Menü 8).** Die erste Seite zeigt Fix (2D/3D), genutzte und gesehene Satelliten, Breite und Länge
+(dezimal und in Grad, Minuten, Sekunden), Höhe, Geschwindigkeit mit Richtung und den Maidenhead-Locator. ▲/▼ blättert
+zur Himmelsansicht mit allen Satelliten nach System (GPS, GLONASS, Galileo, BeiDou), zur Signalstärke je Satellit und
+zum Locator-Raster. Ohne Fix prüfst du hier, ob die Antenne Satelliten sieht.
+
+| | |
+|---|---|
+| ![GPS-Status](../../screenshots/firmware/gps.png) | ![GPS-Himmel](../../screenshots/firmware/gps_himmel.png) |
+
+**dAPRS im Ruf (Menü 9).** Mit OK auf „In DMR-Rufen senden“ geht deine Position als GPS-Info in jedem DMR-Ruf mit
+(in-band, ohne eigenes Datenpaket). Pro Kanal und Zeitschlitz stellst du das im CPS ein (Abschnitt 7); dieser Schalter
+gilt für alle DMR-Rufe. Darüber stehen GPS, Positionsquelle und die feste Position für Orte ohne GPS-Empfang.
+
+**Ziel TG/PC (Menü 0).** Die Liste zeigt die Sprechgruppen des Kanals und seiner RX-Gruppe. OK spricht mit dem
+gewählten Ziel, OK lang macht es zum Standard des Kanals. „Nummer eingeben …“ nimmt eine Sprechgruppe oder DMR-ID
+direkt, „Kontakt wählen …“ öffnet die Kontakte. Dieselbe Liste öffnet `#` lang gedrückt auf dem Startbildschirm.
+
+| | |
+|---|---|
+| ![dAPRS](../../screenshots/firmware/daprs.png) | ![Ziel TG/PC](../../screenshots/firmware/ziel_tg_pc.png) |
+
+**Aktionen auf einem Kontakt** (`#` in der Kontaktliste): Sprechen, als Kanal-Standard setzen, Nachricht, Funkcheck,
+Rufton, als Kontakt speichern – jeweils mit Symbol.
+
+![Aktionen](../../screenshots/firmware/aktionen.png)
+
 | | |
 |---|---|
 | ![Start](../../screenshots/firmware/boot.png) | ![Kanäle](../../screenshots/firmware/channels.png) |
-| ![Einstellungen](../../screenshots/firmware/settings.png) | ![Sprache](../../screenshots/firmware/sprache.png) |
+| ![Anzeige](../../screenshots/firmware/anzeige.png) | ![Sprache](../../screenshots/firmware/sprache.png) |
 
 ## 10. Zurück zur Original-Firmware
 

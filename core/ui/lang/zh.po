@@ -699,7 +699,7 @@ msgctxt "LOCK_TOAST_UNLOCKED"
 msgid "Keys unlocked"
 msgstr "按键已解锁"
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_menus.c
 msgctxt "TALK_WHY_DMR_CHANNELS_ONLY"
 msgid "Talk target: DMR channels only"
 msgstr "通话目标：仅 DMR 信道"
@@ -1560,6 +1560,21 @@ msgid "Zones"
 msgstr "区域"
 
 #: core/ui/ui_menus.c
+msgctxt "HUB_ROW_GPS"
+msgid "GPS & diagnostics"
+msgstr "GPS 与诊断"
+
+#: core/ui/ui_menus.c
+msgctxt "HUB_ROW_DAPRS"
+msgid "dAPRS in-band"
+msgstr "通话内 dAPRS"
+
+#: core/ui/ui_menus.c
+msgctxt "HUB_ROW_TALK_TARGET"
+msgid "Talk target TG/PC"
+msgstr "通话目标 TG/PC"
+
+#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " 新建"
@@ -1575,9 +1590,19 @@ msgid "Channels: not in this build"
 msgstr "信道：本版本无"
 
 #: core/ui/ui_menus.c
+msgctxt "HINT_0_9_OPEN_BACK"
+msgid "0-9 open  Back"
+msgstr "0-9 打开  返回"
+
+#: core/ui/ui_menus.c
 msgctxt "HINT_1_7_OPEN_BACK"
 msgid "1-7 open  Back"
 msgstr "1-7 打开  返回"
+
+#: core/ui/ui_menus.c
+msgctxt "TITLE_MENU"
+msgid "Menu"
+msgstr "菜单"
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_ROW_TALK_TO"
@@ -4298,11 +4323,6 @@ msgstr "信令音"
 msgctxt "SET_ROW_ADVANCED"
 msgid "Advanced"
 msgstr "高级"
-
-#: core/ui/ui_menus.c
-msgctxt "HINT_0_9_OPEN_BACK"
-msgid "0-9 open  Back"
-msgstr "0-9 打开  返回"
 
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "HOME_LABEL_STEP"

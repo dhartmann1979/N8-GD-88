@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// Copyright (c) 2026 Die N8schicht (N8-GD-88: About page, N8 theme name, Freifunk)
+// Copyright (c) 2026 Die N8schicht (N8-GD-88: About page, N8 theme name, Freifunk, N8 menu icons)
 // The list screens and the screen table (information-architecture.md 4, 6, 8): the Hub with its six destinations,
 // actions on a station, Contacts, Messages, Recent, Channels, Tools, Settings grouped by intent, the talk target
 // picker, information pages and the one confirmation (factory reset, P7).
@@ -82,14 +82,18 @@ void item_num_set(ui_item_t *it, uint16_t n)
 
 // ======================= Hub =======================
 
-enum { HUB_LAST_CALLER, HUB_CONTACTS, HUB_MESSAGES, HUB_RECENT, HUB_ZONES, HUB_CHANNELS, HUB_TOOLS, HUB_SETTINGS };
+// N8 (CONFIG_N8_MENU): GPS, dAPRS (the position in DMR calls) and the talk target (TG / PC) after Settings, on 8, 9
+// and 0, so the upstream entries keep their keys
+enum { HUB_LAST_CALLER, HUB_CONTACTS, HUB_MESSAGES, HUB_RECENT, HUB_ZONES, HUB_CHANNELS, HUB_TOOLS, HUB_SETTINGS,
+       HUB_GPS, HUB_DAPRS, HUB_TALK_TARGET };
+#define HUB_N8_ENTRIES	(CONFIG_N8_MENU ? 3 : 0)
 
 static bool hub_has_last(void)
 {
 	return !ui_has_action(ACT_CONTEXT);	// few-key boards: "Last caller" stands in for CONTEXT (7.5)
 }
 
-static uint16_t hub_count(void) { return hub_has_last() ? 8 : 7; }
+static uint16_t hub_count(void) { return (uint16_t)((hub_has_last() ? 8 : 7) + HUB_N8_ENTRIES); }
 
 static uint8_t hub_entry(uint16_t i)
 {
@@ -100,10 +104,16 @@ static void hub_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t names[] = { TRN(HUB_ROW_LAST_CALLER, "Last caller"), TRN(TITLE_CONTACTS, "Contacts"),
 		TRN(TITLE_MESSAGES, "Messages"), TRN(TITLE_RECENT, "Recent"), TRN(TITLE_ZONES, "Zones"),
-		TRN(TITLE_CHANNELS, "Channels"), TRN(TITLE_TOOLS, "Tools"), TRN(TITLE_SETTINGS, "Settings") };
+		TRN(TITLE_CHANNELS, "Channels"), TRN(TITLE_TOOLS, "Tools"), TRN(TITLE_SETTINGS, "Settings"),
+		TRN(HUB_ROW_GPS, "GPS & diagnostics"), TRN(HUB_ROW_DAPRS, "dAPRS in-band"),
+		TRN(HUB_ROW_TALK_TARGET, "Talk target TG/PC") };
+	static const uint8_t icons[] = { N8_ICON_LAST_CALLER, N8_ICON_CONTACTS, N8_ICON_MESSAGES, N8_ICON_RECENT,
+		N8_ICON_ZONES, N8_ICON_CHANNELS, N8_ICON_TOOLS, N8_ICON_SETTINGS, N8_ICON_SATELLITE, N8_ICON_APRS,
+		N8_ICON_PRIVATE_CALL };
 	uint8_t e = hub_entry(i);
 	str_copy(it->label, sizeof it->label, tr(names[e]));
 	item_num(it, e);
+	it->icon = icons[e];
 	sbuf_t b;
 	sb_init(&b, it->value, sizeof it->value);
 	if (e == HUB_MESSAGES && ui_st.unread) {
@@ -118,7 +128,18 @@ static void hub_item(uint16_t i, ui_item_t *it)
 	} else if (e == HUB_TOOLS && ui_st.scanning) {
 		sb_str(&b, TR(HUB_VALUE_SCANNING, "Scanning"));
 	}
+#if CONFIG_N8_MENU
+	else if (e == HUB_DAPRS) {
+		sb_str(&b, ui_svc_setting_get(UI_SET_POS_DMR_CALLS) ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+	} else if (e == HUB_TALK_TARGET && (!CONFIG_DMR || ui_view()->ch.mode != RADIO_MODE_DMR)) {
+		it->flags |= UI_ITEM_DIM;	// DMR channels only: OK says so
+	}
+#endif
 }
+
+#if CONFIG_N8_MENU
+static void open_dmr_calls_setting(void);
+#endif
 
 static void hub_select(uint16_t i, bool hold)
 {
@@ -141,11 +162,32 @@ static void hub_select(uint16_t i, bool hold)
 		ui_toast(TR(WHY_CHANNELS_NOT_IN_BUILD, "Channels: not in this build"));
 		return;
 	}
+#if CONFIG_N8_MENU
+	if (e == HUB_GPS) {
+		ui_push(CONFIG_GPS_SKY ? SCR_GPS : SCR_INFO, 0);	// as Tools > Position (INFO_POSITION is 0)
+		return;
+	}
+	if (e == HUB_DAPRS) {
+		open_dmr_calls_setting();
+		return;
+	}
+	if (e == HUB_TALK_TARGET) {
+		if (CONFIG_DMR && ui_view()->ch.mode == RADIO_MODE_DMR)
+			ui_push(SCR_PICKER, 0);
+		else
+			ui_toast(TR(TALK_WHY_DMR_CHANNELS_ONLY, "Talk target: DMR channels only"));
+		return;
+	}
+#endif
 	ui_push(scr[e], 0);
 }
 
 static const ui_scr_def_t hub_screen = {
-	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .hint = TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
+	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD,
+	.hint = CONFIG_N8_MENU ? TRN(HINT_0_9_OPEN_BACK, "0-9 open  Back") : TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
+#if CONFIG_N8_MENU
+	.prefix = TRN(TITLE_MENU, "Menu"),	// N8: the banner over the menu
+#endif
 	.count = hub_count, .item = hub_item, .select = hub_select,
 };
 
@@ -210,6 +252,14 @@ static void act_item(uint16_t i, ui_item_t *it)
 	if (i >= n)
 		return;
 	item_num(it, (uint16_t)(i + 1u));
+	static const uint8_t icons[] = {
+		[A_TALK] = N8_ICON_TALK, [A_PRIVATE] = N8_ICON_PRIVATE_CALL, [A_MESSAGE] = N8_ICON_MESSAGES,
+		[A_CHECK] = N8_ICON_CHECK, [A_ALERT] = N8_ICON_BELL, [A_POSITION] = N8_ICON_POSITION,
+		[A_SAVE_CONTACT] = N8_ICON_CONTACT_ADD, [A_SPEAK] = N8_ICON_SOUND, [A_SAVE_CHANNEL] = N8_ICON_SAVE,
+		[A_MAKE_DEFAULT] = N8_ICON_STAR, [A_POLL] = N8_ICON_SCAN,
+	};
+	if (l[i] < sizeof icons)
+		it->icon = icons[l[i]];
 	sbuf_t b;
 	sb_init(&b, it->label, sizeof it->label);
 	char name[32];
@@ -6466,11 +6516,14 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received") };
+	static const uint8_t icons[] = { N8_ICON_SCAN, N8_ICON_POSITION, N8_ICON_HOTSPOT, N8_ICON_USB, N8_ICON_REPEATER,
+					 N8_ICON_ROAMING, N8_ICON_DIAG, N8_ICON_APRS, N8_ICON_SATELLITE, N8_ICON_INBOX };
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
 		return;
 	str_copy(it->label, sizeof it->label, tr(names[i]));
 	item_num(it, (uint16_t)(i + 1u));	// the tool's own number, not its row (see the enum)
+	it->icon = icons[i];
 	sbuf_t b;
 	sb_init(&b, it->value, sizeof it->value);
 	switch (i) {
@@ -6599,6 +6652,7 @@ typedef struct {
 	tr_id_t title;		// the group's page title, in Title Case (the name is its row in Settings)
 	const set_item_t *items;
 	uint8_t count;
+	uint8_t icon;		// N8: its row's icon in Settings (N8_ICON_*)
 } set_group_t;
 
 static const int16_t v_backlight[] = { 5, 10, 30, 60, 120, -10, -30, -60, -120, 0 };	// < 0: dims, never off
@@ -7054,27 +7108,30 @@ static const set_item_t s_advanced[] = {
 #endif
 };
 
-#define GROUP(nm, a)		{ nm, nm, a, sizeof a / sizeof a[0] }
-#define GROUP_T(nm, t, a)	{ nm, t, a, sizeof a / sizeof a[0] }
+#define GROUP(nm, a, ic)	{ nm, nm, a, sizeof a / sizeof a[0], ic }
+#define GROUP_T(nm, t, a, ic)	{ nm, t, a, sizeof a / sizeof a[0], ic }
 static const set_group_t groups[] = {
-	GROUP(TRN(SET_ROW_SOUND, "Sound"), s_sound), GROUP(TRN(SET_ROW_DISPLAY, "Display"), s_display),
-	GROUP_T(TRN(SET_ROW_TALK_LISTEN, "Talk & listen"), TRN(SET_TITLE_TALK_LISTEN, "Talk & Listen"), s_talk),
+	GROUP(TRN(SET_ROW_SOUND, "Sound"), s_sound, N8_ICON_SOUND),
+	GROUP(TRN(SET_ROW_DISPLAY, "Display"), s_display, N8_ICON_DISPLAY),
+	GROUP_T(TRN(SET_ROW_TALK_LISTEN, "Talk & listen"), TRN(SET_TITLE_TALK_LISTEN, "Talk & Listen"), s_talk,
+		N8_ICON_TALK),
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
-		GROUP(TRN(SET_ROW_PRIVACY, "Privacy"), s_privacy),
+		GROUP(TRN(SET_ROW_PRIVACY, "Privacy"), s_privacy, N8_ICON_PRIVACY),
 #else
 		// Privacy compiled out: a row with no settings keeps the groups after it on their keys (settings_select)
-		{ TRN(SET_ROW_PRIVACY, "Privacy"), TRN(SET_ROW_PRIVACY, "Privacy"), NULL, 0 },
+		{ TRN(SET_ROW_PRIVACY, "Privacy"), TRN(SET_ROW_PRIVACY, "Privacy"), NULL, 0, N8_ICON_PRIVACY },
 #endif
-	GROUP(TRN(SET_ROW_LOCATION, "Location"), s_location), GROUP(TRN(SET_ROW_CONNECTIONS, "Connections"),
-		s_connections),
-	GROUP_T(TRN(SET_ROW_POWER_SAVING, "Power saving"), TRN(SET_TITLE_POWER_SAVING, "Power Saving"), s_power),
-	GROUP(TRN(SET_ROW_KEYS, "Keys"), s_keys), GROUP(TRN(WORD_KEY_LOCK, "Key lock"), s_lock),
-	GROUP_T(TRN(SET_ROW_MY_RADIO, "My radio"), TRN(SET_TITLE_MY_RADIO, "My Radio"), s_my_radio),
+	GROUP(TRN(SET_ROW_LOCATION, "Location"), s_location, N8_ICON_LOCATION),
+	GROUP(TRN(SET_ROW_CONNECTIONS, "Connections"), s_connections, N8_ICON_CONNECTIONS),
+	GROUP_T(TRN(SET_ROW_POWER_SAVING, "Power saving"), TRN(SET_TITLE_POWER_SAVING, "Power Saving"), s_power,
+		N8_ICON_POWER),
+	GROUP(TRN(SET_ROW_KEYS, "Keys"), s_keys, N8_ICON_KEYS), GROUP(TRN(WORD_KEY_LOCK, "Key lock"), s_lock, N8_ICON_LOCK),
+	GROUP_T(TRN(SET_ROW_MY_RADIO, "My radio"), TRN(SET_TITLE_MY_RADIO, "My Radio"), s_my_radio, N8_ICON_RADIO),
 #if CONFIG_SIG_TONES
 	GROUP_T(TRN(SET_ROW_SIGNALING_TONES, "Signaling tones"), TRN(SET_TITLE_SIGNALING_TONES, "Signaling Tones"),
-		s_sigtones),
+		s_sigtones, N8_ICON_TONES),
 #endif
-	GROUP(TRN(SET_ROW_ADVANCED, "Advanced"), s_advanced),
+	GROUP(TRN(SET_ROW_ADVANCED, "Advanced"), s_advanced, N8_ICON_ADVANCED),
 };
 #define GROUPS	(sizeof groups / sizeof groups[0])
 
@@ -7174,12 +7231,33 @@ void ui_open_setting(uint8_t g, uint8_t i)
 	ui_frame()->focus = i;
 }
 
+#if CONFIG_N8_MENU
+// N8: Menu > dAPRS opens Settings > Location on "Send in DMR calls" (the GPS info in every DMR call), or on the
+// group's first row in a build without it
+static void open_dmr_calls_setting(void)
+{
+	for (uint8_t g = 0; g < GROUPS; g++) {
+		if (groups[g].items != s_location)
+			continue;
+		uint8_t row = 0;
+		for (uint8_t i = 0; set_nth(g, i) != NULL; i++) {
+			const set_item_t *it = set_nth(g, i);
+			if (it->type != ST_ACTION && it->id == UI_SET_POS_DMR_CALLS)
+				row = i;
+		}
+		ui_open_setting(g, row);
+		return;
+	}
+}
+#endif
+
 static uint16_t settings_count(void) { return GROUPS; }
 
 static void settings_item(uint16_t i, ui_item_t *it)
 {
 	str_copy(it->label, sizeof it->label, tr(groups[i].name));
 	item_num(it, (uint16_t)(i + 1u));
+	it->icon = groups[i].icon;
 #if !(CONFIG_DMR && CONFIG_DMR_PRIVACY)
 	if (groups[i].items == NULL)
 		it->flags |= UI_ITEM_DIM;	// the Privacy placeholder

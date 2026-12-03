@@ -5,6 +5,7 @@
 #ifndef UI_SCREENS_H
 #define UI_SCREENS_H
 
+#include "n8_icons.h"
 #include <stdint.h>
 #include <stdbool.h>
 #include "radio/radio.h"
@@ -181,6 +182,7 @@ typedef struct {
 	color_t bg, fg, dim, line, tx, rx, warn, idle, pill_fg, pill_dark_fg, focus, hint_bg, priv;
 	color_t idle_fg;		// the idle pill's word (pill_fg is the word on the TX color)
 	color_t focus_fg;		// text on the focus highlight
+	color_t banner;			// N8: the title banner's background (CONFIG_N8_MENU)
 	color_t chnum;			// Home's channel number
 	color_t strip_bg;		// the filled status strip's background (its text is pill_dark_fg)
 	color_t strip_warn;		// warnings on it
@@ -226,6 +228,7 @@ typedef struct {
 	char value[44];		// may hold text alternates (font.h); an empty last alternate leaves the value out
 	char num;		// key shown before the label ('1'..'9', '0'), 0 = none
 	uint8_t flags;
+	uint8_t icon;		// N8_ICON_* (n8_icons.h), 0 = none; drawn where the row is tall enough (CONFIG_N8_MENU)
 } ui_item_t;
 
 typedef void (*ui_item_fn)(uint16_t i, ui_item_t *it);
