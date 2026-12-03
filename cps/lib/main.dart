@@ -1,121 +1,428 @@
-import 'package:material_ui/material_ui.dart';
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Die N8schicht
+//
+// N8-GD-88 CPS: Codeplug-Programmierung und Firmware-Flasher für das Radioddity GD-88 mit N8-Firmware
+import 'dart:convert';
+import 'dart:io';
 
-void main() {
-  runApp(const MyApp());
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import 'src/db.dart';
+import 'src/state.dart';
+import 'ui/pages_codeplug.dart';
+import 'ui/pages_device.dart';
+import 'ui/pages_firmware.dart';
+import 'ui/pages_system.dart';
+import 'ui/theme.dart';
+
+const appVersion = '26.12b1';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final dir = p.join((await getApplicationSupportDirectory()).path, 'N8-GD-88');
+  Directory(dir).createSync(recursive: true);
+  runApp(N8App(dataDir: dir));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class N8App extends StatefulWidget {
+  final String dataDir;
+  const N8App({super.key, required this.dataDir});
+  @override
+  State<N8App> createState() => _N8AppState();
+}
 
-  // This widget is the root of your application.
+class _N8AppState extends State<N8App> {
+  AppState? state;
+  DbConfig? config;
+
+  @override
+  void initState() {
+    super.initState();
+    config = N8Db.loadConfig(widget.dataDir);
+    if (config != null && !config!.password) _open('');
+  }
+
+  String? _open(String password) {
+    try {
+      final db = N8Db.open(widget.dataDir, config!, password);
+      setState(() => state = AppState(db, widget.dataDir, config!));
+      return null;
+    } catch (e) {
+      return '$e';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    Widget home;
+    if (config == null) {
+      home = SetupWizard(onDone: (c, pw) {
+        N8Db.saveConfig(widget.dataDir, c);
+        config = c;
+        _open(pw);
+      });
+    } else if (state == null) {
+      home = UnlockPage(onUnlock: _open);
+    } else {
+      home = Shell(state: state!);
+    }
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      title: 'N8-GD-88 CPS',
+      debugShowCheckedModeBanner: false,
+      theme: n8Theme(),
+      home: home,
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
+/// Schritt-für-Schritt-Assistent: Salz für die Verschlüsselung der Datenbank, optionales Passwort
+class SetupWizard extends StatefulWidget {
+  final void Function(DbConfig, String) onDone;
+  const SetupWizard({super.key, required this.onDone});
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<SetupWizard> createState() => _SetupWizardState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _SetupWizardState extends State<SetupWizard> {
+  int step = 0;
+  final salt = TextEditingController(text: newSalt());
+  final pw1 = TextEditingController(), pw2 = TextEditingController();
+  bool usePassword = false;
+  String? error;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  @override
+  Widget build(BuildContext context) {
+    final steps = <Step>[
+      Step(
+        title: const Text('Willkommen'),
+        isActive: step >= 0,
+        content: const Text(
+            'Der N8-GD-88 CPS speichert Codeplugs, Einstellungen und das Protokoll in einer verschlüsselten Datenbank '
+            '(SQLite3MultipleCiphers, ChaCha20-Poly1305). Dieser Assistent richtet den Schlüssel ein.'),
+      ),
+      Step(
+        title: const Text('Salz'),
+        isActive: step >= 1,
+        content: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Das Salz macht den Schlüssel einmalig. Es wurde zufällig erzeugt; du kannst auch ein eigenes '
+              'eintragen (Base64, mindestens 16 Bytes). Es wird neben der Datenbank gespeichert.'),
+          const SizedBox(height: 12),
+          TextField(controller: salt, decoration: const InputDecoration(labelText: 'Salz (Base64)')),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.casino_outlined),
+              label: const Text('Neu erzeugen'),
+              onPressed: () => setState(() => salt.text = newSalt()),
+            ),
+          ),
+        ]),
+      ),
+      Step(
+        title: const Text('Passwort (optional)'),
+        isActive: step >= 2,
+        content: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: usePassword,
+            onChanged: (v) => setState(() => usePassword = v),
+            title: const Text('Datenbank zusätzlich mit Passwort schützen'),
+            subtitle: const Text('Dann wird das Passwort bei jedem Start abgefragt. Ohne Passwort bleibt die Datei '
+                'verschlüsselt, der Schlüssel hängt aber nur am Salz.'),
+          ),
+          if (usePassword) ...[
+            TextField(controller: pw1, obscureText: true, decoration: const InputDecoration(labelText: 'Passwort')),
+            const SizedBox(height: 8),
+            TextField(controller: pw2, obscureText: true, decoration: const InputDecoration(labelText: 'Wiederholen')),
+          ],
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: const TextStyle(color: n8Bad))),
+        ]),
+      ),
+      Step(
+        title: const Text('Fertig'),
+        isActive: step >= 3,
+        content: const Text('Die Datenbank wird jetzt angelegt. Danach geht es mit der Verbindung zum Funkgerät weiter.'),
+      ),
+    ];
+    return Scaffold(
+      body: Column(children: [
+        const N8Header(subtitle: 'Einrichtung'),
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Stepper(
+                currentStep: step,
+                steps: steps,
+                onStepTapped: (i) => setState(() => step = i < step ? i : step),
+                onStepCancel: step == 0 ? null : () => setState(() => step--),
+                onStepContinue: () {
+                  setState(() => error = null);
+                  if (step == 1) {
+                    try {
+                      if (base64Decoded(salt.text.trim()).length < 16) throw const FormatException();
+                    } catch (_) {
+                      toast(context, 'Das Salz muss Base64 mit mindestens 16 Bytes sein.', error: true);
+                      return;
+                    }
+                  }
+                  if (step == 2 && usePassword) {
+                    if (pw1.text.length < 6) return setState(() => error = 'Mindestens 6 Zeichen.');
+                    if (pw1.text != pw2.text) return setState(() => error = 'Die Passwörter sind verschieden.');
+                  }
+                  if (step < 3) return setState(() => step++);
+                  widget.onDone(DbConfig(salt.text.trim(), usePassword), usePassword ? pw1.text : '');
+                },
+                controlsBuilder: (context, d) => Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Row(children: [
+                    FilledButton(onPressed: d.onStepContinue, child: Text(step == 3 ? 'Datenbank anlegen' : 'Weiter')),
+                    const SizedBox(width: 12),
+                    if (step > 0) TextButton(onPressed: d.onStepCancel, child: const Text('Zurück')),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+List<int> base64Decoded(String s) => base64Decode(s);
+
+class UnlockPage extends StatefulWidget {
+  final String? Function(String) onUnlock;
+  const UnlockPage({super.key, required this.onUnlock});
+  @override
+  State<UnlockPage> createState() => _UnlockPageState();
+}
+
+class _UnlockPageState extends State<UnlockPage> {
+  final pw = TextEditingController();
+  String? error;
+  void _go() => setState(() => error = widget.onUnlock(pw.text));
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(children: [
+      const N8Header(subtitle: 'Anmelden'),
+      Expanded(
+        child: Center(
+          child: SizedBox(
+            width: 380,
+            child: N8Block(
+              title: 'Datenbank entsperren',
+              icon: Icons.lock_outline,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                TextField(controller: pw, obscureText: true, autofocus: true, onSubmitted: (_) => _go(),
+                    decoration: InputDecoration(labelText: 'Passwort', errorText: error)),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: _go, child: const Text('Entsperren')),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ]),
+  );
+}
+
+/// Die Kopfzeile wie beim ADN-FRN-Server: Logo, Titel, rechts Status
+class N8Header extends StatelessWidget {
+  final String subtitle;
+  final List<Widget> trailing;
+  const N8Header({super.key, this.subtitle = '', this.trailing = const []});
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 56,
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    decoration: const BoxDecoration(
+      color: Color(0xFF0E1424),
+      border: Border(bottom: BorderSide(color: n8Blue, width: 2)),
+    ),
+    child: Row(children: [
+      Image.asset('assets/n8_logo.png', height: 30, filterQuality: FilterQuality.medium),
+      const SizedBox(width: 14),
+      const Text('GD-88 CPS', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+      if (subtitle.isNotEmpty) ...[
+        const SizedBox(width: 12),
+        Text('·  $subtitle', style: const TextStyle(color: n8Dim)),
+      ],
+      const Spacer(),
+      ...trailing,
+    ]),
+  );
+}
+
+class NavItem {
+  final String id, label;
+  final IconData icon;
+  const NavItem(this.id, this.label, this.icon);
+}
+
+class NavGroup {
+  final String label;
+  final IconData icon;
+  final List<NavItem> items;
+  const NavGroup(this.label, this.icon, this.items);
+}
+
+const navTree = [
+  NavGroup('Übersicht', Icons.dashboard_outlined, [NavItem('home', 'Übersicht', Icons.dashboard_outlined)]),
+  NavGroup('Gerät', Icons.settings_input_component_outlined, [
+    NavItem('connect', 'Verbindung', Icons.usb),
+    NavItem('transfer', 'Lesen & Schreiben', Icons.sync_alt),
+    NavItem('projects', 'Projekte', Icons.folder_outlined),
+  ]),
+  NavGroup('Codeplug', Icons.list_alt, [
+    NavItem('general', 'Allgemein', Icons.badge_outlined),
+    NavItem('channels', 'Kanäle', Icons.radio),
+    NavItem('zones', 'Zonen', Icons.layers_outlined),
+    NavItem('contacts', 'Kontakte', Icons.contacts_outlined),
+    NavItem('groups', 'RX-Gruppen', Icons.groups_outlined),
+    NavItem('freifunk', 'Freifunk-Kanäle', Icons.wifi_tethering),
+  ]),
+  NavGroup('Firmware', Icons.memory, [NavItem('flash', 'Firmware flashen', Icons.system_update_alt)]),
+  NavGroup('System', Icons.tune, [
+    NavItem('security', 'Datenbank & Sicherheit', Icons.lock_outline),
+    NavItem('log', 'Protokoll', Icons.receipt_long_outlined),
+    NavItem('about', 'Über & Impressum', Icons.info_outline),
+  ]),
+];
+
+class Shell extends StatefulWidget {
+  final AppState state;
+  const Shell({super.key, required this.state});
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  String page = 'home';
+  final Set<String> open = {}; // Gruppen standardmäßig zugeklappt
+
+  void go(String id) => setState(() {
+    page = id;
+    for (final g in navTree) {
+      if (g.items.any((i) => i.id == id)) open.add(g.label);
+    }
+  });
+
+  Widget _page(AppState s) {
+    switch (page) {
+      case 'connect':
+        return ConnectPage(state: s);
+      case 'transfer':
+        return TransferPage(state: s, go: go);
+      case 'projects':
+        return ProjectsPage(state: s, go: go);
+      case 'general':
+        return GeneralPage(state: s, go: go);
+      case 'channels':
+        return ChannelsPage(state: s, go: go);
+      case 'zones':
+        return ZonesPage(state: s, go: go);
+      case 'contacts':
+        return ContactsPage(state: s, go: go);
+      case 'groups':
+        return GroupsPage(state: s, go: go);
+      case 'freifunk':
+        return FreifunkPage(state: s, go: go);
+      case 'flash':
+        return FlashPage(state: s);
+      case 'security':
+        return SecurityPage(state: s);
+      case 'log':
+        return LogPage(state: s);
+      case 'about':
+        return const AboutPage(version: appVersion);
+      default:
+        return HomePage(state: s, go: go);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+    final s = widget.state;
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) => Scaffold(
+        body: Column(children: [
+          N8Header(subtitle: s.projectName + (s.dirty ? ' •' : ''), trailing: [
+            if (s.busy) const Padding(padding: EdgeInsets.only(right: 12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
+            Icon(Icons.usb, size: 18, color: s.port == null ? n8Dim : n8Blue),
+            const SizedBox(width: 6),
+            Text(s.port ?? 'kein Port', style: const TextStyle(color: n8Dim)),
+            const SizedBox(width: 16),
+            Tooltip(
+              message: 'Projekt speichern (Strg+S)',
+              child: IconButton(
+                icon: const Icon(Icons.save_outlined),
+                onPressed: s.codeplug == null ? null : () {
+                  s.saveProject();
+                  toast(context, 'Gespeichert');
+                },
+              ),
             ),
-          ],
-        ),
+          ]),
+          Expanded(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(
+                width: 250,
+                decoration: const BoxDecoration(color: Color(0xFF0E1424), border: Border(right: BorderSide(color: n8Line))),
+                child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+                  for (final g in navTree)
+                    if (g.items.length == 1)
+                      _leaf(g.items.first, 0)
+                    else ...[
+                      ListTile(
+                        dense: true,
+                        leading: Icon(g.icon, size: 20, color: n8Dim),
+                        title: Text(g.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        trailing: Icon(open.contains(g.label) ? Icons.expand_more : Icons.chevron_right, size: 18),
+                        onTap: () => setState(() => open.contains(g.label) ? open.remove(g.label) : open.add(g.label)),
+                      ),
+                      if (open.contains(g.label)) for (final i in g.items) _leaf(i, 1),
+                    ],
+                ]),
+              ),
+              Expanded(
+                child: CallbackShortcuts(
+                  bindings: {
+                    const SingleActivator(LogicalKeyboardKey.keyS, control: true): () {
+                      if (s.codeplug != null) s.saveProject();
+                    },
+                  },
+                  child: Focus(autofocus: true, child: _page(s)),
+                ),
+              ),
+            ]),
+          ),
+        ]),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+
+  Widget _leaf(NavItem i, int depth) {
+    final sel = page == i.id;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      decoration: BoxDecoration(
+        color: sel ? n8Blue.withValues(alpha: 0.15) : null,
+        borderRadius: BorderRadius.circular(6),
+        border: sel ? const Border(left: BorderSide(color: n8Blue, width: 3)) : null,
+      ),
+      child: ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.only(left: 12.0 + depth * 18, right: 8),
+        leading: Icon(i.icon, size: 18, color: sel ? n8Blue : n8Dim),
+        title: Text(i.label, style: TextStyle(color: sel ? n8Blue : null)),
+        onTap: () => go(i.id),
       ),
     );
   }

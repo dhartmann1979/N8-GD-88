@@ -4,6 +4,7 @@
 // Die Verbindung zum Funkgerät über das Programmierkabel (USB-Seriell-Wandler im Kabel, 115200 8N1). Eine Byte-Leitung
 // mit Empfangspuffer; IAP-Updater und CPS-Protokoll arbeiten darauf. Für Tests gibt es eine Leitung ohne Hardware.
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_libserialport/flutter_libserialport.dart';
@@ -37,9 +38,12 @@ class SerialLink extends ByteLink {
 
   SerialLink._(this.port);
 
-  static List<String> ports() => SerialPort.availablePorts;
+  /// Die seriellen Ports; N8_EXTRA_PORTS (durch : getrennt) fügt weitere hinzu, z. B. ein socat-PTY zum
+  /// CPS-Simulator der Firmware (tests/host/cpsSim) für Tests ohne Funkgerät
+  static List<String> ports() => [...SerialPort.availablePorts, ..._extra];
 
   static String describe(String name) {
+    if (_extra.contains(name)) return '$name  (Simulator / PTY)';
     try {
       final p = SerialPort(name);
       final d = [p.description, p.manufacturer].whereType<String>().where((s) => s.isNotEmpty).join(' – ');
@@ -50,7 +54,16 @@ class SerialLink extends ByteLink {
     }
   }
 
-  static SerialLink open(String name, {int baud = 115200}) {
+  static List<String> get _extra =>
+      (Platform.environment['N8_EXTRA_PORTS'] ?? '').split(':').where((p) => p.isNotEmpty).toList();
+
+  /// Öffnet den Port; ein N8_EXTRA_PORTS-Eintrag (ein PTY, schon roh eingestellt) wird als Datei geöffnet
+  static ByteLink open(String name, {int baud = 115200}) {
+    if (_extra.contains(name)) return PtyLink.open(name);
+    return openSerial(name, baud: baud);
+  }
+
+  static SerialLink openSerial(String name, {int baud = 115200}) {
     final port = SerialPort(name);
     if (!port.openReadWrite()) {
       final e = SerialPort.lastError;
@@ -97,3 +110,37 @@ class SerialLink extends ByteLink {
 Future<void> sleepMs(int ms) => Future.delayed(Duration(milliseconds: ms));
 
 String latin(List<int> b) => String.fromCharCodes(b);
+
+/// Ein PTY als Byte-Leitung (z. B. socat zum CPS-Simulator der Firmware)
+class PtyLink extends ByteLink {
+  final RandomAccessFile out;
+  final StreamSubscription<List<int>> _sub;
+  PtyLink._(this.out, this._sub);
+
+  // Ein Lesevorgang auf einem Terminal lässt sich nicht abbrechen: die Leitung bleibt offen und wird wiederverwendet
+  static final Map<String, PtyLink> _open = {};
+
+  static PtyLink open(String path) {
+    final had = _open[path];
+    if (had != null && !had.lost) return had..clear();
+    final out = File(path).openSync(mode: FileMode.writeOnly);
+    late PtyLink link;
+    final sub = File(path).openRead().listen((d) => link.received(d), onDone: () => link.lost = true, onError: (_) => link.lost = true);
+    link = PtyLink._(out, sub);
+    return _open[path] = link;
+  }
+
+  @override
+  Future<void> write(List<int> data) async {
+    out.writeFromSync(data); // kein flush: fsync gibt es auf einem Terminal nicht
+  }
+
+  @override
+  Future<void> close() async => clear();
+
+  Future<void> dispose() async {
+    _open.removeWhere((_, l) => l == this);
+    await _sub.cancel();
+    out.closeSync();
+  }
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=N8-GD-88 CPS
+GenericName=Codeplug und Firmware für das Radioddity GD-88
+Comment=Codeplug programmieren und N8-Firmware flashen
+Exec=@DEST@/n8_gd88_cps
+Icon=@DEST@/data/app_icon.png
+Terminal=false
+Categories=HamRadio;Utility;
+Keywords=GD-88;DMR;CPS;Funk;N8;

@@ -4008,11 +4008,6 @@ msgid "FM broadcast step"
 msgstr "Passo FM broadc."
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_FREIFUNK"
-msgid "Freifunk mode"
-msgstr "Modalità Freifunk"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MIC_GAIN"
 msgid "Mic gain"
 msgstr "Guadagno mic"
@@ -4056,6 +4051,11 @@ msgstr "Ricezione SFR"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "ID CW SFR"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FREIFUNK"
+msgid "Freifunk mode"
+msgstr "Modalità Freifunk"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"

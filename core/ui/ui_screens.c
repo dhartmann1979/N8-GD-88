@@ -883,7 +883,7 @@ static void draw_n8_mark(int x, int y, int h)
 {
 	bool mono = gfx_bpp() == 1;
 	color_t blue = mono ? ui_col.fg : N8_BLUE, ink = ui_col.fg;
-	int t = h * 21 / 100;			// stroke width
+	int t = h * 16 / 100;			// stroke width
 	if (t < 2)
 		t = 2;
 	// The moon: a disc with a smaller one cut out of its upper right
@@ -907,8 +907,8 @@ static void draw_n8_mark(int x, int y, int h)
 	}
 	// "8": a smaller ring on a larger one, overlapping by a stroke
 	int ex = nx + nw + h / 10, ew = h * 60 / 100;
-	int top_h = h * 47 / 100, bot_y = y + top_h - t, bot_h = y + h - bot_y;
-	int top_w = ew * 88 / 100, top_x = ex + (ew - top_w) / 2;
+	int top_h = h * 50 / 100, bot_y = y + top_h - t, bot_h = y + h - bot_y;
+	int top_w = ew * 90 / 100, top_x = ex + (ew - top_w) / 2;
 	for (int py = y; py < y + h; py++)
 		for (int px = ex; px < ex + ew; px++)
 			if (in_ring(px, py, top_x, y, top_w, top_h, t) || in_ring(px, py, ex, bot_y, ew, bot_h, t))

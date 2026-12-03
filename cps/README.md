@@ -1,17 +1,24 @@
-# n8_gd88_cps
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Die N8schicht -->
+# N8-GD-88 CPS
 
-N8-GD-88 CPS und Flasher
+Flutter-App (Windows, Linux, macOS): Firmware flashen und Codeplug programmieren für das Radioddity GD-88 mit
+N8-Firmware. Bedienung: [../docs/anleitung/de](../docs/anleitung/de/README.md).
 
-## Getting Started
+| Datei | Was |
+|---|---|
+| `lib/src/link.dart` | serielle Leitung (libserialport), PTY für den Simulator |
+| `lib/src/iap.dart` | Update-Modus des Herstellers (IAP_A, IAP_B): Erase, Seiten, Prüfsumme |
+| `lib/src/codec.dart` | Codec-Einbau aus der Original-A-Datei (Port von `tools/hrc7000_codec.py`) |
+| `lib/src/cps.dart` | CPS-Protokoll der Firmware (R, X 1/2/3, C) |
+| `lib/src/codeplug.dart` | Codeplug-Abbild: Kanäle, Zonen, Kontakte, RX-Gruppen, Allgemein, Freifunk-Liste |
+| `lib/src/db.dart` | verschlüsselte Datenbank (SQLite3MultipleCiphers, PBKDF2) |
+| `lib/ui/` | Oberfläche im N8-Design |
+| `assets/codec_gd88.json` | Profile, Layouts, Codec-Karten (aus `tools/n8_cps_assets.py`, ohne Codec-Bytes) |
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter pub get
+make -C ../tests/host cpsSim      # für test/cps_sim_test.dart
+flutter test
+flutter build linux               # windows / macos auf dem jeweiligen System
+```

@@ -32,7 +32,7 @@ void main() {
   final have = File(sim).existsSync();
 
   test('read, change and write a codeplug through the firmware CPS shim', () async {
-    final img = '${Directory.systemTemp.path}/n8cps_${pid}.bin';
+    final img = '${Directory.systemTemp.path}/n8cps_$pid.bin';
     var link = ProcessLink(await Process.start(sim, ['--populate', '--dump', img]));
     var cps = Cps(link);
     final info = await cps.info();

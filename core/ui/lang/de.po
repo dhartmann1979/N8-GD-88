@@ -4008,11 +4008,6 @@ msgid "FM broadcast step"
 msgstr "UKW-Rundfunk-Schritt"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_FREIFUNK"
-msgid "Freifunk mode"
-msgstr "Freifunk-Modus"
-
-#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MIC_GAIN"
 msgid "Mic gain"
 msgstr "Mikrofon-Pegel"
@@ -4056,6 +4051,11 @@ msgstr "SFR-Empfang"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "SFR-CW-Kennung"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FREIFUNK"
+msgid "Freifunk mode"
+msgstr "Freifunk-Modus"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"

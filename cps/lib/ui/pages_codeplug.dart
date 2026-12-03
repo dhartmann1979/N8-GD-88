@@ -1,0 +1,723 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Die N8schicht
+import 'package:material_ui/material_ui.dart';
+
+import '../src/codeplug.dart';
+import '../src/state.dart';
+import 'pages_device.dart';
+import 'theme.dart';
+
+String mhz(int hz) => hz == 0 ? '' : (hz / 1e6).toStringAsFixed(5);
+int parseMhz(String s) => ((double.tryParse(s.trim().replaceAll(',', '.')) ?? 0) * 1e6).round();
+
+/// Ohne Codeplug: Hinweis und Weg dorthin
+Widget needCodeplug(void Function(String) go) => Center(
+  child: SizedBox(
+    width: 460,
+    child: N8Block(
+      title: 'Kein Codeplug geladen',
+      icon: Icons.info_outline,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Lies zuerst den Codeplug aus dem Funkgerät oder öffne ein gespeichertes Projekt.'),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, children: [
+          FilledButton(onPressed: () => go('transfer'), child: const Text('Codeplug lesen')),
+          OutlinedButton(onPressed: () => go('projects'), child: const Text('Projekte')),
+        ]),
+      ]),
+    ),
+  ),
+);
+
+class GeneralPage extends StatelessWidget {
+  final AppState state;
+  final void Function(String) go;
+  const GeneralPage({super.key, required this.state, required this.go});
+  @override
+  Widget build(BuildContext context) {
+    final cp = state.codeplug;
+    if (cp == null) return needCodeplug(go);
+    return PageFrame(title: 'Allgemein', children: [
+      BlockRow(children: [
+        N8Block(
+          title: 'Funkgerät',
+          icon: Icons.badge_outlined,
+          child: Column(children: [
+            _field('Rufzeichen / Gerätename (max. 8)', cp.callsign, (v) { cp.callsign = v.toUpperCase(); state.changed(); }, max: 8),
+            const SizedBox(height: 12),
+            _field('DMR-ID', cp.dmrId == 0 ? '' : '${cp.dmrId}', (v) { cp.dmrId = int.tryParse(v) ?? 0; state.changed(); }, number: true),
+          ]),
+        ),
+        N8Block(
+          title: 'Startbild',
+          icon: Icons.wallpaper_outlined,
+          child: Column(children: [
+            _field('Zeile 1 (max. 16)', cp.bootLine1, (v) { cp.bootLine1 = v; state.changed(); }, max: 16),
+            const SizedBox(height: 12),
+            _field('Zeile 2 (max. 16)', cp.bootLine2, (v) { cp.bootLine2 = v; state.changed(); }, max: 16),
+          ]),
+        ),
+      ]),
+      const N8Note('Die DMR-ID gibt es bei RadioID.net oder FreeRadioID.net. Ohne sie sendet das Funkgerät kein DMR.'),
+    ]);
+  }
+}
+
+Widget _field(String label, String value, void Function(String) onChanged, {int? max, bool number = false}) => TextFormField(
+  initialValue: value,
+  maxLength: max,
+  keyboardType: number ? TextInputType.number : null,
+  decoration: InputDecoration(labelText: label, counterText: ''),
+  onChanged: onChanged,
+);
+
+class ChannelsPage extends StatefulWidget {
+  final AppState state;
+  final void Function(String) go;
+  const ChannelsPage({super.key, required this.state, required this.go});
+  @override
+  State<ChannelsPage> createState() => _ChannelsPageState();
+}
+
+class _ChannelsPageState extends State<ChannelsPage> {
+  String filter = '';
+
+  Future<void> _edit(Channel? c) async {
+    final cp = widget.state.codeplug!;
+    final ch = c ?? Channel.blank(cp.freeChannelNumber());
+    if (ch.number < 0) return toast(context, 'Kein freier Kanalplatz mehr.', error: true);
+    final ok = await showDialog<bool>(context: context, builder: (_) => ChannelDialog(channel: ch, codeplug: cp));
+    if (ok == true) {
+      if (c == null) cp.channels.add(ch);
+      cp.channels.sort((a, b) => a.number.compareTo(b.number));
+      widget.state.changed();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cp = widget.state.codeplug;
+    if (cp == null) return needCodeplug(widget.go);
+    final list = cp.channels.where((c) => filter.isEmpty || c.name.toLowerCase().contains(filter.toLowerCase())).toList();
+    return PageFrame(title: 'Kanäle (${cp.channels.length} / $maxChannels)', actions: [
+      SizedBox(width: 220, child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Suchen'), onChanged: (v) => setState(() => filter = v))),
+      const SizedBox(width: 12),
+      FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('Neuer Kanal')),
+    ], children: [
+      Card(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            showCheckboxColumn: false,
+            columns: const [
+              DataColumn(label: Text('Nr.'), numeric: true),
+              DataColumn(label: Text('Name')),
+              DataColumn(label: Text('Art')),
+              DataColumn(label: Text('RX MHz')),
+              DataColumn(label: Text('TX MHz')),
+              DataColumn(label: Text('Ton / CC')),
+              DataColumn(label: Text('TS')),
+              DataColumn(label: Text('Kontakt')),
+              DataColumn(label: Text('')),
+            ],
+            rows: [
+              for (final c in list)
+                DataRow(onSelectChanged: (_) => _edit(c), cells: [
+                  DataCell(Text('${c.number}')),
+                  DataCell(Text(c.name)),
+                  DataCell(Text(c.dmr ? 'DMR' : (c.wide ? 'FM 25' : 'FM 12,5'))),
+                  DataCell(Text(mhz(c.rxHz))),
+                  DataCell(Text(c.rxOnly ? 'nur RX' : mhz(c.txHz))),
+                  DataCell(Text(c.dmr ? 'CC ${c.colorCode}' : [c.rxTone, c.txTone].where((t) => t.isNotEmpty).toSet().join(' / '))),
+                  DataCell(Text(c.dmr ? '${c.timeslot}' : '')),
+                  DataCell(Text(c.dmr && c.txContact > 0
+                      ? (cp.contacts.where((k) => k.number == c.txContact).firstOrNull?.name ?? '#${c.txContact}')
+                      : '')),
+                  DataCell(IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    onPressed: () async {
+                      if (await confirm(context, 'Kanal „${c.name}“ löschen? Er wird auch aus allen Zonen entfernt.')) {
+                        cp.channels.remove(c);
+                        for (final z in cp.zones) {
+                          z.channels.remove(c.number);
+                        }
+                        widget.state.changed();
+                      }
+                    },
+                  )),
+                ]),
+            ],
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class ChannelDialog extends StatefulWidget {
+  final Channel channel;
+  final Codeplug codeplug;
+  const ChannelDialog({super.key, required this.channel, required this.codeplug});
+  @override
+  State<ChannelDialog> createState() => _ChannelDialogState();
+}
+
+class _ChannelDialogState extends State<ChannelDialog> {
+  late final c = widget.channel;
+  late final name = TextEditingController(text: c.name);
+  late final rx = TextEditingController(text: mhz(c.rxHz));
+  late final tx = TextEditingController(text: mhz(c.txHz));
+  late final rxTone = TextEditingController(text: c.rxTone);
+  late final txTone = TextEditingController(text: c.txTone);
+  late bool dmr = c.dmr, wide = c.wide, rxOnly = c.rxOnly, skip = c.scanSkip;
+  late int cc = c.colorCode, ts = c.timeslot, contact = c.txContact, group = c.rxGroup, power = c.power;
+  String? error;
+
+  static const powers = {0: 'Gerätestandard', 1: '100 mW', 3: '500 mW', 5: '1 W', 7: '2,5 W', 9: '5 W'};
+
+  void _save() {
+    final r = parseMhz(rx.text), t = tx.text.trim().isEmpty ? r : parseMhz(tx.text);
+    if (name.text.trim().isEmpty) return setState(() => error = 'Bitte einen Namen eingeben.');
+    bool inBand(int hz) => (hz >= 136000000 && hz <= 174000000) || (hz >= 400000000 && hz <= 480000000);
+    if (!inBand(r)) return setState(() => error = 'RX muss in 136-174 oder 400-480 MHz liegen.');
+    if (!rxOnly && !inBand(t)) return setState(() => error = 'TX muss in 136-174 oder 400-480 MHz liegen.');
+    c
+      ..name = name.text.trim()
+      ..rxHz = r
+      ..txHz = t
+      ..dmr = dmr
+      ..wide = !dmr && wide
+      ..rxOnly = rxOnly
+      ..scanSkip = skip
+      ..colorCode = cc
+      ..timeslot = ts
+      ..txContact = contact
+      ..rxGroup = group
+      ..power = power
+      ..rxTone = dmr ? '' : rxTone.text
+      ..txTone = dmr ? '' : txTone.text;
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cp = widget.codeplug;
+    return AlertDialog(
+      title: Text('Kanal ${c.number}'),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, maxLength: 16, decoration: const InputDecoration(labelText: 'Name', counterText: '')),
+            const SizedBox(height: 12),
+            SegmentedButton<bool>(
+              segments: const [ButtonSegment(value: false, label: Text('FM')), ButtonSegment(value: true, label: Text('DMR'))],
+              selected: {dmr},
+              onSelectionChanged: (v) => setState(() => dmr = v.first),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: TextField(controller: rx, decoration: const InputDecoration(labelText: 'RX (MHz)'))),
+              const SizedBox(width: 12),
+              Expanded(child: TextField(controller: tx, decoration: const InputDecoration(labelText: 'TX (MHz, leer = RX)'))),
+            ]),
+            const SizedBox(height: 12),
+            if (!dmr)
+              Row(children: [
+                Expanded(child: TextField(controller: rxTone, decoration: const InputDecoration(labelText: 'RX-Ton (88.5 / D023N)'))),
+                const SizedBox(width: 12),
+                Expanded(child: TextField(controller: txTone, decoration: const InputDecoration(labelText: 'TX-Ton'))),
+                const SizedBox(width: 12),
+                FilterChip(label: const Text('25 kHz'), selected: wide, onSelected: (v) => setState(() => wide = v)),
+              ])
+            else ...[
+              Row(children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: cc,
+                    decoration: const InputDecoration(labelText: 'Farbcode'),
+                    items: [for (var i = 0; i < 16; i++) DropdownMenuItem(value: i, child: Text('$i'))],
+                    onChanged: (v) => cc = v ?? 1,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: ts,
+                    decoration: const InputDecoration(labelText: 'Zeitschlitz'),
+                    items: const [DropdownMenuItem(value: 1, child: Text('1')), DropdownMenuItem(value: 2, child: Text('2'))],
+                    onChanged: (v) => ts = v ?? 1,
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: cp.contacts.any((k) => k.number == contact) ? contact : 0,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'TX-Kontakt'),
+                    items: [
+                      const DropdownMenuItem(value: 0, child: Text('keiner')),
+                      for (final k in cp.contacts) DropdownMenuItem(value: k.number, child: Text('${k.name} (${k.id})')),
+                    ],
+                    onChanged: (v) => contact = v ?? 0,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: cp.groups.any((g) => g.number == group) ? group : 0,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'RX-Gruppe'),
+                    items: [
+                      const DropdownMenuItem(value: 0, child: Text('keine')),
+                      for (final g in cp.groups) DropdownMenuItem(value: g.number, child: Text(g.name)),
+                    ],
+                    onChanged: (v) => group = v ?? 0,
+                  ),
+                ),
+              ]),
+            ],
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  initialValue: powers.containsKey(power) ? power : 0,
+                  decoration: const InputDecoration(labelText: 'Leistung'),
+                  items: [for (final e in powers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                  onChanged: (v) => power = v ?? 0,
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilterChip(label: const Text('Nur RX'), selected: rxOnly, onSelected: (v) => setState(() => rxOnly = v)),
+              const SizedBox(width: 8),
+              FilterChip(label: const Text('Suchlauf überspringen'), selected: skip, onSelected: (v) => setState(() => skip = v)),
+            ]),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: N8Note(error!, color: n8Bad, icon: Icons.error_outline)),
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: N8Note('PMR446 und Freenet: die Firmware sendet dort nur auf den Kanälen, mit 12,5 kHz und höchstens '
+                  '500 mW (Freifunk-Sperre), egal was hier steht.'),
+            ),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
+        FilledButton(onPressed: _save, child: const Text('Übernehmen')),
+      ],
+    );
+  }
+}
+
+class ZonesPage extends StatefulWidget {
+  final AppState state;
+  final void Function(String) go;
+  const ZonesPage({super.key, required this.state, required this.go});
+  @override
+  State<ZonesPage> createState() => _ZonesPageState();
+}
+
+class _ZonesPageState extends State<ZonesPage> {
+  Zone? sel;
+
+  @override
+  Widget build(BuildContext context) {
+    final cp = widget.state.codeplug;
+    if (cp == null) return needCodeplug(widget.go);
+    final z = sel != null && cp.zones.contains(sel) ? sel : (cp.zones.isEmpty ? null : cp.zones.first);
+    String chName(int n) => cp.channels.where((c) => c.number == n).firstOrNull?.name ?? '#$n';
+    return PageFrame(title: 'Zonen (${cp.zones.length} / $maxZones)', actions: [
+      FilledButton.icon(
+        onPressed: () async {
+          final slot = cp.freeZoneSlot();
+          if (slot < 0) return toast(context, 'Keine freie Zone mehr.', error: true);
+          final name = await askText(context, 'Neue Zone', 'Name (max. 16)', 'Zone ${slot + 1}');
+          if (name == null) return;
+          final nz = Zone(slot, name.substring(0, name.length > 16 ? 16 : name.length), []);
+          cp.zones.add(nz);
+          setState(() => sel = nz);
+          widget.state.changed();
+        },
+        icon: const Icon(Icons.add),
+        label: const Text('Neue Zone'),
+      ),
+    ], children: [
+      BlockRow(children: [
+        N8Block(
+          title: 'Zonen',
+          icon: Icons.layers_outlined,
+          child: Column(children: [
+            for (final x in cp.zones)
+              ListTile(
+                dense: true,
+                selected: x == z,
+                selectedColor: n8Blue,
+                title: Text(x.name),
+                subtitle: Text('${x.channels.length} Kanäle'),
+                onTap: () => setState(() => sel = x),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  onPressed: () async {
+                    if (await confirm(context, 'Zone „${x.name}“ löschen? Die Kanäle bleiben.')) {
+                      cp.zones.remove(x);
+                      widget.state.changed();
+                      setState(() {});
+                    }
+                  },
+                ),
+              ),
+          ]),
+        ),
+        N8Block(
+          title: z == null ? 'Kanäle der Zone' : 'Kanäle in „${z.name}“ (${z.channels.length} / $zoneSize)',
+          icon: Icons.radio,
+          actions: [
+            if (z != null)
+              IconButton(
+                tooltip: 'Kanäle hinzufügen',
+                icon: const Icon(Icons.playlist_add),
+                onPressed: () async {
+                  final pick = await showDialog<List<int>>(context: context, builder: (_) => _PickChannels(cp: cp, already: z.channels));
+                  if (pick == null) return;
+                  z.channels.addAll(pick.take(zoneSize - z.channels.length));
+                  widget.state.changed();
+                  setState(() {});
+                },
+              ),
+          ],
+          child: z == null
+              ? const Text('Keine Zone gewählt.')
+              : Column(children: [
+                  for (var i = 0; i < z.channels.length; i++)
+                    ListTile(
+                      dense: true,
+                      title: Text('${i + 1}. ${chName(z.channels[i])}'),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          tooltip: 'Nach oben',
+                          icon: const Icon(Icons.arrow_upward, size: 18),
+                          onPressed: i == 0 ? null : () => setState(() {
+                            final v = z.channels.removeAt(i);
+                            z.channels.insert(i - 1, v);
+                            widget.state.changed();
+                          }),
+                        ),
+                        IconButton(
+                          tooltip: 'Nach unten',
+                          icon: const Icon(Icons.arrow_downward, size: 18),
+                          onPressed: i == z.channels.length - 1 ? null : () => setState(() {
+                            final v = z.channels.removeAt(i);
+                            z.channels.insert(i + 1, v);
+                            widget.state.changed();
+                          }),
+                        ),
+                        IconButton(
+                          tooltip: 'Aus der Zone entfernen',
+                          icon: const Icon(Icons.remove_circle_outline, size: 18),
+                          onPressed: () => setState(() {
+                            z.channels.removeAt(i);
+                            widget.state.changed();
+                          }),
+                        ),
+                      ]),
+                    ),
+                ]),
+        ),
+      ]),
+    ]);
+  }
+}
+
+class _PickChannels extends StatefulWidget {
+  final Codeplug cp;
+  final List<int> already;
+  const _PickChannels({required this.cp, required this.already});
+  @override
+  State<_PickChannels> createState() => _PickChannelsState();
+}
+
+class _PickChannelsState extends State<_PickChannels> {
+  final Set<int> pick = {};
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Kanäle hinzufügen'),
+    content: SizedBox(
+      width: 420,
+      height: 460,
+      child: ListView(children: [
+        for (final c in widget.cp.channels.where((c) => !widget.already.contains(c.number)))
+          CheckboxListTile(
+            dense: true,
+            value: pick.contains(c.number),
+            title: Text('${c.number}  ${c.name}'),
+            subtitle: Text('${mhz(c.rxHz)} MHz ${c.dmr ? 'DMR' : 'FM'}'),
+            onChanged: (v) => setState(() => v == true ? pick.add(c.number) : pick.remove(c.number)),
+          ),
+      ]),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
+      FilledButton(onPressed: () => Navigator.pop(context, pick.toList()..sort()), child: Text('${pick.length} hinzufügen')),
+    ],
+  );
+}
+
+class ContactsPage extends StatefulWidget {
+  final AppState state;
+  final void Function(String) go;
+  const ContactsPage({super.key, required this.state, required this.go});
+  @override
+  State<ContactsPage> createState() => _ContactsPageState();
+}
+
+class _ContactsPageState extends State<ContactsPage> {
+  static const types = {0: 'Sprechgruppe', 1: 'Einzelruf', 2: 'Alle'};
+
+  Future<void> _edit(Contact? k) async {
+    final cp = widget.state.codeplug!;
+    final c = k ?? Contact.blank(cp.freeContactNumber());
+    if (c.number < 0) return toast(context, 'Kein freier Kontaktplatz mehr.', error: true);
+    final name = TextEditingController(text: c.name), id = TextEditingController(text: c.id == 0 ? '' : '${c.id}');
+    var type = c.callType, ts = c.timeslot;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(builder: (context, set) => AlertDialog(
+        title: Text(k == null ? 'Neuer Kontakt' : 'Kontakt ${c.number}'),
+        content: SizedBox(
+          width: 420,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, maxLength: 16, decoration: const InputDecoration(labelText: 'Name', counterText: '')),
+            const SizedBox(height: 12),
+            TextField(controller: id, decoration: const InputDecoration(labelText: 'Sprechgruppe oder DMR-ID')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: type,
+              decoration: const InputDecoration(labelText: 'Art'),
+              items: [for (final e in types.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) => set(() => type = v ?? 0),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: ts,
+              decoration: const InputDecoration(labelText: 'Zeitschlitz'),
+              items: const [
+                DropdownMenuItem(value: 0, child: Text('wie Kanal')),
+                DropdownMenuItem(value: 1, child: Text('TS 1')),
+                DropdownMenuItem(value: 2, child: Text('TS 2')),
+              ],
+              onChanged: (v) => ts = v ?? 0,
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Übernehmen')),
+        ],
+      )),
+    );
+    if (ok != true) return;
+    final v = int.tryParse(id.text.trim()) ?? 0;
+    if (name.text.trim().isEmpty || v <= 0 || v > 16777215) {
+      if (mounted) toast(context, 'Name und eine ID von 1 bis 16777215 eingeben.', error: true);
+      return;
+    }
+    c
+      ..name = name.text.trim()
+      ..id = v
+      ..callType = type
+      ..timeslot = ts;
+    if (k == null) cp.contacts.add(c);
+    cp.contacts.sort((a, b) => a.number.compareTo(b.number));
+    widget.state.changed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cp = widget.state.codeplug;
+    if (cp == null) return needCodeplug(widget.go);
+    return PageFrame(title: 'Kontakte (${cp.contacts.length} / $maxContacts)', actions: [
+      FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('Neuer Kontakt')),
+    ], children: [
+      Card(
+        child: DataTable(
+          showCheckboxColumn: false,
+          columns: const [
+            DataColumn(label: Text('Nr.'), numeric: true),
+            DataColumn(label: Text('Name')),
+            DataColumn(label: Text('ID'), numeric: true),
+            DataColumn(label: Text('Art')),
+            DataColumn(label: Text('TS')),
+            DataColumn(label: Text('')),
+          ],
+          rows: [
+            for (final k in cp.contacts)
+              DataRow(onSelectChanged: (_) => _edit(k), cells: [
+                DataCell(Text('${k.number}')),
+                DataCell(Text(k.name)),
+                DataCell(Text('${k.id}')),
+                DataCell(Text(types[k.callType] ?? '')),
+                DataCell(Text(k.timeslot == 0 ? 'Kanal' : '${k.timeslot}')),
+                DataCell(IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  onPressed: () async {
+                    if (await confirm(context, 'Kontakt „${k.name}“ löschen?')) {
+                      cp.contacts.remove(k);
+                      for (final c in cp.channels) {
+                        if (c.txContact == k.number) c.txContact = 0;
+                      }
+                      for (final g in cp.groups) {
+                        g.contacts.remove(k.number);
+                      }
+                      widget.state.changed();
+                    }
+                  },
+                )),
+              ]),
+          ],
+        ),
+      ),
+    ]);
+  }
+}
+
+class GroupsPage extends StatefulWidget {
+  final AppState state;
+  final void Function(String) go;
+  const GroupsPage({super.key, required this.state, required this.go});
+  @override
+  State<GroupsPage> createState() => _GroupsPageState();
+}
+
+class _GroupsPageState extends State<GroupsPage> {
+  @override
+  Widget build(BuildContext context) {
+    final cp = widget.state.codeplug;
+    if (cp == null) return needCodeplug(widget.go);
+    String kName(int n) => cp.contacts.where((k) => k.number == n).firstOrNull?.name ?? '#$n';
+    return PageFrame(title: 'RX-Gruppen (${cp.groups.length} / $maxGroups)', actions: [
+      FilledButton.icon(
+        onPressed: () async {
+          final n = cp.freeGroupNumber();
+          if (n < 0) return toast(context, 'Keine freie RX-Gruppe mehr.', error: true);
+          final name = await askText(context, 'Neue RX-Gruppe', 'Name (max. 16)', 'Gruppe $n');
+          if (name == null) return;
+          cp.groups.add(RxGroup(n, name.length > 16 ? name.substring(0, 16) : name, []));
+          widget.state.changed();
+        },
+        icon: const Icon(Icons.add),
+        label: const Text('Neue RX-Gruppe'),
+      ),
+    ], children: [
+      for (final g in cp.groups)
+        N8Block(
+          title: '${g.name}  (${g.contacts.length} / $groupSize)',
+          icon: Icons.groups_outlined,
+          actions: [
+            PopupMenuButton<int>(
+              tooltip: 'Kontakt hinzufügen',
+              icon: const Icon(Icons.person_add_alt),
+              itemBuilder: (_) => [
+                for (final k in cp.contacts.where((k) => k.callType == 0 && !g.contacts.contains(k.number)))
+                  PopupMenuItem(value: k.number, child: Text('${k.name} (${k.id})')),
+              ],
+              onSelected: (n) {
+                if (g.contacts.length < groupSize) g.contacts.add(n);
+                widget.state.changed();
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () async {
+                if (await confirm(context, 'RX-Gruppe „${g.name}“ löschen?')) {
+                  cp.groups.remove(g);
+                  for (final c in cp.channels) {
+                    if (c.rxGroup == g.number) c.rxGroup = 0;
+                  }
+                  widget.state.changed();
+                }
+              },
+            ),
+          ],
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            if (g.contacts.isEmpty) const Text('Noch keine Sprechgruppen.'),
+            for (final n in g.contacts)
+              InputChip(
+                label: Text(kName(n)),
+                onDeleted: () {
+                  g.contacts.remove(n);
+                  widget.state.changed();
+                },
+              ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+class FreifunkPage extends StatefulWidget {
+  final AppState state;
+  final void Function(String) go;
+  const FreifunkPage({super.key, required this.state, required this.go});
+  @override
+  State<FreifunkPage> createState() => _FreifunkPageState();
+}
+
+class _FreifunkPageState extends State<FreifunkPage> {
+  bool dmr446 = false, zone = true;
+
+  void _add() {
+    final cp = widget.state.codeplug!;
+    final added = <int>[];
+    for (final f in freifunkChannels(dmr446: dmr446)) {
+      if (cp.channels.any((c) => c.name == f.name)) continue;
+      final n = cp.freeChannelNumber();
+      if (n < 0) break;
+      cp.channels.add(Channel.blank(n)
+        ..name = f.name
+        ..rxHz = f.hz
+        ..txHz = f.hz
+        ..dmr = f.dmr
+        ..colorCode = 1
+        ..timeslot = 1
+        ..power = 3);
+      added.add(n);
+    }
+    cp.channels.sort((a, b) => a.number.compareTo(b.number));
+    if (zone && added.isNotEmpty) {
+      final slot = cp.freeZoneSlot();
+      if (slot >= 0) cp.zones.add(Zone(slot, 'Freifunk', added.take(zoneSize).toList()));
+    }
+    widget.state.changed();
+    toast(context, '${added.length} Kanäle hinzugefügt${zone && added.isNotEmpty ? ', Zone „Freifunk“ angelegt' : ''}.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cp = widget.state.codeplug;
+    if (cp == null) return needCodeplug(widget.go);
+    final list = freifunkChannels(dmr446: dmr446);
+    return PageFrame(title: 'Freifunk-Kanäle', children: [
+      const N8Note(
+          'PMR446 (16 Kanäle, 446,00625-446,19375 MHz) und Freenet (6 Kanäle bei 149 MHz) sind anmeldefrei. Die N8-'
+          'Firmware sendet dort nur auf diesen Kanälen, mit 12,5 kHz und höchstens 500 mW; Freenet nur FM. Mit dem '
+          'Freifunk-Modus (am Gerät: Einstellungen › Sprechen & Hören) sendet sie nirgends sonst.',
+          icon: Icons.wifi_tethering),
+      N8Block(
+        title: 'Kanäle',
+        icon: Icons.list,
+        actions: [
+          FilterChip(label: const Text('DMR446 dazu'), selected: dmr446, onSelected: (v) => setState(() => dmr446 = v)),
+          const SizedBox(width: 8),
+          FilterChip(label: const Text('Zone anlegen'), selected: zone, onSelected: (v) => setState(() => zone = v)),
+          const SizedBox(width: 12),
+          FilledButton.icon(onPressed: _add, icon: const Icon(Icons.playlist_add), label: const Text('In den Codeplug')),
+        ],
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final f in list) Chip(label: Text('${f.name}  ${mhz(f.hz)}')),
+        ]),
+      ),
+    ]);
+  }
+}
