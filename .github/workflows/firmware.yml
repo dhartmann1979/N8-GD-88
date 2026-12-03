@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pakete
         run: sudo apt-get update -qq && sudo apt-get install -y -qq zlib1g-dev python3
       - name: Übersetzungen prüfen
@@ -34,7 +34,7 @@ jobs:
           make -C tests/host uiSim
           mkdir -p out/screens
           UI_GALLERY_COLORS="" tests/host/uiSim --gallery out/screens > /dev/null
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: screens-320x240
           path: out/screens/320x240/*.png
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
       - name: Submodule
@@ -69,7 +69,7 @@ jobs:
           cp build/gd88b/rfoundry_gd88b.bin "dist/N8-GD-88-B-$v-nocodec.bin"
           ls -la build/gd88 build/gd88b dist
           ( cd dist && sha256sum *.bin )  >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: firmware-gd88
           path: dist/*.bin
