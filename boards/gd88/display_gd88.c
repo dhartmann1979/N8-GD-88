@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (panel choice by ID)
 // GD-88 display: an ILI9341-class TFT on the SoC's i8080 LCD controller, backlight PWM0 on PTA15. Panel variant 3 is
 // 320x240; the others are 220x176, at the offsets ili9341_glass() gives. Full resolution in 16 colors, as in
 // hardware-dm32.md: the core's frame buffer holds a palette index per pixel (37.5 KB at 320x240) and each row goes out
 // as RGB565.
 //
-// Which controller is fitted: a panel that answers ID 0xC505 to command 0xD3 is the register-style one (type 1); else
-// the panel record in program flash at 0x031FD000 gives the type ("lcd" and 0..3), else type 3.
+// Which controller is fitted: a panel that answers ID 0xC505 to command 0xD3 is the register-style one (type 1), one
+// that answers 0x1193 the 320x240 one (type 3, whatever its record says); else the panel record in program flash at
+// 0x031FD000 gives the type ("lcd" and 0..3), else type 3 (panel_pick_gd88.c).
 #include "gd88.h"
 #include "config.h"
 #include "pins.h"
 #include "platform.h"
 #include "hal_time.h"
 #include "display/ili9341/ili9341.h"
+#include "panel_pick_gd88.h"
 
 // IO_DIPLEX2 bits cleared: the bus pins to the LCD controller
 #define LCDC_PINS		0x7FFF8u
@@ -21,8 +24,7 @@
 #define PANEL_W			320u
 #define PANEL_H			240u
 #define PANEL_RECORD		0x031FD000u
-// The record is four bytes, "lcd" and the type 0..3 (an ASCII digit is taken too)
-#define PANEL_DEFAULT		ILI9341_VARIANT_3
+// The record is four bytes, "lcd" and the type 0..3; which one a panel gets: panel_pick_gd88.c
 
 static bool ready;
 static ili9341_t panel;
@@ -54,23 +56,7 @@ static uint16_t panel_id;
 static uint8_t panel_variant(void)
 {
 	panel_id = ili9341_read_id(&panel);
-	if (panel_id == ILI9341_ID_REG) {
-		source = "read";
-		return ILI9341_VARIANT_REG;
-	}
-	const volatile uint8_t *r = (const volatile uint8_t *)PANEL_RECORD;
-	if (r[0] != 'l' || r[1] != 'c' || r[2] != 'd') {
-		return PANEL_DEFAULT;
-	}
-	uint8_t t = r[3];
-	if (t >= '0' && t <= '9') {
-		t = (uint8_t)(t - '0');
-	}
-	if (t >= ILI9341_VARIANTS) {
-		return PANEL_DEFAULT;
-	}
-	source = "rec";
-	return t;
+	return gd88_panel_pick(panel_id, (const volatile uint8_t *)PANEL_RECORD, &source);
 }
 
 uint8_t gd88_panel_variant(void)

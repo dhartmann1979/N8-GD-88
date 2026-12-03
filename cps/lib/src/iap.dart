@@ -77,6 +77,36 @@ void checkInstallImage(Uint8List image) {
   }
 }
 
+/// Eine Original-Firmware des Herstellers (A- oder B-Datei): ein rohes Image ab 0x0300C000, das mit dem Einsprung der
+/// Hersteller-Anwendung beginnt (2C 11 01 C0). Keine N8-Datei (die hat nach der ersten Stufe den Reset-Handler)
+void checkStockImage(Uint8List image) {
+  if (image.length < 4 * iapPage || image.length > iapAppMax - 4) {
+    throw IapError('Die Datei hat ${image.length} Bytes. Eine Original-Firmware hat zwischen ${4 * iapPage} und '
+        '${iapAppMax - 4} Bytes.');
+  }
+  for (var i = 0; i < 4; i++) {
+    if (image[i] != firstStageHead[i]) {
+      throw IapError('Das ist keine Original-Firmware des GD-88 (falscher Anfang). Nimm die A- oder B-Datei aus dem '
+          'Firmware-Paket von radioddity.com, kein ZIP.');
+    }
+  }
+  var n8 = image.length > firstStageSize + 4;
+  for (var i = 0; n8 && i < 4; i++) {
+    n8 = image[firstStageSize + i] == appEntry[i];
+  }
+  if (n8) throw IapError('Das ist eine N8-GD-88-Datei, keine Original-Firmware.');
+}
+
+/// Voller Flash: der ganze Anwendungsbereich (1 MB ab 0x0300C000) wird gelöscht und beschrieben, die Datei mit 0xFF
+/// aufgefüllt. So bleibt nichts von einer vorigen Firmware stehen, auch nicht der Codec-Bereich. Loader, Panel-Eintrag
+/// und Kalibrierung liegen dahinter und bleiben, wie sie sind
+Uint8List fullFlashImage(Uint8List stock) {
+  checkStockImage(stock);
+  final out = Uint8List(iapAppMax - 4)..fillRange(0, iapAppMax - 4, 0xFF);
+  out.setRange(0, stock.length, stock);
+  return out;
+}
+
 int _sumAt(String t, int k) =>
     ((t.codeUnitAt(k) << 24) | (t.codeUnitAt(k + 1) << 16) | (t.codeUnitAt(k + 2) << 8) | t.codeUnitAt(k + 3)) &
     0xFFFFFFFF;
@@ -149,10 +179,15 @@ class Iap {
   }
 
   /// Löschen und Schreiben. onPage(i, gesamt). Liefert die Prüfsumme, die das Gerät gemeldet hat
+  /// [stock]: eine Original-Firmware (fullFlashImage) statt eines N8-Install-Images
   Future<int> write(Uint8List image,
       {void Function(int, int)? onPage, void Function(String)? onPhase, bool Function()? stop,
-      int eraseTimeout = 60000, int pageTimeout = 10000}) async {
-    checkInstallImage(image);
+      int eraseTimeout = 60000, int pageTimeout = 10000, bool stock = false}) async {
+    if (stock) {
+      checkStockImage(image);
+    } else {
+      checkInstallImage(image);
+    }
     final plan = iapPlan(image);
     onPhase?.call('erase');
     s.clear();

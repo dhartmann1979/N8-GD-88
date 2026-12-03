@@ -257,9 +257,22 @@ Rufton, als Kontakt speichern – jeweils mit Symbol.
 
 ## 10. Zurück zur Original-Firmware
 
-Mit dem Radioddity-Updater aus dem Firmware-Paket, genau wie bei einem normalen Update: Update-Modus mit P2 (IAP_A),
-A-Datei schreiben, P2 lang (IAP_B), B-Datei schreiben, danach den gesicherten Codeplug mit der Radioddity-CPS
-zurückschreiben.
+Im CPS unter *Firmware* steht unten der Block **Zurück zur Original-Firmware (voller Flash)**:
+
+1. **Original A …** wählt die A-Datei (`B49E.D64.…`), **Original B …** die B-Datei (`B49C.D64.…`) aus dem
+   Firmware-Paket von radioddity.com. Das CPS erkennt die bekannten Versionen an der Prüfsumme und lässt keine Datei auf
+   den falschen Chip. Eine unbekannte Datei mit dem richtigen Anfang nimmt es nur nach Rückfrage, eine N8-Datei nie.
+2. Funkgerät in den Update-Modus bringen (P2 beim Einschalten, oben steht IAP_A) und **Chip A zurücksetzen**.
+3. P2 lange drücken, bis IAP_B oben steht, dann **Chip B zurücksetzen**.
+4. Funkgerät aus- und einschalten. Den gesicherten Codeplug mit der Radioddity-CPS zurückschreiben.
+
+„Voller Flash“ heißt: Der ganze Anwendungsbereich des Chips (1 MB ab 0x0300C000) wird gelöscht und mit der
+Original-Datei beschrieben, der Rest mit 0xFF. Von der N8-Firmware bleibt nichts stehen, auch nicht der Codec-Bereich.
+Der Loader des Herstellers, die Kalibrierung und der Display-Eintrag liegen außerhalb und bleiben unverändert. Darum
+kommst du jederzeit wieder in den Update-Modus, auch wenn ein Vorgang abbricht.
+
+Der Radioddity-Updater aus dem Firmware-Paket geht ebenso: Update-Modus mit P2 (IAP_A), A-Datei schreiben, P2 lang
+(IAP_B), B-Datei schreiben.
 
 ## 11. Fehlerbehebung
 
@@ -274,5 +287,6 @@ zurückschreiben.
 | Bluetooth: viele Wiederholungen oder Abbrüche | Stückgröße auf 20 Byte stellen, Rechner näher ans Funkgerät |
 | Bluetooth: Firmware flashen gesperrt | gewollt: zum Flashen das Kabel wählen (Abschnitt 4) |
 | Prüfsumme passt nicht | erneut flashen; Kabel nicht bewegen |
+| Bild klein in einer Ecke, auf dem Kopf, Farben invertiert | falsche Display-Variante erkannt. Ab v26.12b4 behoben für das 320×240-Panel mit Kennung 0x1193. Bei einem anderen Gerät: *Werkzeuge › Diagnose*, Zeile `lcd v… … id …` fotografieren und melden |
 | Am Gerät „Kein Codec: Sprache aus“ | erneut mit dem CPS flashen und die richtige A-Datei wählen |
 | PTT zeigt „Freifunk: nur PMR446/Freenet-Kanäle“ | Freifunk-Modus ist an, oder die Frequenz liegt zwischen den PMR/Freenet-Kanälen |

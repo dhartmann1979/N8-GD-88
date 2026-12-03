@@ -835,6 +835,15 @@ until the top line changes. The radio doesn't respond to **SK1** while the insta
 first chip the installer pauses and asks you to hold **SK1** until the top line shows `IAP_B`, then select
 **Continue**.
 
+### GD-88 display
+
+GD-88 units have different display panels. The radio picks the setup for its panel at start-up: a panel that answers
+ID 0xC505 gets the register-style setup, one that answers 0x1193 the full 320x240 setup, and any other the type that
+the factory record in program flash names. Tools > Diagnostics shows the choice on the `lcd` line: the setup's
+number, what decided it (`read`, `rec` or `dflt`) and the ID. On a unit whose record says type 0 but whose panel is
+the 320x240 one (ID 0x1193), the record's setup showed a small picture in the top left corner, upside down and with
+inverted colors. If a picture looks like that on another ID, send a photo of the `lcd` line.
+
 ### GD-88 keys
 
 | Key | Role |

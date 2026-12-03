@@ -2,6 +2,46 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b4 – 03.12.2026
+
+Korrektur für das Display und ein Weg zurück zur Original-Firmware direkt im CPS.
+
+> **Wichtig für Geräte mit dem 320×240-Panel (Kennung 0x1193):** Mit v26.12b1 bis b3 stand das Bild dort klein in der
+> linken oberen Ecke, auf dem Kopf und mit invertierten Farben. Ab dieser Version ist es richtig.
+
+### Display
+
+- **Ursache:** Die Firmware nahm die Display-Variante aus dem Hersteller-Eintrag im Flash (0x031FD000). Auf dem
+  gemeldeten Gerät steht dort „lcd0“, das Panel ist aber das volle 320×240-Panel. Variante 0 ist ein 220×176-Panel mit
+  anderer Ausrichtung (MADCTL 0x48 statt 0xC8) und ohne Farbinvertierung. Daraus kamen alle vier Fehler: Bild nur
+  220×176 groß, senkrecht gespiegelt, Farben invertiert (Navy wurde weiß, N8-Blau orange).
+- **Behoben:** Die Kennung, die das Panel selbst meldet, hat jetzt Vorrang vor dem Eintrag. 0xC505 bekommt wie bisher
+  die Register-Variante, **0x1193 die 320×240-Variante**, alle anderen weiter den Eintrag.
+- *Werkzeuge › Diagnose* zeigt in der Zeile `lcd` die gewählte Variante, die Quelle (`read` = Kennung, `rec` =
+  Eintrag, `dflt` = Standard) und die Kennung. Sieht das Bild auf einem anderen Gerät falsch aus, bitte diese Zeile
+  fotografieren und melden.
+- Die Auswahl liegt in `boards/gd88/panel_pick_gd88.c`, mit eigenem Host-Test (`gd88PanelTest`).
+
+### CPS: Zurück zur Original-Firmware (voller Flash)
+
+- Neuer Block unten auf der Seite *Firmware*: **Original A …** und **Original B …** wählen die Hersteller-Dateien,
+  **Chip A zurücksetzen** und **Chip B zurücksetzen** schreiben sie.
+- **Voller Flash:** Der ganze Anwendungsbereich (1 MB ab 0x0300C000, 512 Seiten) wird gelöscht und beschrieben, die
+  Datei mit 0xFF aufgefüllt. Von N8 bleibt nichts stehen, auch nicht der Codec-Bereich. Loader, Kalibrierung und
+  Display-Eintrag liegen außerhalb und bleiben unverändert, der Update-Modus bleibt also immer erreichbar.
+- **Prüfungen:** Die bekannten Original-Dateien (A: EHRSAB.007, EOPSAB.013/.017/.018/.021; B: EHRNAB.005/.008/.010/.012)
+  erkennt das CPS an der Prüfsumme und lässt keine auf den falschen Chip. Eine unbekannte Datei mit dem richtigen
+  Anfang (`2C 11 01 C0`) nur nach Rückfrage, eine N8-Datei nie. Vor dem Schreiben fragt das CPS noch einmal nach.
+- Nur mit dem Kabel, wie das Flashen der N8-Firmware.
+- Neue Tests: nur rohe Hersteller-Images, nie eine N8-Datei; der volle Flash schreibt genau die 512 Seiten des
+  Bereichs mit passender Prüfsumme.
+
+### Doku
+
+- Handbuch: Abschnitt *Zurück zur Original-Firmware* neu (Schritte im CPS, was „voller Flash“ bedeutet), neue Zeile in
+  der Fehlerbehebung für das falsche Display-Bild.
+- Geräte-Referenz (`docs/user/23-radios.md`): Abschnitt *GD-88 display*.
+
 ## v26.12b3 – 03.12.2026
 
 Das Menü des Funkgeräts im N8-Design: Banner mit N8-Logo über jeder Seite, ein eigenes Iconset für Menü, Einstellungen,

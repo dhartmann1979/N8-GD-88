@@ -28,6 +28,9 @@ class _FlashPageState extends State<FlashPage> {
   CodecData? codec;
   Uint8List? imgA, imgB, stock;
   String? nameA, nameB, stockName, release;
+  // Zurück zur Original-Firmware: die Hersteller-Dateien für A und B
+  Uint8List? origA, origB;
+  String? origNameA, origNameB;
   CodecProfile? profile;
   String? status;
   double? progress;
@@ -114,22 +117,104 @@ class _FlashPageState extends State<FlashPage> {
     });
   }
 
-  Future<void> _flash(String chip) async {
+  bool _cableOk() {
     final s = widget.state;
-    final img = chip == 'A' ? imgA : imgB;
-    if (img == null || stock == null || codec == null) return;
-    if (s.port == null) return toast(context, 'Wähle zuerst unter Verbindung das Programmierkabel.', error: true);
+    if (s.port == null) {
+      toast(context, 'Wähle zuerst unter Verbindung das Programmierkabel.', error: true);
+      return false;
+    }
     if (s.isBle) {
-      return toast(context, 'Die Firmware flashst du nur mit dem Programmierkabel. Der Update-Modus des Geräts verträgt '
+      toast(context, 'Die Firmware flashst du nur mit dem Programmierkabel. Der Update-Modus des Geräts verträgt '
           'die Pausen einer Bluetooth-Verbindung nicht, und ein abgebrochener Flash-Vorgang lässt Chip A oder B leer '
           'zurück. Wähle unter Verbindung das Kabel.', error: true);
+      return false;
     }
+    return true;
+  }
+
+  Future<void> _flash(String chip) async {
+    final img = chip == 'A' ? imgA : imgB;
+    if (img == null || stock == null || codec == null) return;
+    if (!_cableOk()) return;
     final Uint8List merged;
     try {
       merged = trimTail(mergeFromStock(codec!, chip == 'A' ? 'gd88' : 'gd88b', img, stock!));
     } catch (e) {
       return setState(() => status = 'Fehler beim Codec-Einbau: $e');
     }
+    await _write(chip, merged, stockFile: false,
+        logText: 'Chip $chip mit N8-GD-88${release != null ? ' $release' : ''} geflasht (Codec: ${profile?.name})',
+        doneText: chip == 'A'
+            ? 'Chip A ist fertig. Jetzt P2 lange drücken, bis oben IAP_B steht, und Chip B flashen.'
+            : 'Chip B ist fertig. Funkgerät aus- und wieder einschalten: die N8-Firmware startet. Danach den Codeplug lesen.');
+  }
+
+  /// Original-Firmware für einen Chip wählen: an der Prüfsumme erkannt (A- oder B-Datei des Herstellers), eine
+  /// unbekannte Datei mit dem richtigen Anfang nur nach Rückfrage
+  Future<void> _pickOriginal(String chip) async {
+    final b = await _pick('Original-Firmware für Chip $chip wählen (${chip == 'A' ? 'B49E' : 'B49C'}.D64.…)');
+    if (b == null || codec == null) return;
+    try {
+      checkStockImage(b);
+    } catch (e) {
+      if (mounted) toast(context, '$e', error: true);
+      return;
+    }
+    final p = codec!.profiles[sha256Hex(b)];
+    final want = chip == 'A' ? 'gd88' : 'gd88b';
+    String name;
+    if (p != null && p.board != want) {
+      if (mounted) {
+        toast(context, '${p.name} gehört auf Chip ${chip == 'A' ? 'B' : 'A'}, nicht auf Chip $chip.', error: true);
+      }
+      return;
+    } else if (p != null) {
+      name = p.name;
+    } else {
+      if (!mounted) return;
+      final ok = await confirm(context,
+          'Diese Datei kennt das CPS nicht (${b.length} Bytes). Sie beginnt wie eine Original-Firmware, aber ob sie für '
+          'Chip $chip passt, lässt sich nicht prüfen. Nur schreiben, wenn sie sicher die $chip-Datei aus dem '
+          'Radioddity-Paket ist. Trotzdem verwenden?');
+      if (!ok) return;
+      name = 'unbekannte Datei (${b.length} Bytes, ${sha256Hex(b).substring(0, 12)}…)';
+    }
+    setState(() {
+      if (chip == 'A') {
+        origA = b;
+        origNameA = name;
+      } else {
+        origB = b;
+        origNameB = name;
+      }
+    });
+  }
+
+  Future<void> _restore(String chip) async {
+    final img = chip == 'A' ? origA : origB;
+    if (img == null || !_cableOk()) return;
+    final ok = await confirm(context,
+        'Chip $chip wird komplett gelöscht und mit der Original-Firmware beschrieben (voller Flash, 1 MB). Die '
+        'N8-Firmware und ihr Codec-Bereich auf diesem Chip sind danach weg. Weiter?');
+    if (!ok) return;
+    final Uint8List full;
+    try {
+      full = fullFlashImage(img);
+    } catch (e) {
+      return setState(() => status = 'Fehler: $e');
+    }
+    await _write(chip, full, stockFile: true,
+        logText: 'Chip $chip auf Original-Firmware zurückgesetzt (${chip == 'A' ? origNameA : origNameB})',
+        doneText: chip == 'A'
+            ? 'Chip A trägt wieder die Original-Firmware. Jetzt P2 lange drücken, bis oben IAP_B steht, und Chip B '
+                'zurücksetzen.'
+            : 'Chip B trägt wieder die Original-Firmware. Funkgerät aus- und wieder einschalten, dann den gesicherten '
+                'Codeplug mit der Radioddity-CPS zurückschreiben.');
+  }
+
+  Future<void> _write(String chip, Uint8List image,
+      {required bool stockFile, required String logText, required String doneText}) async {
+    final s = widget.state;
     setState(() {
       running = true;
       stopFlag = false;
@@ -144,15 +229,14 @@ class _FlashPageState extends State<FlashPage> {
       // Schon im Update-Modus? Sonst auf das Banner warten (P2 halten und einschalten)
       if (await iap.probe() == null) await iap.waitBanner(120000, stop: () => stopFlag);
       setState(() => status = 'Chip $chip: lösche …');
-      await iap.write(merged,
+      await iap.write(image,
+          stock: stockFile,
           stop: () => stopFlag,
           onPhase: (ph) => setState(() => status = ph == 'erase' ? 'Chip $chip: lösche …' : 'Chip $chip: schreibe …'),
           onPage: (i, n) => setState(() => progress = i / n));
-      done.add(chip);
-      s.log('Chip $chip mit N8-GD-88${release != null ? ' $release' : ''} geflasht (Codec: ${profile?.name})');
-      setState(() => status = chip == 'A'
-          ? 'Chip A ist fertig. Jetzt P2 lange drücken, bis oben IAP_B steht, und Chip B flashen.'
-          : 'Chip B ist fertig. Funkgerät aus- und wieder einschalten: die N8-Firmware startet. Danach den Codeplug lesen.');
+      done.add(stockFile ? 'orig$chip' : chip);
+      s.log(logText);
+      setState(() => status = doneText);
     } catch (e) {
       setState(() => status = 'Fehler: $e');
       s.log('Flashen Chip $chip fehlgeschlagen: $e');
@@ -175,7 +259,8 @@ class _FlashPageState extends State<FlashPage> {
     return PageFrame(title: 'Firmware flashen', children: [
       const N8Note(
           'Vor dem ersten Flashen die Original-Firmware und den Codeplug mit der Hersteller-Software sichern. '
-          'Zurück zur Original-Firmware geht jederzeit über denselben Update-Modus mit dem Radioddity-Updater.',
+          'Zurück zur Original-Firmware geht jederzeit über denselben Update-Modus, unten auf dieser Seite oder mit dem '
+          'Radioddity-Updater.',
           color: n8Warn,
           icon: Icons.warning_amber),
       BlockRow(children: [
@@ -207,6 +292,37 @@ class _FlashPageState extends State<FlashPage> {
           const SizedBox(height: 12),
           FilledButton.icon(onPressed: !ready || running ? null : () => _flash('B'), icon: const Icon(Icons.system_update_alt), label: const Text('Chip B flashen')),
         ])),
+      ]),
+      BlockRow(children: [
+        N8Block(
+          title: 'Zurück zur Original-Firmware (voller Flash)',
+          icon: Icons.settings_backup_restore,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Schreibt die Original-Firmware des Herstellers zurück. Der ganze Anwendungsbereich des Chips '
+                '(1 MB) wird gelöscht und neu beschrieben, so bleibt nichts von N8 stehen. Loader, Kalibrierung und '
+                'Display-Eintrag bleiben erhalten. Die Dateien stammen aus dem Firmware-Paket von radioddity.com: '
+                'B49E.D64.… für Chip A, B49C.D64.… für Chip B. Das CPS erkennt sie an der Prüfsumme. Danach den '
+                'gesicherten Codeplug mit der Radioddity-CPS zurückschreiben.'),
+            const SizedBox(height: 12),
+            Text('Chip A: ${origNameA ?? '–'}\nChip B: ${origNameB ?? '–'}'),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton(onPressed: running ? null : () => _pickOriginal('A'), child: const Text('Original A …')),
+              OutlinedButton(onPressed: running ? null : () => _pickOriginal('B'), child: const Text('Original B …')),
+              FilledButton.icon(
+                  onPressed: origA == null || running ? null : () => _restore('A'),
+                  icon: Icon(done.contains('origA') ? Icons.check_circle : Icons.settings_backup_restore),
+                  label: const Text('Chip A zurücksetzen')),
+              FilledButton.icon(
+                  onPressed: origB == null || running ? null : () => _restore('B'),
+                  icon: Icon(done.contains('origB') ? Icons.check_circle : Icons.settings_backup_restore),
+                  label: const Text('Chip B zurücksetzen')),
+            ]),
+            const SizedBox(height: 8),
+            const Text('Update-Modus wie oben: P2 beim Einschalten halten (IAP_A), für Chip B danach P2 lange (IAP_B).',
+                style: TextStyle(color: n8Dim)),
+          ]),
+        ),
       ]),
       if (running || progress != null) LinearProgressIndicator(value: progress, minHeight: 6, color: n8Blue, backgroundColor: n8Line),
       if (status != null) N8Note(status!, color: status!.startsWith('Fehler') ? n8Bad : n8Blue),

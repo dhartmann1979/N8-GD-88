@@ -47,3 +47,8 @@ run-boards:: gd88PathsTest gd88CalTest bootGd88Test bootGd88bTest gd88bBoardTest
 	./bootGd88bTest
 	./gd88bBoardTest
 	./gd88bBoardTestTx
+
+# N8: which init set the panel gets: a known ID (0xC505, 0x1193) over the panel record, the record over the default
+TESTS   += gd88PanelTest
+gd88PanelTest: $(HERE)gd88PanelTest.c $(HERE)../panel_pick_gd88.c $(HERE)../panel_pick_gd88.h $(ROOT)/drivers/display/ili9341/ili9341.h
+	$(CC) $(CFLAGS) -I$(dir $<).. -I$(ROOT)/drivers -Wshadow -o $@ $(filter %.c,$^)

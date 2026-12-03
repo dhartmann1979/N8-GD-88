@@ -12,10 +12,10 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b3).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b4).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
-> über den Update-Modus (IAP) mit dem Radioddity-Updater.
+> über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.
 
 <p align="center">
   <img src="docs/screenshots/firmware/boot.png" width="320" alt="Startbild">
@@ -58,6 +58,8 @@
 - **Firmware flashen** über den Update-Modus des Herstellers (IAP_A, IAP_B): neueste Version direkt von GitHub laden
   oder eigene Datei wählen. Der Sprach-Codec wird **auf deinem Rechner** aus deiner Original-Firmware (A-Datei) eingesetzt
   und nie mitgeliefert.
+- **Zurück zur Original-Firmware** mit vollem Flash: A- und B-Datei des Herstellers wählen, das CPS prüft sie an der
+  Prüfsumme und schreibt den ganzen 1-MB-Bereich jedes Chips neu. Nichts von N8 bleibt stehen.
 - **Codeplug lesen und schreiben:** Kanäle (bis 1024), Zonen (68 × 80 Kanäle), Kontakte (1024), RX-Gruppen,
   Rufzeichen, DMR-ID und Startzeilen. Fertige **Freifunk-Kanäle** (PMR446, Freenet, optional DMR446) mit einem Klick.
 - **Bluetooth mit dem TIDRADIO TD-BL-1:** Codeplug ohne Kabel lesen und schreiben. Das CPS stellt den Adapter
