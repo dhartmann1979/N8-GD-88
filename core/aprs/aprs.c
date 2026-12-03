@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8 APRS defaults)
 // The APRS engine (aprs.h): the settings, the beacon triggers and the view. What a beacon is sent with is a backend's:
 // AX.25 / AFSK on FM (aprs_ax25.c, CONFIG_APRS_AFSK) and position reports over DMR (aprs_dmr.c, CONFIG_APRS_DMR);
 // either works without the other. The state and its lock are in aprs_int.h. Settings and codeplug reads take the
@@ -24,7 +25,7 @@ aprs_state_t aprs_s RFOUNDRY_CPU_RAM;	// CPU only
 void aprs_cfg_default(aprs_cfg_t *c)
 {
 	memset(c, 0, sizeof(*c));
-	c->region = APRS_REGION_NA;
+	c->region = APRS_REGION_DEFAULT;
 	c->ssid = APRS_SSID_DEFAULT;
 	c->sym_table = '/';
 	c->sym_code = '[';
@@ -37,7 +38,11 @@ void aprs_cfg_default(aprs_cfg_t *c)
 	c->smart = true;
 	c->level = APRS_LEVEL_DEFAULT;
 	c->txdelay = APRS_TXDELAY_DEFAULT;
+#if CONFIG_APRS_AFSK && CONFIG_APRS_DMR
+	c->via = APRS_VIA_DEFAULT;
+#else
 	c->via = APRS_VIA_RF;
+#endif
 	c->dmr_dst = APRS_DMR_DST_DEFAULT;
 	c->rx_on = c->messaging;
 }

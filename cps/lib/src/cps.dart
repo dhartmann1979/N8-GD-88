@@ -6,6 +6,7 @@
 // das Gerät nimmt ihn nach 3 ms Pause.
 import 'dart:typed_data';
 
+import 'ble.dart';
 import 'codeplug.dart';
 import 'link.dart';
 
@@ -27,7 +28,20 @@ Uint8List _be(int v, int n) {
 
 class Cps {
   final ByteLink s;
-  Cps(this.s);
+
+  /// Über Bluetooth (TD-BL-1 u. a.): kleinere Stücke, längere Wartezeiten, Leseblöcke passen sich an
+  final bool slow;
+  int readBlock;
+  final int writePiece;
+  int get _timeout => slow ? 8000 : 4000;
+
+  Cps(this.s)
+      : slow = s is BleLink,
+        readBlock = s is BleLink ? 256 : 1024,
+        writePiece = s is BleLink ? 256 : 1024;
+
+  /// Lese-Statistik der letzten Übertragung (für die Anzeige)
+  int retries = 0;
 
   Future<Uint8List> _reply(bool Function(Uint8List) done, int timeout) async {
     final t0 = DateTime.now().millisecondsSinceEpoch;
@@ -46,7 +60,7 @@ class Cps {
   Future<void> control(List<int> args) async {
     s.clear();
     await s.write([0x43, ...args]);
-    await _reply((b) => b.contains(0x2D), 1500);
+    await _reply((b) => b.contains(0x2D), slow ? 3000 : 1500);
     s.clear();
     await _gap();
   }
@@ -74,7 +88,7 @@ class Cps {
   Future<({int radioType, String git, String date})?> info() async {
     s.clear();
     await s.write([0x52, 9, ..._be(0, 4), ..._be(46, 2)]);
-    final r = await _reply((b) => b[0] == 0x2D || (b[0] == 0x52 && b.length >= 3 && b.length >= 3 + ((b[1] << 8) | b[2])), 1500);
+    final r = await _reply((b) => b[0] == 0x2D || (b[0] == 0x52 && b.length >= 3 && b.length >= 3 + ((b[1] << 8) | b[2])), slow ? 4000 : 1500);
     s.clear();
     await _gap();
     if (r.length < 3 + 44 || r[0] != 0x52) return null;
@@ -88,13 +102,15 @@ class Cps {
     for (var attempt = 0; attempt < 3; attempt++) {
       s.clear();
       await s.write([0x52, 1, ..._be(addr, 4), ..._be(len, 2)]);
-      final r = await _reply((b) => b[0] == 0x2D || (b.length >= 3 && b.length >= 3 + ((b[1] << 8) | b[2])), 4000);
+      final r = await _reply((b) => b[0] == 0x2D || (b.length >= 3 && b.length >= 3 + ((b[1] << 8) | b[2])), _timeout);
       s.clear();
       await _gap();
       if (r.length >= 3 && r[0] == 0x52) {
         final n = (r[1] << 8) | r[2];
         if (n == len && r.length >= 3 + n) return Uint8List.fromList(r.sublist(3, 3 + n));
       }
+      retries++;
+      if (slow) await sleepMs(300); // Reste einer abgebrochenen Antwort abklingen lassen
     }
     throw CpsError('Lesen bei 0x${addr.toRadixString(16)} fehlgeschlagen.');
   }
@@ -102,7 +118,7 @@ class Cps {
   Future<void> _x(List<int> req, String what) async {
     s.clear();
     await s.write([0x58, ...req]);
-    final r = await _reply((b) => b[0] == 0x2D || b.length >= 2, 4000);
+    final r = await _reply((b) => b[0] == 0x2D || b.length >= 2, _timeout);
     s.clear();
     await _gap();
     if (r.length < 2 || r[0] != 0x58 || r[1] != req[0]) throw CpsError('$what abgelehnt.');
@@ -112,13 +128,54 @@ class Cps {
   Future<void> writeSector(int sector, List<({int addr, Uint8List data})> parts) async {
     await _x([1, ..._be(sector, 3)], 'Sektor 0x${sector.toRadixString(16)} vorbereiten');
     for (final p in parts) {
-      for (var off = 0; off < p.data.length; off += 1024) {
-        final end = off + 1024 < p.data.length ? off + 1024 : p.data.length;
+      for (var off = 0; off < p.data.length; off += writePiece) {
+        final end = off + writePiece < p.data.length ? off + writePiece : p.data.length;
         await _x([2, ..._be(p.addr + off, 4), ..._be(end - off, 2), ...p.data.sublist(off, end)],
             'Daten bei 0x${(p.addr + off).toRadixString(16)}');
       }
     }
     await _x([3], 'Sektor 0x${sector.toRadixString(16)} festschreiben');
+  }
+
+  int _okStreak = 0;
+
+  /// Lesen mit anpassender Blockgröße: über Bluetooth wächst der Block nach fehlerfreien Lesevorgängen (bis 2048) und
+  /// schrumpft nach einem Fehler (bis 64), damit der Puffer des Adapters nicht überläuft
+  Future<Uint8List> readAdaptive(int addr, int len) async {
+    if (!slow) return read(addr, len);
+    var at = addr;
+    final out = BytesBuilder(copy: false);
+    while (at < addr + len) {
+      final n = (addr + len - at) < readBlock ? addr + len - at : readBlock;
+      try {
+        out.add(await read(at, n));
+        at += n;
+        if (++_okStreak >= 6 && readBlock < 2048) {
+          readBlock *= 2;
+          _okStreak = 0;
+        }
+      } on CpsError {
+        _okStreak = 0;
+        retries++;
+        if (readBlock <= 64) rethrow;
+        readBlock ~/= 2;
+      }
+    }
+    return out.toBytes();
+  }
+
+  /// Verbindungstest: liest [bytes] Byte des Codeplugs und misst Dauer, Wiederholungen und erreichte Blockgröße
+  Future<({int bytes, int ms, int retries, int block})> speedTest({int bytes = 8192}) async {
+    retries = 0;
+    await begin('Verbindungstest');
+    final sw = Stopwatch()..start();
+    try {
+      await readAdaptive(cpRanges.first.start, bytes);
+    } finally {
+      sw.stop();
+      await end();
+    }
+    return (bytes: bytes, ms: sw.elapsedMilliseconds, retries: retries, block: readBlock);
   }
 
   /// Den ganzen Codeplug lesen. progress(erledigt, gesamt)
@@ -129,9 +186,11 @@ class Cps {
     await begin('Lese Codeplug');
     try {
       for (final r in cpRanges) {
-        for (var a = r.start; a < r.end; a += 1024) {
-          final n = a + 1024 < r.end ? 1024 : r.end - a;
-          cp.put(a, await read(a, n));
+        var a = r.start;
+        while (a < r.end) {
+          final n = a + readBlock < r.end ? readBlock : r.end - a;
+          cp.put(a, await readAdaptive(a, n));
+          a += n;
           done += n;
           progress?.call(done, total);
         }
@@ -140,11 +199,36 @@ class Cps {
       await end();
     }
     cp.decode();
+    cp.snapshot();
     return cp;
   }
 
+  // Kennung des Geräts: Rufzeichen, DMR-ID und Startzeilen (Leitungsadresse 0x80, 128 Byte)
+  static const int _idAddr = 0x80, _idLen = 128;
+
+  /// Ob im Gerät noch der Codeplug steht, der gelesen wurde (sonst alles schreiben)
+  Future<bool> _sameRadio(Codeplug cp) async {
+    final old = cp.snapGet(_idAddr, _idLen);
+    if (old == null) return false;
+    try {
+      final now = await readAdaptive(_idAddr, _idLen);
+      if (now.length != _idLen) return false;
+      for (var i = 0; i < _idLen; i++) {
+        if (now[i] != old[i]) return false;
+      }
+      return true;
+    } on CpsError {
+      return false;
+    }
+  }
+
   /// Den Codeplug schreiben, Sektor für Sektor, dann speichern und neu starten
-  Future<void> writeCodeplug(Codeplug cp, {void Function(int, int)? progress}) async {
+  /// [onlyChanged]: nur Sektoren schreiben, die sich seit dem Lesen geändert haben (Standard über Bluetooth).
+  /// Vorher wird die Gerätekennung zurückgelesen; passt sie nicht, wird alles geschrieben.
+  /// [skipped] meldet die Zahl übersprungener Sektoren.
+  Future<void> writeCodeplug(Codeplug cp,
+      {void Function(int, int)? progress, bool? onlyChanged, void Function(int skipped, int total)? skipped}) async {
+    final diff = (onlyChanged ?? slow) && cp.hasSnapshot;
     cp.encode();
     // Sektoren mit ihren Teilen aus den Bereichen
     final sectors = <int, List<({int addr, Uint8List data})>>{};
@@ -157,10 +241,15 @@ class Cps {
         a = e;
       }
     }
-    final keys = sectors.keys.toList()..sort();
+    var keys = sectors.keys.toList()..sort();
     await begin('Schreibe Codeplug', writing: true);
     var ok = false;
     try {
+      final all = keys.length;
+      if (diff && await _sameRadio(cp)) {
+        keys = [for (final k in keys) if (!sectors[k]!.every((p) => cp.unchanged(p.addr, p.data.length))) k];
+      }
+      skipped?.call(all - keys.length, all);
       for (var i = 0; i < keys.length; i++) {
         await writeSector(keys[i], sectors[keys[i]]!);
         progress?.call(i + 1, keys.length);
@@ -169,5 +258,6 @@ class Cps {
     } finally {
       await end(reboot: ok);
     }
+    cp.snapshot();
   }
 }

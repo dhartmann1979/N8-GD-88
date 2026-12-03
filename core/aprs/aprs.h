@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8 APRS defaults)
 // The APRS engine (docs/spec/aprs.md): who we are, where we are, when to beacon, what to send, and what was heard.
 // It runs in the radio task (aprs_tick from radio_sm_poll); the radio core does the RF part of a transmission
 // (aprs_rf_*: CSMA on the APRS frequency, keying, back to the user's channel). The UI, the debug link and the host
@@ -28,7 +29,17 @@
 #endif
 #define APRS_TOCALL		"APRDF" APRS_TOCALL_ID
 #define APRS_SSID_DEFAULT	7		// handheld
+// N8 (CONFIG_N8_APRS_DEFAULTS): Germany's defaults: the Europe region (144.800 MHz), BrandMeister's German APRS gateway
+// 262999 and both ways out (AFSK on FM channels, LRRP on DMR channels). Off: RadioFoundry's defaults
+#if CONFIG_N8_APRS_DEFAULTS
+#define APRS_DMR_DST_DEFAULT	262999u		// BrandMeister's APRS gateway for German masters (<MCC>999)
+#define APRS_REGION_DEFAULT	APRS_REGION_EU
+#define APRS_VIA_DEFAULT	APRS_VIA_BOTH
+#else
 #define APRS_DMR_DST_DEFAULT	310999u		// BrandMeister's APRS gateway, <master MCC>999 (310999 for US masters); 5057 retired 2019-03-01
+#define APRS_REGION_DEFAULT	APRS_REGION_NA
+#define APRS_VIA_DEFAULT	APRS_VIA_RF
+#endif
 #define APRS_LEVEL_DEFAULT	50
 #define APRS_TXDELAY_DEFAULT	30		// 300 ms of flags
 #define APRS_INTERVAL_DEFAULT	600		// s, when automatic beacons are turned on without SmartBeaconing

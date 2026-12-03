@@ -28,5 +28,7 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Das N8-GD-88 CPS verbindet sich per Bluetooth mit dem Programmieradapter (TIDRADIO TD-BL-1) am Funkgerät.</string>
 </dict>
 </plist>

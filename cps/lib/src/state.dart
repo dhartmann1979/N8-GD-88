@@ -18,15 +18,39 @@ class AppState extends ChangeNotifier {
   String? port;
   bool busy = false;
 
+  /// Bluetooth: Stückgröße beim Senden (20 Byte passt immer, größer ist schneller, wenn der Adapter mitmacht)
+  int bleChunk = 20;
+
+  /// Bluetooth: Name des gewählten Adapters (zur Anzeige)
+  String? bleName;
+
+  /// Gewählter Anschluss ist Bluetooth
+  bool get isBle => port?.startsWith('ble:') ?? false;
+
   AppState(this.db, this.dataDir, this.config) {
     port = db.setting('port');
+    bleChunk = int.tryParse(db.setting('ble_chunk') ?? '') ?? 20;
+    bleName = db.setting('ble_name');
   }
 
-  void setPort(String? p) {
+  void setPort(String? p, {String? bleName}) {
     port = p;
     if (p != null) db.setSetting('port', p);
+    if (bleName != null) {
+      this.bleName = bleName;
+      db.setSetting('ble_name', bleName);
+    }
     notifyListeners();
   }
+
+  void setBleChunk(int n) {
+    bleChunk = n;
+    db.setSetting('ble_chunk', '$n');
+    notifyListeners();
+  }
+
+  /// Anzeigename des Anschlusses
+  String get portLabel => port == null ? '–' : (isBle ? 'Bluetooth ${bleName ?? port!.substring(4)}' : port!);
 
   void setCodeplug(Codeplug cp, {String? name, int? id}) {
     codeplug = cp;

@@ -232,6 +232,40 @@ class Codeplug {
   final List<Contact> contacts = [];
   final List<RxGroup> groups = [];
 
+  // Stand beim Lesen, um beim Schreiben unveränderte Sektoren zu überspringen
+  Uint8List? _snapEeprom, _snapFlash;
+
+  /// Den aktuellen Stand als „so steht es im Gerät“ merken (nach Lesen oder Schreiben)
+  void snapshot() {
+    _snapEeprom = Uint8List.fromList(eeprom);
+    _snapFlash = Uint8List.fromList(flash);
+  }
+
+  bool get hasSnapshot => _snapEeprom != null;
+
+  /// Bytes des gemerkten Stands (null ohne Stand)
+  Uint8List? snapGet(int addr, int len) {
+    final e = _snapEeprom, f = _snapFlash;
+    if (e == null || f == null) return null;
+    final out = Uint8List(len);
+    for (var i = 0; i < len; i++) {
+      final a = addr + i;
+      out[i] = a < 0x10000 ? e[a] : (a >= flashBase && a < flashBase + f.length ? f[a - flashBase] : 0xFF);
+    }
+    return out;
+  }
+
+  /// Ob ein Bereich seit dem gemerkten Stand unverändert ist
+  bool unchanged(int addr, int len) {
+    final old = snapGet(addr, len);
+    if (old == null) return false;
+    final now = get(addr, len);
+    for (var i = 0; i < len; i++) {
+      if (old[i] != now[i]) return false;
+    }
+    return true;
+  }
+
   /// Schreibt gelesene Bytes an ihre Leitungsadresse
   void put(int addr, List<int> data) {
     for (var i = 0; i < data.length; i++) {

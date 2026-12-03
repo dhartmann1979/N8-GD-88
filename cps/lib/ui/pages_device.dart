@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../src/ble.dart';
 import '../src/codeplug.dart';
 import '../src/cps.dart';
 import '../src/link.dart';
@@ -63,7 +64,7 @@ class HomePage extends StatelessWidget {
           title: 'Funkgerät',
           icon: Icons.usb,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(state.port == null ? 'Noch kein Port gewählt.' : 'Port: ${state.port}'),
+            Text(state.port == null ? 'Noch kein Anschluss gewählt.' : 'Anschluss: ${state.portLabel}'),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               FilledButton.icon(onPressed: () => go('connect'), icon: const Icon(Icons.usb), label: const Text('Verbindung')),
@@ -115,6 +116,8 @@ class ConnectPage extends StatefulWidget {
 
 class _ConnectPageState extends State<ConnectPage> {
   List<String> ports = [];
+  List<BleFound> adapters = [];
+  bool scanning = false;
   String? result;
 
   @override
@@ -131,22 +134,55 @@ class _ConnectPageState extends State<ConnectPage> {
     }
   }
 
-  Future<void> _test() async {
+  Future<void> _scanBle() async {
+    setState(() {
+      scanning = true;
+      result = null;
+    });
+    try {
+      final found = await bleScan();
+      setState(() => adapters = found);
+      if (found.isEmpty) {
+        setState(() => result = 'Kein Bluetooth-Gerät gefunden. Stecke den Adapter in die K1-Buchse, schalte das '
+            'Funkgerät ein und suche erneut.');
+      }
+    } catch (e) {
+      setState(() => result = 'Bluetooth ist nicht verfügbar: $e');
+    } finally {
+      setState(() => scanning = false);
+    }
+  }
+
+  Future<void> _test({bool speed = false}) async {
     final s = widget.state;
     if (s.port == null) return;
     s.setBusy(true);
-    setState(() => result = 'Frage das Funkgerät …');
+    setState(() => result = s.isBle ? 'Verbinde mit dem Bluetooth-Adapter …' : 'Frage das Funkgerät …');
     ByteLink? link;
     try {
-      link = SerialLink.open(s.port!);
-      final info = await Cps(link).info();
+      link = await openLink(s.port!, bleChunk: s.bleChunk);
+      final how = link is BleLink ? '${link.describe()}\n' : '';
+      final cps = Cps(link);
+      final info = await cps.info();
       if (info == null) {
-        setState(() => result = 'Keine Antwort. Ist das Funkgerät eingeschaltet, läuft die N8-Firmware und steckt das '
-            'Kabel fest in der K1-Buchse?');
-      } else {
-        setState(() => result = 'Verbunden: Gerätetyp ${info.radioType}, Firmware ${info.git}, gebaut ${info.date}');
-        s.log('Verbindung geprüft: ${info.git}');
+        setState(() => result = '${how}Keine Antwort. Ist das Funkgerät eingeschaltet, läuft die N8-Firmware und steckt '
+            '${s.isBle ? 'der Adapter' : 'das Kabel'} fest in der K1-Buchse?');
+        return;
       }
+      var text = '${how}Verbunden: Gerätetyp ${info.radioType}, Firmware ${info.git}, gebaut ${info.date}';
+      if (speed) {
+        setState(() => result = '$text\nMesse die Geschwindigkeit …');
+        final t = await cps.speedTest();
+        final kbs = t.bytes / 1024 / (t.ms / 1000);
+        final full = (cpRanges.fold<int>(0, (a, r) => a + r.length) / 1024 / kbs).round();
+        text += '\nTest: ${t.bytes ~/ 1024} KB in ${(t.ms / 1000).toStringAsFixed(1)} s '
+            '(${kbs.toStringAsFixed(1)} KB/s), Leseblock zuletzt ${t.block} Byte, '
+            '${t.retries == 0 ? 'keine Wiederholung' : '${t.retries} Wiederholungen'}. '
+            'Den ganzen Codeplug zu lesen dauert damit etwa ${full < 90 ? '$full Sekunden' : '${(full / 60).round()} Minuten'}.';
+        if (t.retries > 2 && s.bleChunk > 20) text += '\nViele Wiederholungen: stelle die Stückgröße kleiner.';
+      }
+      setState(() => result = text);
+      s.log('Verbindung geprüft (${s.portLabel}): ${info.git}');
     } catch (e) {
       setState(() => result = '$e');
     } finally {
@@ -159,30 +195,90 @@ class _ConnectPageState extends State<ConnectPage> {
   Widget build(BuildContext context) {
     final s = widget.state;
     return PageFrame(title: 'Verbindung', children: [
-      N8Block(
-        title: 'Programmierkabel',
-        icon: Icons.usb,
-        actions: [IconButton(onPressed: _scan, icon: const Icon(Icons.refresh), tooltip: 'Neu suchen')],
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (ports.isEmpty) const Text('Kein serieller Port gefunden. Kabel einstecken und neu suchen.'),
-          RadioGroup<String>(
-            groupValue: s.port,
-            onChanged: (v) => s.setPort(v),
-            child: Column(children: [
+      RadioGroup<String>(
+        groupValue: s.port,
+        onChanged: (v) {
+          final a = adapters.where((a) => '${BleLink.prefix}${a.id}' == v).firstOrNull;
+          s.setPort(v, bleName: a?.name);
+        },
+        child: BlockRow(children: [
+          N8Block(
+            title: 'Programmierkabel',
+            icon: Icons.usb,
+            actions: [IconButton(onPressed: _scan, icon: const Icon(Icons.refresh), tooltip: 'Neu suchen')],
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (ports.isEmpty) const Text('Kein serieller Port gefunden. Kabel einstecken und neu suchen.'),
               for (final p in ports) RadioListTile<String>(value: p, title: Text(SerialLink.describe(p)), dense: true),
             ]),
           ),
+          N8Block(
+            title: 'Bluetooth (TIDRADIO TD-BL-1)',
+            icon: Icons.bluetooth,
+            actions: [
+              IconButton(
+                  onPressed: scanning || s.busy ? null : _scanBle,
+                  icon: scanning
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.bluetooth_searching),
+                  tooltip: 'Adapter suchen'),
+            ],
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (adapters.isEmpty && !(s.isBle))
+                const Text('Adapter in die K1-Buchse stecken, Funkgerät einschalten und oben rechts suchen.'),
+              if (s.isBle && !adapters.any((a) => '${BleLink.prefix}${a.id}' == s.port))
+                RadioListTile<String>(value: s.port!, title: Text(s.portLabel), subtitle: const Text('zuletzt benutzt'), dense: true),
+              for (final a in adapters)
+                RadioListTile<String>(
+                  value: '${BleLink.prefix}${a.id}',
+                  title: Text(a.name),
+                  subtitle: Text('${a.id}${a.rssi == null ? '' : ' · ${a.rssi} dBm'}${a.likelyAdapter ? ' · Programmieradapter' : ''}'),
+                  dense: true,
+                ),
+              const SizedBox(height: 8),
+              Row(children: [
+                const Text('Stückgröße'),
+                const SizedBox(width: 12),
+                SegmentedButton<int>(
+                  segments: [for (final n in const [20, 64, 128, 180]) ButtonSegment(value: n, label: Text('$n'))],
+                  selected: {s.bleChunk},
+                  onSelectionChanged: s.busy ? null : (v) => s.setBleChunk(v.first),
+                ),
+                const SizedBox(width: 8),
+                const Text('Byte'),
+              ]),
+            ]),
+          ),
+        ]),
+      ),
+      N8Block(
+        title: 'Prüfen',
+        icon: Icons.wifi_tethering,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(s.port == null ? 'Wähle oben ein Kabel oder einen Bluetooth-Adapter.' : 'Gewählt: ${s.portLabel}'),
           const SizedBox(height: 8),
-          Row(children: [
-            FilledButton.icon(onPressed: s.port == null || s.busy ? null : _test, icon: const Icon(Icons.wifi_tethering), label: const Text('Verbindung prüfen')),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(
+                onPressed: s.port == null || s.busy ? null : () => _test(),
+                icon: const Icon(Icons.wifi_tethering),
+                label: const Text('Verbindung prüfen')),
+            OutlinedButton.icon(
+                onPressed: s.port == null || s.busy ? null : () => _test(speed: true),
+                icon: const Icon(Icons.speed),
+                label: const Text('Geschwindigkeit messen')),
           ]),
           if (result != null) Padding(padding: const EdgeInsets.only(top: 12), child: N8Note(result!)),
         ]),
       ),
       const N8Note(
-          'Das GD-88 hat keine USB-Buchse: das Programmierkabel steckt in der K1-Buchse an der rechten Seite und meldet '
-          'sich am PC als serieller Port (115200 Baud). Linux: der Nutzer braucht Zugriff auf /dev/ttyUSB* (Gruppe '
-          '„dialout“ bzw. „uucp“).'),
+          'Das GD-88 hat keine USB-Buchse. Das Programmierkabel steckt in der K1-Buchse an der rechten Seite und meldet '
+          'sich am PC als serieller Port (115200 Baud). Unter Linux braucht dein Benutzer Zugriff auf /dev/ttyUSB* '
+          '(Gruppe „dialout“ oder „uucp“).'),
+      const N8Note(
+          'Bluetooth: Der TIDRADIO TD-BL-1 steckt ebenfalls in der K1-Buchse. Beim ersten Verbinden stellt das CPS den '
+          'Adapter auf 115200 Baud um und verbindet sich neu. Lesen und Schreiben des Codeplugs gehen per Bluetooth, '
+          'geschrieben werden dabei nur die geänderten Teile. 20 Byte Stückgröße funktionieren immer; größere Stücke '
+          'sind schneller, wenn Adapter und Rechner sie schaffen. Prüfe das mit „Geschwindigkeit messen“. Die Firmware '
+          'flashst du aus Sicherheitsgründen nur mit dem Kabel.'),
     ]);
   }
 }
@@ -201,7 +297,7 @@ class _TransferPageState extends State<TransferPage> {
 
   Future<void> _run(bool write) async {
     final s = widget.state;
-    if (s.port == null) return toast(context, 'Zuerst unter Verbindung einen Port wählen.', error: true);
+    if (s.port == null) return toast(context, 'Wähle zuerst unter Verbindung ein Kabel oder einen Bluetooth-Adapter.', error: true);
     if (write && s.codeplug == null) return toast(context, 'Kein Codeplug zum Schreiben.', error: true);
     if (write && !s.codeplug!.looksRead) {
       return toast(context, 'Bitte zuerst den Codeplug aus dem Funkgerät lesen: geschrieben wird nur ein vollständiges '
@@ -214,12 +310,15 @@ class _TransferPageState extends State<TransferPage> {
     });
     ByteLink? link;
     try {
-      link = SerialLink.open(s.port!);
+      link = await openLink(s.port!, bleChunk: s.bleChunk);
       final cps = Cps(link);
       if (write) {
-        await cps.writeCodeplug(s.codeplug!, progress: (d, t) => setState(() => progress = d / t));
-        s.log('Codeplug geschrieben (${s.codeplug!.channels.length} Kanäle)');
-        setState(() => status = 'Geschrieben. Das Funkgerät startet neu.');
+        var note = '';
+        await cps.writeCodeplug(s.codeplug!, progress: (d, t) => setState(() => progress = d / t), skipped: (n, all) {
+          if (n > 0) note = ' Nur geänderte Teile geschrieben (${all - n} von $all Sektoren).';
+        });
+        s.log('Codeplug geschrieben (${s.codeplug!.channels.length} Kanäle)$note');
+        setState(() => status = 'Geschrieben. Das Funkgerät startet neu.$note');
       } else {
         final cp = await cps.readCodeplug(progress: (d, t) => setState(() => progress = d / t));
         s.setCodeplug(cp, name: 'GD-88 ${DateTime.now().toString().substring(0, 16)}');

@@ -118,7 +118,12 @@ class _FlashPageState extends State<FlashPage> {
     final s = widget.state;
     final img = chip == 'A' ? imgA : imgB;
     if (img == null || stock == null || codec == null) return;
-    if (s.port == null) return toast(context, 'Zuerst unter Verbindung den Port wählen.', error: true);
+    if (s.port == null) return toast(context, 'Wähle zuerst unter Verbindung das Programmierkabel.', error: true);
+    if (s.isBle) {
+      return toast(context, 'Die Firmware flashst du nur mit dem Programmierkabel. Der Update-Modus des Geräts verträgt '
+          'die Pausen einer Bluetooth-Verbindung nicht, und ein abgebrochener Flash-Vorgang lässt Chip A oder B leer '
+          'zurück. Wähle unter Verbindung das Kabel.', error: true);
+    }
     final Uint8List merged;
     try {
       merged = trimTail(mergeFromStock(codec!, chip == 'A' ? 'gd88' : 'gd88b', img, stock!));

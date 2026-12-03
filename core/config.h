@@ -205,6 +205,9 @@
 // Languages the radio can show besides English (core/ui/lang/<code>.po, docs/dev/translating.md): one switch each.
 // CONFIG_LANG_ANY: at least one is built (the translation lookup, the Latin-1 glyphs); add each new switch to it
 // N8: the Freifunk lock (core/radio/freifunk.h)
+#ifndef CONFIG_N8_APRS_DEFAULTS
+#define CONFIG_N8_APRS_DEFAULTS		0	// the firmware: config/features.mk (on); host tests: RadioFoundry's defaults
+#endif
 #ifndef CONFIG_FREIFUNK
 #define CONFIG_FREIFUNK			0	// the firmware: config/features.mk (on); host tests: off, but freifunkTest and uiSim
 #endif

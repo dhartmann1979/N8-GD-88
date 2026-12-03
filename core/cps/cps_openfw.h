@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (Bluetooth adapter tolerance)
 //
 // The open-firmware CPS protocol shim
 // (docs/spec/open-firmware-cps.md, our behavior in docs/spec/cps-protocol.md 2): lets qdmr's open-firmware drivers and
@@ -19,7 +20,10 @@
 #define CPS_REQUEST_MAX		2048	// the request buffer (open-firmware-cps.md 1.1)
 #define CPS_REPLY_MAX		32768	// longest read reply payload: streamed, so not bound by a buffer (open-firmware-cps.md 2.1)
 #define CPS_GAP_MS		3	// quiet that ends a request whose length the header doesn't give
-#define CPS_STALL_MS		50	// quiet that ends one still short of the length its header gives
+// N8: quiet that ends a request still short of the length its header gives. 600 ms instead of 50, so a Bluetooth
+// programming adapter on the cable port (a BLE UART such as the TIDRADIO TD-BL-1) can deliver a request in 20-byte
+// pieces with its connection interval's pauses (15-100 ms) between them
+#define CPS_STALL_MS		600
 #define CPS_SESSION_MS		10000	// a session ends this long after the last byte (pending sector dropped)
 
 typedef struct {
