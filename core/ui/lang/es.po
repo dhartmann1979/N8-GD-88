@@ -3619,8 +3619,8 @@ msgstr "Nunca"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_DARK"
-msgid "Dark"
-msgstr "Oscuro"
+msgid "N8"
+msgstr "N8"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_LIGHT"

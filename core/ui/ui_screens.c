@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8 theme and boot screen)
 // Home, quick settings and the boot splash, laid out from the display size (docs/ux/information-architecture.md 3, 5;
 // docs/ux/wireframes). Regions top to bottom: status strip, place, talk target, activity, hint row.
 #include <string.h>
@@ -25,6 +26,10 @@ ui_colors_t ui_col;
 static uint8_t ui_theme;
 
 static uint8_t ui_accent;	// UI_ACCENT_*
+
+// Die N8schicht's colors: the N8 blue and the navy black under it
+#define N8_BLUE	RGB565(0x5A, 0xC8, 0xFA)
+#define N8_BG	RGB565(0x0B, 0x0F, 0x1A)
 static bool ui_strip_fill;
 
 // The highlight color over the theme's own (Settings > Display), one shade per color for both the filled status strip
@@ -69,6 +74,13 @@ static void accent_apply(void)
 	};
 	uint8_t a = ui_accent < UI_ACCENT_COUNT ? ui_accent : UI_ACCENT_DEFAULT;
 	color_t c = acc[a];
+	if (a == UI_ACCENT_DEFAULT && ui_theme == UI_THEME_DARK) {
+		// N8: the N8 blue for the strip, the highlight and Home's channel number, black text on it (8.9:1)
+		ui_col.strip_bg = ui_col.focus = ui_col.chnum = N8_BLUE;
+		ui_col.focus_fg = RGB565(0, 0, 0);
+		ui_col.strip_warn = RGB565(112, 40, 0);
+		return;
+	}
 	if (a == UI_ACCENT_DEFAULT && ui_theme == UI_THEME_HIGH_CONTRAST)
 		c = RGB565(255, 255, 255);	// high contrast has no gray: its default strip is white
 	ui_col.strip_bg = c;
@@ -137,17 +149,19 @@ void ui_theme_set(uint8_t theme)
 		ui_col.hint_bg = RGB565(0, 0, 0);
 		ui_col.priv = RGB565(0, 255, 255);
 	} else {
-		ui_col.bg = RGB565(0, 0, 0);
+		// N8 (the default, formerly Dark): Die N8schicht's night blue. Navy black background, blue-gray secondary
+		// text and rules, the N8 blue (#5ac8fa) as the highlight (accent_apply)
+		ui_col.bg = N8_BG;
 		ui_col.fg = RGB565(255, 255, 255);
-		ui_col.dim = RGB565(168, 168, 168);
-		ui_col.line = RGB565(72, 72, 72);
-		ui_col.tx = RGB565(224, 32, 32);
-		ui_col.rx = RGB565(40, 184, 72);
-		ui_col.warn = RGB565(240, 168, 0);
-		ui_col.idle = RGB565(96, 96, 96);
-		ui_col.focus = RGB565(32, 96, 200);
-		ui_col.hint_bg = RGB565(32, 32, 32);
-		ui_col.priv = RGB565(64, 140, 255);
+		ui_col.dim = RGB565(154, 170, 190);
+		ui_col.line = RGB565(40, 56, 80);
+		ui_col.tx = RGB565(232, 48, 48);
+		ui_col.rx = RGB565(48, 200, 96);
+		ui_col.warn = RGB565(250, 176, 0);
+		ui_col.idle = RGB565(64, 80, 104);
+		ui_col.focus = N8_BLUE;
+		ui_col.hint_bg = RGB565(20, 28, 44);
+		ui_col.priv = RGB565(150, 130, 255);
 	}
 	ui_col.idle_fg = ui_col.pill_fg;
 	accent_apply();
@@ -825,98 +839,92 @@ void ui_draw_hint(const char *text, bool toast)
 
 // --- boot splash ---
 
-// The mark: a hexagon with a skyline behind a handheld radio, signal arcs either side of its antenna. It is drawn
-// per pixel from shapes laid out on a 1024 grid (hex radius 482, center 512,512), so it scales to every display class
-// with no bitmap. Six flat colors fit the 16-entry palette of a 4 bpp panel. On a 1 bpp panel the hexagon is solid ink
-// with the radio and arcs cut out of it, and a small mark has one arc a side, so the strokes stay a pixel or more
+// The N8 mark of Die N8schicht: a crescent moon with three stars, then "N8" in heavy strokes. It is drawn per pixel
+// from circles, ellipses and bands, so it scales to every display class with no bitmap and no font. The moon and stars
+// are the N8 blue, "N8" the text color; on a 1 bpp panel all of it is ink. h is the letters' height in pixels.
 
-static const color_t ORANGE = RGB565(242, 96, 31), SKY = RGB565(203, 74, 24), CREAM = RGB565(255, 243, 220),
-	BROWN = RGB565(59, 23, 9), AMBER = RGB565(255, 179, 71), PEACH = RGB565(255, 217, 168);
-
-static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
+static bool in_ellipse(int px, int py, int cx2, int cy2, int rx2, int ry2)
 {
-	if (px < x || px >= x + w || py < y || py >= y + h)
+	// Coordinates doubled (the centers may sit between pixels): (dx/rx)^2 + (dy/ry)^2 <= 1
+	if (rx2 <= 0 || ry2 <= 0)
 		return false;
-	int cx = px < x + r ? x + r : px >= x + w - r ? x + w - r - 1 : px;
-	int cy = py < y + r ? y + r : py >= y + h - r ? y + h - r - 1 : py;
-	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
+	long dx = 2L * px + 1 - cx2, dy = 2L * py + 1 - cy2;
+	return dx * dx * ry2 * ry2 + dy * dy * rx2 * rx2 <= (long)rx2 * rx2 * ry2 * ry2;
 }
 
-// The color at one point of the 1024 grid, or -1 outside the hexagon
-static int mark_color(int X, int Y, bool mono, bool small)
+// One ring of the "8": the ellipse in the box (bx, by, bw, bh) with a stroke of t pixels
+static bool in_ring(int px, int py, int bx, int by, int bw, int bh, int t)
 {
-	color_t ink = ui_col.fg, paper = ui_col.bg;
-	int ax = X > 512 ? X - 512 : 512 - X, ay = Y > 512 ? Y - 512 : 512 - Y;
-	if (ay * 1000 + ax * 577 > 482000 || ax > 417)
-		return -1;
-	// Radio: antenna and side knob, body, display, speaker slits and the key
-	color_t body = mono ? paper : CREAM, det = mono ? ink : BROWN, scr = mono ? ink : AMBER;
-	if (in_rrect(X, Y, 434, 193, 37, 311, 18) || in_rrect(X, Y, 553, 441, 46, 74, 14) || in_rrect(X, Y, 397, 482, 230, 370, 46)) {
-		if (in_rrect(X, Y, 448, 532, 129, 63, 7))
-			return scr;
-		if (in_rrect(X, Y, 436, 519, 152, 89, 11))
-			return det;
-		for (int i = 0; i < 3; i++)
-			if (in_rrect(X, Y, 436, 652 + 37 * i, 152, 15, 7))
-				return det;
-		if ((X - 512) * (X - 512) + (Y - 800) * (Y - 800) <= 23 * 23)
-			return det;
-		return body;
-	}
-	// Signal arcs, within 42 degrees of horizontal either side of the antenna, centered 452,286
-	static const short ring[2][3][2] = { { { 76, 22 }, { 122, 20 }, { 168, 18 } }, { { 120, 60 }, { 0, 0 }, { 0, 0 } } };
-	int dx = X - 452, dy = Y - 286, d2 = dx * dx + dy * dy, ady = dy < 0 ? -dy : dy, adx = dx < 0 ? -dx : dx;
-	if (ady * 100 <= adx * 90) {
-		for (int i = 0; i < 3; i++) {
-			int r = ring[small][i][0], hw = ring[small][i][1] / 2;
-			if (r && d2 >= (r - hw) * (r - hw) && d2 <= (r + hw) * (r + hw))
-				return mono ? paper : PEACH;
-		}
-	}
-	if (mono)
-		return ink;
-	// Skyline: a sawtooth roof, two chimneys, in a darker orange than the hexagon
-	if (X >= 30 && X < 994) {
-		int roof = 490 - 120 * ((X - 30) % 241) / 241;
-		if (Y >= roof || (X >= 678 && X < 762 && Y >= 230 && Y < 260) || (X >= 690 && X < 750 && Y >= 250) ||
-		    (X >= 223 && X < 267 && Y >= 270))
-			return SKY;
-	}
-	return ORANGE;
+	int cx2 = 2 * bx + bw, cy2 = 2 * by + bh;
+	return in_ellipse(px, py, cx2, cy2, bw, bh) && !in_ellipse(px, py, cx2, cy2, bw - 2 * t, bh - 2 * t);
 }
 
-// r = the hexagon's radius in pixels (the mark is 1.73 r wide and 2 r tall), centered on cx, cy
-static void draw_mark(int cx, int cy, int r)
+// A four-pointed star of radius r centered on cx, cy
+static void draw_star(int cx, int cy, int r, color_t c)
 {
-	bool mono = gfx_bpp() == 1, small = mono && r < 26;
-	for (int dy = -r; dy < r; dy++) {
-		for (int dx = -r; dx < r; dx++) {
-			int c = mark_color(512 + (2 * dx + 1) * 241 / r, 512 + (2 * dy + 1) * 241 / r, mono, small);
-			if (c >= 0)
-				gfx_pixel(cx + dx, cy + dy, (color_t)c);
-		}
+	for (int d = -r; d <= r; d++) {
+		gfx_pixel(cx + d, cy, c);
+		gfx_pixel(cx, cy + d, c);
+	}
+	if (r >= 3) {
+		gfx_pixel(cx - 1, cy - 1, c); gfx_pixel(cx + 1, cy - 1, c);
+		gfx_pixel(cx - 1, cy + 1, c); gfx_pixel(cx + 1, cy + 1, c);
 	}
 }
 
-// The wordmark: "Radio" in the accent color, "Foundry" in the text color, centered; returns its height
-static int draw_wordmark(const font_t *f, int y)
+// The mark's width for letters h pixels high
+static int n8_mark_width(int h)
 {
-	int w1 = gfx_text_width(f, "Radio") + 1, w = w1 + gfx_text_width(f, "Foundry");
-	int x = (gfx_width() - w) / 2;
-	gfx_text(f, x, y, "Radio", gfx_bpp() == 1 ? ui_col.fg : AMBER);
-	gfx_text(f, x + w1, y, "Foundry", ui_col.fg);
-	return f->h;
+	int moon = h, gap = h / 6, n_w = h * 62 / 100, e_w = h * 60 / 100;
+	return moon + gap + n_w + h / 10 + e_w;
+}
+
+static void draw_n8_mark(int x, int y, int h)
+{
+	bool mono = gfx_bpp() == 1;
+	color_t blue = mono ? ui_col.fg : N8_BLUE, ink = ui_col.fg;
+	int t = h * 21 / 100;			// stroke width
+	if (t < 2)
+		t = 2;
+	// The moon: a disc with a smaller one cut out of its upper right
+	int r = h / 2, mcx2 = 2 * x + h, mcy2 = 2 * y + h;
+	int cut = r * 82 / 100, ccx2 = mcx2 + r * 9 / 10, ccy2 = mcy2 - r * 5 / 10;
+	for (int py = y; py < y + h; py++)
+		for (int px = x; px < x + h; px++)
+			if (in_ellipse(px, py, mcx2, mcy2, 2 * r, 2 * r) && !in_ellipse(px, py, ccx2, ccy2, 2 * cut, 2 * cut))
+				gfx_pixel(px, py, blue);
+	int sr = h >= 48 ? 3 : h >= 24 ? 2 : 1;
+	draw_star(x + h * 78 / 100, y + h * 12 / 100, sr, blue);
+	draw_star(x + h * 98 / 100, y + h * 38 / 100, sr > 1 ? sr - 1 : 1, blue);
+	draw_star(x + h * 66 / 100, y + h * 44 / 100, sr > 1 ? sr - 1 : 1, blue);
+	// "N": two bars and the diagonal between them
+	int nx = x + h + h / 6, nw = h * 62 / 100;
+	for (int py = y; py < y + h; py++) {
+		int dc = nx + t / 2 + (nw - t) * (py - y) / (h - 1);	// the diagonal's center on this row
+		for (int px = nx; px < nx + nw; px++)
+			if (px < nx + t || px >= nx + nw - t || (px >= dc - t * 6 / 10 && px <= dc + t * 6 / 10))
+				gfx_pixel(px, py, ink);
+	}
+	// "8": a smaller ring on a larger one, overlapping by a stroke
+	int ex = nx + nw + h / 10, ew = h * 60 / 100;
+	int top_h = h * 47 / 100, bot_y = y + top_h - t, bot_h = y + h - bot_y;
+	int top_w = ew * 88 / 100, top_x = ex + (ew - top_w) / 2;
+	for (int py = y; py < y + h; py++)
+		for (int px = ex; px < ex + ew; px++)
+			if (in_ring(px, py, top_x, y, top_w, top_h, t) || in_ring(px, py, ex, bot_y, ew, bot_h, t))
+				gfx_pixel(px, py, ink);
 }
 
 void ui_draw_splash(const char *board_name, const char *version, const char *line1, const char *line2)
 {
 	int w = gfx_width(), h = gfx_height();
 	const ui_layout_t *L = &ui_layout;
+	bool mono = gfx_bpp() == 1;
 	gfx_clear(ui_col.bg);
 
-	const char *word = "RadioFoundry";
-	const font_t *wf = gfx_text_width(L->large, word) <= w - 4 ? L->large :
-		gfx_text_width(L->medium, word) <= w - 4 ? L->medium : L->small;
+	// The radio's name under the mark, in the N8 blue
+	const char *name = board_name != NULL ? board_name : "";
+	const font_t *nf = gfx_text_width(L->medium, name) <= w - 4 ? L->medium : L->small;
 	// The owner's lines (the CPS boot text): as large as fits, never dropped
 	const char *lines[2] = { line1 != NULL ? line1 : "", line2 != NULL ? line2 : "" };
 	int n_lines = (lines[0][0] != '\0') + (lines[1][0] != '\0');
@@ -924,73 +932,50 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 	for (int i = 0; i < 2; i++)
 		if (gfx_text_width(lf, lines[i]) > w - 2)
 			lf = L->small;
+	if (h < 100)
+		lf = L->small;
 
-	// Footer: board and version, small and dim along the bottom. Too wide (a beta's name on a 128 px display): one
-	// space between them, then the version alone
+	// Footer: the firmware's name and version, small and dim along the bottom
 	const font_t *ff = L->tiny;
 	char foot[48];
-	static const char *const seps[] = { "  ", " ", NULL };
+	static const char *const pre[] = { "N8-GD-88  ", "N8 ", "" };
 	for (int i = 0; i < 3; i++) {
 		sbuf_t b;
 		sb_init(&b, foot, sizeof foot);
-		if (seps[i] != NULL) {
-			sb_str(&b, board_name);
-			sb_str(&b, seps[i]);
-		}
+		sb_str(&b, pre[i]);
 		sb_str(&b, version);
 		if (gfx_text_width(ff, foot) <= w)
 			break;
 	}
 	int foot_y = h - ff->h;
 
-	// Stack: mark, wordmark, rule, lines; centered in the space above the footer. The mark takes what is left
+	// Stack: mark, name, the segmented bar, the owner's lines; centered above the footer. The mark takes what is left
 	int gap = h >= 200 ? 8 : h >= 100 ? 4 : 2;
-	int text_h = wf->h + gap + (n_lines > 0 ? gap + n_lines * lf->h : 0);
-	int avail = foot_y - gap - text_h - gap;
-	int r = avail / 2;				// the mark is 2 r tall
-	if (r > w * 3 / 10)
-		r = w * 3 / 10;
-	if (r > h * 3 / 10)
-		r = h * 3 / 10;
-	bool mark = r >= 20;		// smaller than this the radio is a smudge
-	// Too short for the mark above the name (128x64): the mark left of the name instead, at the smallest size that
-	// stays clear, with the name in the largest font that leaves it room. The owner's lines keep their size
-	int side_r = 0, side_w = 0;
-	if (!mark) {
-		// The largest mark (14 px radius down to 10) whose row, with the name beside it, fits above the footer
-		for (int sr = 14; sr >= 10 && side_r == 0; sr--) {
-			int sw = sr * 173 / 100 + 4;
-			const font_t *sf = gfx_text_width(L->medium, word) <= w - 4 - sw ? L->medium :
-				gfx_text_width(L->small, word) <= w - 4 - sw ? L->small : NULL;
-			int row_h = 2 * sr > (sf != NULL ? sf->h : 0) ? 2 * sr : (sf != NULL ? sf->h : 0);
-			if (sf != NULL && text_h - wf->h + row_h <= foot_y - gap) {
-				text_h += row_h - wf->h;
-				side_r = sr;
-				side_w = sw;
-				wf = sf;
-			}
-		}
+	int bar_h = h >= 200 ? 4 : 2;
+	int text_h = nf->h + gap + bar_h + (n_lines > 0 ? gap + n_lines * lf->h : 0);
+	int mh = foot_y - gap - text_h - 2 * gap;
+	if (mh > h * 30 / 100)
+		mh = h * 30 / 100;
+	while (mh > 8 && n8_mark_width(mh) > w - 8)
+		mh--;
+	if (mh < 12) {			// too short for a mark: the name alone
+		mh = 0;
 	}
-	int mark_h = mark ? 2 * r : 0;
-	int total = mark_h + (mark ? gap : 0) + text_h;
+	int total = mh + (mh > 0 ? gap : 0) + text_h;
 	int y = (foot_y - total) / 2;
 	if (y < 0)
 		y = 0;
-	if (mark) {
-		draw_mark(w / 2, y + r, r);
-		y += mark_h + gap;
+	if (mh > 0) {
+		draw_n8_mark((w - n8_mark_width(mh)) / 2, y, mh);
+		y += mh + gap;
 	}
-	if (side_r > 0) {
-		int sw = side_w, ww = gfx_text_width(wf, word);
-		int x0 = (w - sw - ww) / 2, row_h = 2 * side_r > wf->h ? 2 * side_r : wf->h;
-		draw_mark(x0 + (sw - 4) / 2, y + row_h / 2, side_r);
-		gfx_text(wf, x0 + sw, y + (row_h - wf->h) / 2, "Radio", gfx_bpp() == 1 ? ui_col.fg : AMBER);
-		gfx_text(wf, x0 + sw + gfx_text_width(wf, "Radio") + 1, y + (row_h - wf->h) / 2, "Foundry", ui_col.fg);
-		y += row_h;
-	} else
-		y += draw_wordmark(wf, y);
-	gfx_hline(w / 2 - w / 6, y + gap / 2, w / 3, gfx_bpp() == 1 ? ui_col.fg : ORANGE);
-	y += gap;
+	gfx_text(nf, (w - gfx_text_width(nf, name)) / 2, y, name, mono ? ui_col.fg : N8_BLUE);
+	y += nf->h + gap;
+	// The bar: segments like an S-meter, white turning N8 blue in its last quarter
+	int bw = w * 2 / 3, bx = (w - bw) / 2, seg = h >= 200 ? 6 : 3;
+	for (int x = 0; x + seg - 1 <= bw; x += seg + 1)
+		gfx_fill(bx + x, y, seg, bar_h, mono || x < bw * 3 / 4 ? ui_col.fg : N8_BLUE);
+	y += bar_h;
 	if (n_lines > 0) {
 		y += gap;
 		for (int i = 0; i < 2; i++) {

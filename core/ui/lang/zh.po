@@ -3621,8 +3621,8 @@ msgstr "从不"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_DARK"
-msgid "Dark"
-msgstr "深色"
+msgid "N8"
+msgstr "N8"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_THEME_LIGHT"

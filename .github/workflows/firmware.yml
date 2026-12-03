@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Die N8schicht
+#
+# N8-GD-88: Firmware für beide Chips des GD-88 (A = gd88, B = gd88b) und die Host-Tests.
+# Der C-SKY-Compiler kommt aus dem öffentlichen RadioFoundry-Image (platform/hrc7000/platform.toml [toolchain]).
+name: Firmware
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  host:
+    name: Host-Tests und Übersetzungen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pakete
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zlib1g-dev python3
+      - name: Übersetzungen prüfen
+        run: python3 tools/i18n.py --check
+      - name: Host-Tests
+        run: make -C tests/host -j"$(nproc)"
+      - name: Bildschirmfotos (Simulator)
+        run: |
+          make -C tests/host uiSim
+          mkdir -p out/screens
+          UI_GALLERY_COLORS="" tests/host/uiSim --gallery out/screens > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-320x240
+          path: out/screens/320x240/*.png
+
+  build:
+    name: Firmware GD-88 (A und B)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Submodule
+        run: tools/checkout-submodules.sh
+      - name: C-SKY-Compiler
+        id: tc
+        uses: ./.github/actions/toolchain
+        with:
+          toolchain: csky
+          registry-user: ${{ github.actor }}
+          registry-token: ${{ github.token }}
+      - name: Bauen
+        env:
+          RUN: ${{ steps.tc.outputs.run }}
+        run: |
+          set -eu
+          v=$(tr -d ' \n' < VERSION)
+          $RUN make BOARD=gd88 -j"$(nproc)" RELEASE="v$v"
+          $RUN make BOARD=gd88b -j"$(nproc)" RELEASE="v$v"
+          mkdir -p dist
+          cp build/gd88/rfoundry_gd88.bin   "dist/N8-GD-88-A-$v-nocodec.bin"
+          cp build/gd88b/rfoundry_gd88b.bin "dist/N8-GD-88-B-$v-nocodec.bin"
+          ls -la build/gd88 build/gd88b dist
+          ( cd dist && sha256sum *.bin )  >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-gd88
+          path: dist/*.bin
+          if-no-files-found: error
