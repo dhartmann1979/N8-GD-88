@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8-GD-88 changes)
 // The radio core's state machine: channel / zone / VFO selection, software squelch, PTT checks and the TX timer,
 // and the everyday features around them (docs/spec/radio-features.md): scan, busy channel lockout, roger beep and
 // 1750 Hz burst, VOX, beeps, the battery monitor and receiver battery saving.
@@ -7,6 +8,9 @@
 #include <string.h>
 #include "board.h"
 #include "radio/radio_sm.h"
+#if CONFIG_FREIFUNK
+#include "radio/freifunk.h"
+#endif
 #include "radio/tones.h"
 #include "settings/settings.h"
 #include "config.h"
@@ -1536,6 +1540,20 @@ static bool tx_held(const radio_sm_t *sm)
 	return sm->set.tx_inhibit || (board_hwopt_pending() != NULL) || (sm->batt.level == BATT_CRITICAL);
 }
 
+#if CONFIG_FREIFUNK
+// N8: the highest power level at tx_hz whose label is 500 mW or less (radio/freifunk.h), -1 for none
+static int freifunk_power_cap(uint32_t tx_hz)
+{
+	int cap = -1;
+	for (uint8_t i = 0; i < board.power_count; i++) {
+		uint32_t mw = freifunk_label_mw(board_power_name(i, tx_hz));
+		if (mw != 0 && mw <= FREIFUNK_MAX_MW)
+			cap = i;
+	}
+	return cap;
+}
+#endif
+
 static bool key_tx(const radio_sm_t *sm, uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tone)
 {
 	if (tx_held(sm)) {
@@ -1545,6 +1563,24 @@ static bool key_tx(const radio_sm_t *sm, uint32_t hz, radio_bw_t bw, uint8_t pow
 		tx_limit_refused(hz);
 		return false;
 	}
+#if CONFIG_FREIFUNK
+	// Every keying keeps to the Freifunk lock, whatever keys it: on a licence-free channel 12.5 kHz and at most
+	// 500 mW, between the channels nothing, and with Freifunk mode nothing off them. The mode (Freenet: FM only) is
+	// the channel's, checked by tx_check
+	if (freifunk_tx_check(hz, false, sm->set.freifunk) != FREIFUNK_TX_OK) {
+		return false;
+	}
+	if (freifunk_limited(hz)) {
+		int cap = freifunk_power_cap(hz);
+		if (cap < 0) {
+			return false;
+		}
+		bw = RADIO_BW_12K5;
+		if (power > (uint8_t)cap) {
+			power = (uint8_t)cap;
+		}
+	}
+#endif
 	return board.radio->tx(hz, bw, power, tone);
 }
 
@@ -1597,6 +1633,12 @@ static uint8_t tx_check(const radio_sm_t *sm)
 	if (!trunk && !board_in_band(ch->tx_hz, true)) {
 		return TXDENY_BAND;
 	}
+#if CONFIG_FREIFUNK
+	if (!trunk && (freifunk_tx_check(ch->tx_hz, ch->mode != RADIO_MODE_FM, sm->set.freifunk) != FREIFUNK_TX_OK ||
+		       (freifunk_limited(ch->tx_hz) && freifunk_power_cap(ch->tx_hz) < 0))) {
+		return TXDENY_FREIFUNK;
+	}
+#endif
 	if (board_hwopt_pending() != NULL) {
 		// Unset, or stored but not applied until a restart: the transmitter may be set up for the wrong hardware
 		return TXDENY_HWOPT;
@@ -8029,6 +8071,7 @@ static void settings_to_radio(const settings_t *st, radio_settings_t *s)
 	s->bcl = st->rs_bcl;
 	s->roger_beep = (st->rs_flags & SETTINGS_RS_ROGER_BEEP) != 0;
 	s->tx_inhibit = (st->rs_flags & SETTINGS_RS_TX_INHIBIT) != 0;
+	s->freifunk = (st->rs_flags & SETTINGS_RS_FREIFUNK) != 0;
 	s->scan_priority = (st->rs_flags & SETTINGS_RS_SCAN_PRIORITY) != 0;
 	s->scan_beep = (st->rs_flags & SETTINGS_RS_SCAN_BEEP) != 0;
 	s->key_beep = (st->rs_flags & SETTINGS_RS_KEY_BEEP) != 0;
@@ -8059,7 +8102,7 @@ static void radio_to_settings(const radio_settings_t *s, uint32_t now_ms)
 	st->rs_flags = (uint8_t)((s->roger_beep ? SETTINGS_RS_ROGER_BEEP : 0) | (s->tx_inhibit ? SETTINGS_RS_TX_INHIBIT : 0) |
 				 (s->scan_priority ? SETTINGS_RS_SCAN_PRIORITY : 0) |
 				 (s->scan_beep ? SETTINGS_RS_SCAN_BEEP : 0) | (s->key_beep ? SETTINGS_RS_KEY_BEEP : 0) |
-				 (s->talk_permit ? 0 : SETTINGS_RS_NO_TALK_PERMIT));
+				 (s->talk_permit ? 0 : SETTINGS_RS_NO_TALK_PERMIT) | (s->freifunk ? SETTINGS_RS_FREIFUNK : 0));
 	st->rs_scan_resume = s->scan_resume;
 	st->rs_scan_hold_s = s->scan_hold_s;
 	st->rs_scan_delay_ms = s->scan_delay_ms;

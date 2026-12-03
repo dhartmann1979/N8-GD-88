@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8-GD-88 changes)
 // The ui_svc.h calls storage-cps answers (docs/spec/settings-store.md, core/codeplug editing):
 //   - settings: each UI setting is read from where it is kept across power cycles. The radio core's own settings
 //     (key tones, tone volume, TX timeout, backlight time, battery saver) from radio_get_settings, which the radio
@@ -200,6 +201,11 @@ static __attribute__((noinline)) int32_t setting_get_radio(uint8_t id)
 	case UI_SET_SCAN_TONE:
 		radio_get_settings(&rs);
 		return id == UI_SET_TALK_PERMIT ? rs.talk_permit : rs.scan_beep;
+#if CONFIG_FREIFUNK
+	case UI_SET_FREIFUNK:
+		radio_get_settings(&rs);
+		return rs.freifunk;
+#endif
 #if CONFIG_SIG_TONES
 	case UI_SET_SIG_DMR ... UI_SET_SIG_DMR_LAST:
 		radio_get_settings(&rs);
@@ -444,6 +450,9 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_REPLY_S:
 	case UI_SET_TALK_PERMIT:
 	case UI_SET_SCAN_TONE:
+#if CONFIG_FREIFUNK
+	case UI_SET_FREIFUNK:
+#endif
 #if !CONFIG_SIG_TONES
 	case UI_SET_SIG_DMR ... UI_SET_SIG_STEP:	// nothing to set in this build (the menu has no row)
 #endif

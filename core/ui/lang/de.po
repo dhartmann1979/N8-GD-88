@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
 #
-# Copyright (c) 2026 Die N8schicht (German translation)
-#
 # The radio's strings in Deutsch (de; docs/dev/translating.md). Kept in step with the source by
 # tools/i18n.py --sync: translate the empty msgstr lines; an empty one shows the English.
 msgid ""
@@ -4010,6 +4008,11 @@ msgid "FM broadcast step"
 msgstr "UKW-Rundfunk-Schritt"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FREIFUNK"
+msgid "Freifunk mode"
+msgstr "Freifunk-Modus"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MIC_GAIN"
 msgid "Mic gain"
 msgstr "Mikrofon-Pegel"
@@ -4960,6 +4963,11 @@ msgid "Encrypted channels can't send text"
 msgstr "Verschlüsselte Kanäle senden keinen Text"
 
 #: core/ui/ui_screens.c
+msgctxt "DENY_WHY_FREIFUNK"
+msgid "Freifunk: PMR446/Freenet channels only"
+msgstr "Freifunk: nur PMR446/Freenet-Kanäle"
+
+#: core/ui/ui_screens.c
 msgctxt "DENY_WHY_P25T_NO_CC"
 msgid "No control channel"
 msgstr "Kein Steuerkanal"
@@ -5068,6 +5076,11 @@ msgstr "Aus dem Band stimmen"
 msgctxt "DENY_FIX_PICK_USER_CHANNEL"
 msgid "Pick a user channel to talk"
 msgstr "Zum Sprechen einen Teilnehmerkanal wählen"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_FIX_FREIFUNK"
+msgid "Pick a free channel, FM on Freenet"
+msgstr "Freien Kanal wählen, Freenet nur FM"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_FIX_END_BENCH_ON_PC"

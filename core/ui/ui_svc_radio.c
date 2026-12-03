@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8-GD-88 changes)
 // The ui_svc.h calls the radio core answers: the talk target and the one-shot target of the focused row
 // (docs/spec/dmr-voice.md), the temporary channel changes (timeslot, color code, mode), the hear all, monitor and VOX
 // latches, privacy with the stored key, scan, key beeps and the radio's settings (docs/spec/radio-features.md).
@@ -443,6 +444,11 @@ void ui_svc_apply(uint8_t id, int32_t value)
 	case UI_SET_SCAN_TONE:
 		rs.scan_beep = value != 0;
 		break;
+#if CONFIG_FREIFUNK
+	case UI_SET_FREIFUNK:
+		rs.freifunk = value != 0;
+		break;
+#endif
 	case UI_SET_SIG_DMR ... UI_SET_SIG_STEP:	// a job in ui_svc_storage.c (the settings area's record), which sets them
 		return;
 	case UI_SET_VFO_STEP:		// 10 Hz units; 833 is the exact 8.33 kHz grid

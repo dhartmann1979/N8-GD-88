@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Die N8schicht
+// The Freifunk lock of N8 firmware (docs/spec/freifunk.md). Receive works everywhere. On the licence-free bands
+// (PMR446: 16 channels, 446.00625-446.19375 MHz; Freenet: 6 channels at 149 MHz, FM only) the radio transmits only on
+// the channels themselves, at 12.5 kHz and at most 500 mW. With Freifunk mode on (Settings > Talk & listen) it
+// transmits nowhere else. The rules are pure functions so the host tests check them.
+#ifndef FREIFUNK_H
+#define FREIFUNK_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define FREIFUNK_MAX_MW		500u
+#define FREIFUNK_PMR_CHANNELS	16u
+#define FREIFUNK_FREENET_CHANNELS	6u
+
+typedef enum {
+	FREIFUNK_NONE,		// not a licence-free frequency
+	FREIFUNK_PMR446,	// one of the 16 PMR446 channels
+	FREIFUNK_FREENET,	// one of the 6 Freenet channels
+	FREIFUNK_OFF_GRID,	// inside a licence-free band but not on one of its channels
+} freifunk_band_t;
+
+typedef enum {
+	FREIFUNK_TX_OK,
+	FREIFUNK_TX_OFF_GRID,	// in PMR446 or Freenet, but between the channels
+	FREIFUNK_TX_MODE,	// Freenet carries FM only
+	FREIFUNK_TX_ONLY_FREE,	// Freifunk mode: only the licence-free channels
+} freifunk_tx_t;
+
+// Which licence-free band, if any, hz is in
+freifunk_band_t freifunk_band(uint32_t hz);
+// The channel number (1-based) of hz in its band, 0 for none
+uint8_t freifunk_channel(uint32_t hz);
+// Whether the radio may transmit on hz: dmr says whether the transmission is digital (DMR, P25, NXDN), only whether
+// Freifunk mode is on
+freifunk_tx_t freifunk_tx_check(uint32_t hz, bool digital, bool only);
+// True when a transmission on hz must keep to the licence-free limits (12.5 kHz, FREIFUNK_MAX_MW)
+bool freifunk_limited(uint32_t hz);
+// A power label's milliwatts ("500mW", "2.5W", "1 W"); 0 when it isn't one
+uint32_t freifunk_label_mw(const char *label);
+
+#endif

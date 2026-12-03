@@ -4008,6 +4008,11 @@ msgid "FM broadcast step"
 msgstr "Paso FM comercial"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FREIFUNK"
+msgid "Freifunk mode"
+msgstr "Modo Freifunk"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MIC_GAIN"
 msgid "Mic gain"
 msgstr "Ganancia mic"
@@ -4958,6 +4963,11 @@ msgid "Encrypted channels can't send text"
 msgstr "Sin texto en canales cifrados"
 
 #: core/ui/ui_screens.c
+msgctxt "DENY_WHY_FREIFUNK"
+msgid "Freifunk: PMR446/Freenet channels only"
+msgstr "Freifunk: solo canales PMR446/Freenet"
+
+#: core/ui/ui_screens.c
 msgctxt "DENY_WHY_P25T_NO_CC"
 msgid "No control channel"
 msgstr "Sin canal de control"
@@ -5066,6 +5076,11 @@ msgstr "Sal de la banda"
 msgctxt "DENY_FIX_PICK_USER_CHANNEL"
 msgid "Pick a user channel to talk"
 msgstr "Elige un canal de usuario"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_FIX_FREIFUNK"
+msgid "Pick a free channel, FM on Freenet"
+msgstr "Elija un canal libre, FM en Freenet"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_FIX_END_BENCH_ON_PC"

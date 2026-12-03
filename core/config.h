@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (N8-GD-88 changes)
 // Feature switches (config/features.mk sets them for firmware builds; everything defaults on here, e.g. for host
 // tests). Always defined to 0 or 1: test with #if CONFIG_X, never #ifdef. See docs/build-config.md.
 #ifndef RFOUNDRY_CONFIG_H
@@ -203,6 +204,10 @@
 #endif
 // Languages the radio can show besides English (core/ui/lang/<code>.po, docs/dev/translating.md): one switch each.
 // CONFIG_LANG_ANY: at least one is built (the translation lookup, the Latin-1 glyphs); add each new switch to it
+// N8: the Freifunk lock (core/radio/freifunk.h)
+#ifndef CONFIG_FREIFUNK
+#define CONFIG_FREIFUNK			0	// the firmware: config/features.mk (on); host tests: off, but freifunkTest and uiSim
+#endif
 #ifndef CONFIG_LANG_ES
 #define CONFIG_LANG_ES			1
 #endif

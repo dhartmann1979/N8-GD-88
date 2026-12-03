@@ -6906,6 +6906,10 @@ static const set_item_t s_talk[] = {
 	LIST(TRN(SET_LABEL_SFR_CW_ID, "SFR CW ID"), "single frequency repeater morse callsign identify",
 		UI_SET_SFR_CWID, v_sfrcwid, n_sfrcwid),
 #endif
+#if CONFIG_FREIFUNK
+	TOGGLE(TRN(SET_LABEL_FREIFUNK, "Freifunk mode"), "PMR446 Freenet licence free license free 500 mW",
+		UI_SET_FREIFUNK),
+#endif
 };
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
 static const set_item_t s_privacy[] = {
