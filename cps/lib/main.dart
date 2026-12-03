@@ -12,13 +12,14 @@ import 'package:path_provider/path_provider.dart';
 
 import 'src/db.dart';
 import 'src/state.dart';
+import 'ui/pages_aprs.dart';
 import 'ui/pages_codeplug.dart';
 import 'ui/pages_device.dart';
 import 'ui/pages_firmware.dart';
 import 'ui/pages_system.dart';
 import 'ui/theme.dart';
 
-const appVersion = '26.12b1';
+const appVersion = '26.12b2';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -285,6 +286,7 @@ const navTree = [
     NavItem('zones', 'Zonen', Icons.layers_outlined),
     NavItem('contacts', 'Kontakte', Icons.contacts_outlined),
     NavItem('groups', 'RX-Gruppen', Icons.groups_outlined),
+    NavItem('aprs', 'GPS & APRS', Icons.location_on_outlined),
     NavItem('freifunk', 'Freifunk-Kanäle', Icons.wifi_tethering),
   ]),
   NavGroup('Firmware', Icons.memory, [NavItem('flash', 'Firmware flashen', Icons.system_update_alt)]),
@@ -331,6 +333,8 @@ class _ShellState extends State<Shell> {
         return ContactsPage(state: s, go: go);
       case 'groups':
         return GroupsPage(state: s, go: go);
+      case 'aprs':
+        return AprsPage(state: s, go: go);
       case 'freifunk':
         return FreifunkPage(state: s, go: go);
       case 'flash':
@@ -355,9 +359,9 @@ class _ShellState extends State<Shell> {
         body: Column(children: [
           N8Header(subtitle: s.projectName + (s.dirty ? ' •' : ''), trailing: [
             if (s.busy) const Padding(padding: EdgeInsets.only(right: 12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
-            Icon(Icons.usb, size: 18, color: s.port == null ? n8Dim : n8Blue),
+            Icon(s.isBle ? Icons.bluetooth : Icons.usb, size: 18, color: s.port == null ? n8Dim : n8Blue),
             const SizedBox(width: 6),
-            Text(s.port ?? 'kein Port', style: const TextStyle(color: n8Dim)),
+            Text(s.port == null ? 'kein Anschluss' : s.portLabel, style: const TextStyle(color: n8Dim)),
             const SizedBox(width: 16),
             Tooltip(
               message: 'Projekt speichern (Strg+S)',

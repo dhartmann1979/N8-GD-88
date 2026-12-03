@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (APRS records in --detail)
 // The open-firmware CPS shim on a simulated 16 MB flash with the DM-1701 map, served on stdin / stdout, so host tools
 // (tools/cps_client.py --exec) can be tested without a radio. The debug link's frames on the same stream get VERSION
 // and the fast codeplug protocol (CODEPLUG, docs/spec/cps-fast.md; tools/cps_fast.py --exec):
@@ -192,6 +193,16 @@ static void detail(const uint32_t *ids, unsigned id_count)
 		       (unsigned)c.dmr_id, c.dmo, c.rx_only, c.scan_skip, c.vox, c.no_beep, c.no_eco, c.roam, c.tone_burst,
 		       c.alias_tx);
 	}
+#if CONFIG_APRS_AFSK
+	for (uint8_t n = 1; n <= CODEPLUG_APRS_CONFIGS; n++) {
+		codeplug_aprs_t a;
+		if (codeplug_aprs(n, &a)) {
+			printf("aprs %u ssid %u path \"%s\" \"%s\" sym %c%c comment \"%s\" amb %u freq %u\n", (unsigned)n,
+			       a.ssid, a.path[0], a.path[1], a.sym_table ? a.sym_table : '-', a.sym_code ? a.sym_code : '-',
+			       a.comment, a.ambiguity, (unsigned)a.tx_hz);
+		}
+	}
+#endif
 	for (uint16_t z = 0; z < codeplug_zone_count(); z++) {
 		zone_t zn;
 		if (codeplug_zone(z, &zn)) {

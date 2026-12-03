@@ -21,6 +21,7 @@ const List<CpRange> cpRanges = [
   CpRange('Kanäle 129-1024, Kontakte, RX-Gruppen', 0x7B000 + flashOffset, 0x8EE60 + flashOffset),
 ];
 
+const int maxAprs = 8, aprsBase = 0x1588, aprsSize = 0x40, aprsMagic = 0x4153;
 const int maxChannels = 1024, maxZones = 68, zoneSize = 80, maxContacts = 1024, maxGroups = 76, groupSize = 32;
 
 int _bcdToInt(List<int> bytesBigEndian) {
@@ -104,12 +105,15 @@ class Channel {
   int txContact, rxGroup; // 1-basiert, 0 keiner
   bool rxOnly, wide, scanSkip;
   int squelch; // 0 Gerätestandard
+  bool posTs1, posTs2; // eigene Position in DMR-Rufen auf TS1/TS2 (GPS-Info in-band; Byte 0x30, „APRS“-Bit)
+  int aprsConfig; // APRS-Konfiguration 1..8, 0 keine
   Uint8List raw; // die 56 Bytes, wie gelesen (unbekannte Felder bleiben)
 
   Channel(this.number, this.raw,
       {this.name = '', this.rxHz = 0, this.txHz = 0, this.dmr = false, this.power = 0, this.rxTone = '',
       this.txTone = '', this.colorCode = 1, this.timeslot = 1, this.txContact = 0, this.rxGroup = 0,
-      this.rxOnly = false, this.wide = false, this.scanSkip = false, this.squelch = 0});
+      this.rxOnly = false, this.wide = false, this.scanSkip = false, this.squelch = 0, this.posTs1 = false,
+      this.posTs2 = false, this.aprsConfig = 0});
 
   factory Channel.blank(int number) {
     final raw = Uint8List(56)..fillRange(0, 56, 0xFF);
@@ -140,7 +144,10 @@ class Channel {
         rxOnly: (b[0x33] & 0x04) != 0,
         wide: (b[0x33] & 0x02) != 0,
         scanSkip: (b[0x33] & 0x30) != 0,
-        squelch: b[0x37] > 21 ? 0 : b[0x37]);
+        squelch: b[0x37] > 21 ? 0 : b[0x37],
+        posTs1: b[0x30] != 0xFF && (b[0x30] & 0x01) != 0,
+        posTs2: b[0x30] != 0xFF && (b[0x30] & 0x04) != 0,
+        aprsConfig: b[0x2D] > maxAprs ? 0 : b[0x2D]);
   }
 
   Uint8List encode() {
@@ -166,6 +173,11 @@ class Channel {
     if (scanSkip) f4 |= 0x30;
     b[0x33] = f4;
     b[0x37] = squelch;
+    // Talker-Alias-Feld: nur das APRS-Bit je Zeitschlitz, das Text-Bit bleibt
+    var alias = b[0x30] == 0xFF ? 0 : b[0x30];
+    alias = (alias & ~0x05) | (posTs1 ? 0x01 : 0) | (posTs2 ? 0x04 : 0);
+    b[0x30] = alias;
+    b[0x2D] = aprsConfig;
     return b;
   }
 }
@@ -211,6 +223,100 @@ class Contact {
   }
 }
 
+/// APRS-Konfiguration (EEPROM 0x1588 + 64 x (n-1), open-firmware-cps.md 7.3.8)
+class AprsConfig {
+  int number; // 1..8
+  String name; // max. 8
+  int ssid; // 0..15
+  String path1, path2; // „WIDE1-1“, leer = keiner
+  String symTable, symCode; // je ein Zeichen, z. B. „/“ und „>“
+  String comment; // max. 23
+  int freqHz; // 0 = keine eigene APRS-Frequenz
+  bool baud300, fixedPos, qsy, silent;
+  int ambiguity; // 0..4
+  Uint8List raw;
+
+  AprsConfig(this.number, this.raw,
+      {this.name = '', this.ssid = 9, this.path1 = 'WIDE1-1', this.path2 = 'WIDE2-1', this.symTable = '/',
+      this.symCode = '>', this.comment = '', this.freqHz = 144800000, this.baud300 = false, this.fixedPos = false,
+      this.qsy = false, this.silent = false, this.ambiguity = 0});
+
+  factory AprsConfig.blank(int n) => AprsConfig(n, Uint8List(aprsSize)..fillRange(0, aprsSize, 0xFF), name: 'APRS $n');
+
+  static String _path(Uint8List b, int off) {
+    final call = StringBuffer();
+    for (var i = 0; i < 6; i++) {
+      final c = b[off + i];
+      if (c == 0 || c == 0xFF || c == 0x20) break;
+      call.writeCharCode(c);
+    }
+    if (call.isEmpty) return '';
+    final ssid = b[off + 6];
+    return ssid >= 1 && ssid <= 15 ? '$call-$ssid' : '$call';
+  }
+
+  static void _putPath(Uint8List b, int off, String text) {
+    final t = text.trim().toUpperCase();
+    final dash = t.indexOf('-');
+    final call = dash < 0 ? t : t.substring(0, dash);
+    for (var i = 0; i < 6; i++) {
+      b[off + i] = i < call.length ? call.codeUnitAt(i) & 0x7F : 0x20;
+    }
+    final ssid = dash < 0 ? 0 : (int.tryParse(t.substring(dash + 1)) ?? 0);
+    b[off + 6] = ssid >= 0 && ssid <= 15 ? ssid : 0;
+  }
+
+  /// null, wenn der Platz leer ist
+  static AprsConfig? decode(int n, Uint8List b) {
+    final magic = b[0x3E] | (b[0x3F] << 8);
+    if (b[0] == 0xFF || b[0] == 0 || (magic != aprsMagic && magic != aprsMagic - 1)) return null;
+    final flags = b[0x3D];
+    final amb = magic == aprsMagic ? flags >> 5 : (flags >> 4) & 7;
+    return AprsConfig(n, Uint8List.fromList(b),
+        name: _name(b, 0, 8),
+        ssid: b[8] <= 15 ? b[8] : 0,
+        path1: _path(b, 0x0F),
+        path2: _path(b, 0x16),
+        symTable: b[0x1D] >= 0x21 && b[0x1D] <= 0x7E ? String.fromCharCode(b[0x1D]) : '/',
+        symCode: b[0x1E] >= 0x21 && b[0x1E] <= 0x7E ? String.fromCharCode(b[0x1E]) : '>',
+        comment: _name(b, 0x1F, 24),
+        freqHz: _freq(b, 0x37),
+        baud300: flags & 1 != 0,
+        fixedPos: flags & 2 != 0,
+        qsy: flags & 4 != 0,
+        silent: flags & 8 != 0,
+        ambiguity: amb > 4 ? 4 : amb);
+  }
+
+  Uint8List encode() {
+    final b = Uint8List.fromList(raw);
+    final fresh = b[0x3E] == 0xFF && b[0x3F] == 0xFF;
+    if (fresh) {
+      b.fillRange(0x09, 0x0F, 0); // feste Position 0
+      b[0x3B] = b[0x3C] = 0;
+    }
+    _putName(b, 0, 8, name.isEmpty ? 'APRS$number' : name);
+    b[8] = ssid & 15;
+    _putPath(b, 0x0F, path1);
+    _putPath(b, 0x16, path2);
+    b[0x1D] = (symTable.isEmpty ? '/' : symTable).codeUnitAt(0) & 0x7F;
+    b[0x1E] = (symCode.isEmpty ? '>' : symCode).codeUnitAt(0) & 0x7F;
+    final cm = comment.length > 23 ? comment.substring(0, 23) : comment;
+    _putName(b, 0x1F, 24, cm);
+    if (cm.length < 24) b[0x1F + cm.length] = 0;
+    if (freqHz > 0) {
+      _putFreq(b, 0x37, freqHz);
+    } else {
+      b.fillRange(0x37, 0x3B, 0);
+    }
+    final keep = fresh ? 0 : b[0x3D] & 0x10;
+    b[0x3D] = keep | (baud300 ? 1 : 0) | (fixedPos ? 2 : 0) | (qsy ? 4 : 0) | (silent ? 8 : 0) | ((ambiguity & 7) << 5);
+    b[0x3E] = aprsMagic & 0xFF;
+    b[0x3F] = aprsMagic >> 8;
+    return b;
+  }
+}
+
 class RxGroup {
   int number; // 1..76
   String name;
@@ -231,6 +337,7 @@ class Codeplug {
   final List<Zone> zones = [];
   final List<Contact> contacts = [];
   final List<RxGroup> groups = [];
+  final List<AprsConfig> aprs = [];
 
   // Stand beim Lesen, um beim Schreiben unveränderte Sektoren zu überspringen
   Uint8List? _snapEeprom, _snapFlash;
@@ -340,6 +447,11 @@ class Codeplug {
       }
       groups.add(RxGroup(n, _name(b, 0, 16), list));
     }
+    aprs.clear();
+    for (var n = 1; n <= maxAprs; n++) {
+      final a = AprsConfig.decode(n, get(aprsBase + aprsSize * (n - 1), aprsSize));
+      if (a != null) aprs.add(a);
+    }
   }
 
   void encode() {
@@ -397,6 +509,20 @@ class Codeplug {
       }
       put(fl(0x8D6A0) + 80 * (n - 1), b);
     }
+    // APRS-Konfigurationen
+    final ap = {for (final a in aprs) a.number: a};
+    for (var n = 1; n <= maxAprs; n++) {
+      final a = ap[n];
+      put(aprsBase + aprsSize * (n - 1), a != null ? a.encode() : (Uint8List(aprsSize)..fillRange(0, aprsSize, 0xFF)));
+    }
+  }
+
+  int freeAprsNumber() {
+    final used = aprs.map((a) => a.number).toSet();
+    for (var n = 1; n <= maxAprs; n++) {
+      if (!used.contains(n)) return n;
+    }
+    return -1;
   }
 
   int freeChannelNumber() {

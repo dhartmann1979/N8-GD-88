@@ -118,6 +118,7 @@ class _ChannelsPageState extends State<ChannelsPage> {
               DataColumn(label: Text('Ton / CC')),
               DataColumn(label: Text('TS')),
               DataColumn(label: Text('Kontakt')),
+              DataColumn(label: Text('Position')),
               DataColumn(label: Text('')),
             ],
             rows: [
@@ -133,6 +134,17 @@ class _ChannelsPageState extends State<ChannelsPage> {
                   DataCell(Text(c.dmr && c.txContact > 0
                       ? (cp.contacts.where((k) => k.number == c.txContact).firstOrNull?.name ?? '#${c.txContact}')
                       : '')),
+                  DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (c.dmr && (c.posTs1 || c.posTs2)) ...[
+                      const Icon(Icons.my_location, size: 16, color: n8Blue),
+                      const SizedBox(width: 4),
+                      Text([if (c.posTs1) 'TS1', if (c.posTs2) 'TS2'].join('+')),
+                    ],
+                    if (c.aprsConfig > 0) ...[
+                      if (c.dmr && (c.posTs1 || c.posTs2)) const SizedBox(width: 8),
+                      Text('APRS ${c.aprsConfig}'),
+                    ],
+                  ])),
                   DataCell(IconButton(
                     icon: const Icon(Icons.delete_outline, size: 18),
                     onPressed: () async {
@@ -171,6 +183,8 @@ class _ChannelDialogState extends State<ChannelDialog> {
   late final txTone = TextEditingController(text: c.txTone);
   late bool dmr = c.dmr, wide = c.wide, rxOnly = c.rxOnly, skip = c.scanSkip;
   late int cc = c.colorCode, ts = c.timeslot, contact = c.txContact, group = c.rxGroup, power = c.power;
+  late bool pos1 = c.posTs1, pos2 = c.posTs2;
+  late int aprsCfg = c.aprsConfig;
   String? error;
 
   static const powers = {0: 'Gerätestandard', 1: '100 mW', 3: '500 mW', 5: '1 W', 7: '2,5 W', 9: '5 W'};
@@ -195,7 +209,10 @@ class _ChannelDialogState extends State<ChannelDialog> {
       ..rxGroup = group
       ..power = power
       ..rxTone = dmr ? '' : rxTone.text
-      ..txTone = dmr ? '' : txTone.text;
+      ..txTone = dmr ? '' : txTone.text
+      ..posTs1 = pos1
+      ..posTs2 = pos2
+      ..aprsConfig = aprsCfg;
     Navigator.pop(context, true);
   }
 
@@ -259,7 +276,8 @@ class _ChannelDialogState extends State<ChannelDialog> {
                     decoration: const InputDecoration(labelText: 'TX-Kontakt'),
                     items: [
                       const DropdownMenuItem(value: 0, child: Text('keiner')),
-                      for (final k in cp.contacts) DropdownMenuItem(value: k.number, child: Text('${k.name} (${k.id})')),
+                      for (final k in cp.contacts)
+                        DropdownMenuItem(value: k.number, child: Text('${k.name} · ${const ['TG', 'PC', 'Alle'][k.callType]} ${k.id}')),
                     ],
                     onChanged: (v) => contact = v ?? 0,
                   ),
@@ -278,7 +296,25 @@ class _ChannelDialogState extends State<ChannelDialog> {
                   ),
                 ),
               ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                const Expanded(child: Text('Eigene Position in DMR-Rufen senden (GPS-Info in-band)')),
+                FilterChip(label: const Text('TS 1'), selected: pos1, onSelected: (v) => setState(() => pos1 = v)),
+                const SizedBox(width: 8),
+                FilterChip(label: const Text('TS 2'), selected: pos2, onSelected: (v) => setState(() => pos2 = v)),
+              ]),
             ],
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: cp.aprs.any((a) => a.number == aprsCfg) ? aprsCfg : 0,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'APRS-Konfiguration für diesen Kanal'),
+              items: [
+                const DropdownMenuItem(value: 0, child: Text('keine')),
+                for (final a in cp.aprs) DropdownMenuItem(value: a.number, child: Text('${a.number}: ${a.name} (SSID ${a.ssid})')),
+              ],
+              onChanged: (v) => aprsCfg = v ?? 0,
+            ),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
@@ -475,6 +511,57 @@ class ContactsPage extends StatefulWidget {
 class _ContactsPageState extends State<ContactsPage> {
   static const types = {0: 'Sprechgruppe', 1: 'Einzelruf', 2: 'Alle'};
 
+  /// Häufige BrandMeister-Ziele in Deutschland: (Name, ID, Art)
+  static const bmDe = [
+    ('Lokal', 9, 0), ('Weltweit', 91, 0), ('Europa', 92, 0), ('D-A-CH', 920, 0), ('Deutschland', 262, 0),
+    ('Berlin/Brandenburg', 2621, 0), ('HH/Schleswig-H.', 2622, 0), ('Nds./Bremen', 2623, 0), ('NRW', 2624, 0),
+    ('RLP/Saarland', 2625, 0), ('Hessen', 2626, 0), ('Baden-Württ.', 2627, 0), ('Bayern', 2628, 0),
+    ('Sachsen/Thüringen', 2629, 0), ('Echotest', 262997, 1), ('Trennen', 4000, 1),
+  ];
+
+  Future<void> _templates() async {
+    final cp = widget.state.codeplug!;
+    final have = cp.contacts.map((k) => (k.id, k.callType)).toSet();
+    final pick = {for (final t in bmDe) if (!have.contains((t.$2, t.$3))) t.$2};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(builder: (context, set) => AlertDialog(
+        title: const Text('BrandMeister Deutschland'),
+        content: SizedBox(
+          width: 440,
+          child: ListView(shrinkWrap: true, children: [
+            for (final t in bmDe)
+              CheckboxListTile(
+                dense: true,
+                value: have.contains((t.$2, t.$3)) || pick.contains(t.$2),
+                title: Text(t.$1),
+                subtitle: Text('${types[t.$3]} ${t.$2}${have.contains((t.$2, t.$3)) ? ' · schon vorhanden' : ''}'),
+                onChanged: have.contains((t.$2, t.$3)) ? null : (v) => set(() => v == true ? pick.add(t.$2) : pick.remove(t.$2)),
+              ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hinzufügen')),
+        ],
+      )),
+    );
+    if (ok != true) return;
+    var added = 0;
+    for (final t in bmDe.where((t) => pick.contains(t.$2))) {
+      final n = cp.freeContactNumber();
+      if (n < 0) break;
+      cp.contacts.add(Contact.blank(n)
+        ..name = t.$1
+        ..id = t.$2
+        ..callType = t.$3);
+      added++;
+    }
+    cp.contacts.sort((a, b) => a.number.compareTo(b.number));
+    widget.state.changed();
+    if (mounted) toast(context, '$added Kontakte hinzugefügt.');
+  }
+
   Future<void> _edit(Contact? k) async {
     final cp = widget.state.codeplug!;
     final c = k ?? Contact.blank(cp.freeContactNumber());
@@ -492,11 +579,13 @@ class _ContactsPageState extends State<ContactsPage> {
             const SizedBox(height: 12),
             TextField(controller: id, decoration: const InputDecoration(labelText: 'Sprechgruppe oder DMR-ID')),
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              initialValue: type,
-              decoration: const InputDecoration(labelText: 'Art'),
-              items: [for (final e in types.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-              onChanged: (v) => set(() => type = v ?? 0),
+            SegmentedButton<int>(
+              segments: [
+                for (final e in types.entries)
+                  ButtonSegment(value: e.key, label: Text(e.value), icon: Icon(const [Icons.groups, Icons.person, Icons.campaign][e.key])),
+              ],
+              selected: {type},
+              onSelectionChanged: (v) => set(() => type = v.first),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
@@ -538,8 +627,13 @@ class _ContactsPageState extends State<ContactsPage> {
     final cp = widget.state.codeplug;
     if (cp == null) return needCodeplug(widget.go);
     return PageFrame(title: 'Kontakte (${cp.contacts.length} / $maxContacts)', actions: [
+      OutlinedButton.icon(onPressed: _templates, icon: const Icon(Icons.playlist_add), label: const Text('BrandMeister DE')),
+      const SizedBox(width: 8),
       FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('Neuer Kontakt')),
     ], children: [
+      const N8Note('Sprechgruppe (TG) ruft alle, die die Gruppe hören. Einzelruf (PC) geht an eine DMR-ID, zum Beispiel '
+          'den Echotest 262997. Am Funkgerät wählst du das Ziel im DMR-Kanal aus der Kontaktliste oder gibst eine '
+          'Nummer direkt ein.'),
       Card(
         child: DataTable(
           showCheckboxColumn: false,

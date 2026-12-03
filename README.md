@@ -38,6 +38,11 @@
 - **Alles von RadioFoundry:** FM, DMR (Sprache, SMS, Daten), Zweikanal-Betrieb mit dem zweiten Empfänger, Suchlauf,
   APRS, GPS, Hotspot-Modus, P25 und NXDN (laut Upstream auf dem GD-88 getestet, Leistungsstufen noch nicht am
   Wattmeter geprüft).
+- **GPS, APRS und Position im DMR-Ruf:** Position als GPS-Info in jedem DMR-Ruf (pro Kanal und Zeitschlitz oder für
+  alle Rufe), APRS über DMR an BrandMeister 262999 und über FM. Die N8-Grundwerte passen für Deutschland (Region
+  Europa, über FM und DMR).
+- **Bluetooth-tauglich:** Die Firmware wartet bis 600 ms auf zerstückelte CPS-Anfragen, damit der Programmieradapter
+  TIDRADIO TD-BL-1 zuverlässig arbeitet.
 - **Über-Seite:** „N8-GD-88 (RadioFoundry)“, beide Copyright-Zeilen, Betreuer Die N8schicht.
 
 **N8-GD-88 CPS** (Flutter-App für Windows, Linux und macOS):
@@ -47,6 +52,14 @@
   und nie mitgeliefert.
 - **Codeplug lesen und schreiben:** Kanäle (bis 1024), Zonen (68 × 80 Kanäle), Kontakte (1024), RX-Gruppen,
   Rufzeichen, DMR-ID und Startzeilen. Fertige **Freifunk-Kanäle** (PMR446, Freenet, optional DMR446) mit einem Klick.
+- **Bluetooth mit dem TIDRADIO TD-BL-1:** Codeplug ohne Kabel lesen und schreiben. Das CPS stellt den Adapter
+  selbst auf 115200 Baud, passt Block- und Stückgröße der Verbindung an, filtert doppelte Meldungen und schreibt nur
+  geänderte Sektoren. „Geschwindigkeit messen“ zeigt Durchsatz und Fehler. Firmware flashen bleibt aus Sicherheitsgründen
+  beim Kabel.
+- **GPS & APRS:** Position im DMR-Ruf pro Kanal und Zeitschlitz (oder alle DMR-Kanäle mit einem Klick), bis zu 8
+  APRS-Konfigurationen (SSID, Symbol, Kommentar, Pfade, Frequenz, Unschärfe), Auswahl im Kanal.
+- **Sprechgruppe und Einzelruf (TG/PC):** Art pro Kontakt mit einem Klick, Vorlagen für BrandMeister Deutschland
+  (9, 91, 92, 920, 262, 2621–2629, Echotest 262997, Trennen 4000).
 - **Verschlüsselte Datenbank** (SQLite3MultipleCiphers, ChaCha20-Poly1305) für Projekte, Einstellungen und das
   Protokoll. Das Salz legt der Einrichtungs-Assistent an; ein Passwort ist optional.
 - **N8-Design:** Kopfzeile wie beim ADN-FRN-Server, Menübaum links mit zugeklappten Gruppen, gleich hohe Blöcke,
@@ -55,6 +68,10 @@
 <p align="center">
   <img src="docs/screenshots/cps-kanaele.png" width="49%" alt="CPS: Kanäle">
   <img src="docs/screenshots/cps-firmware.png" width="49%" alt="CPS: Firmware flashen">
+</p>
+<p align="center">
+  <img src="docs/screenshots/cps-verbindung.png" width="49%" alt="CPS: Verbindung mit Bluetooth">
+  <img src="docs/screenshots/cps-aprs.png" width="49%" alt="CPS: GPS und APRS">
 </p>
 
 ## Download

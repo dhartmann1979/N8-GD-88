@@ -173,12 +173,15 @@ class _ConnectPageState extends State<ConnectPage> {
       if (speed) {
         setState(() => result = '$text\nMesse die Geschwindigkeit …');
         final t = await cps.speedTest();
-        final kbs = t.bytes / 1024 / (t.ms / 1000);
+        final kbs = t.bytes / 1024 / ((t.ms < 1 ? 1 : t.ms) / 1000);
         final full = (cpRanges.fold<int>(0, (a, r) => a + r.length) / 1024 / kbs).round();
-        text += '\nTest: ${t.bytes ~/ 1024} KB in ${(t.ms / 1000).toStringAsFixed(1)} s '
-            '(${kbs.toStringAsFixed(1)} KB/s), Leseblock zuletzt ${t.block} Byte, '
-            '${t.retries == 0 ? 'keine Wiederholung' : '${t.retries} Wiederholungen'}. '
-            'Den ganzen Codeplug zu lesen dauert damit etwa ${full < 90 ? '$full Sekunden' : '${(full / 60).round()} Minuten'}.';
+        text += '\nTest: ${t.bytes ~/ 1024} KB in ${(t.ms / 1000).toStringAsFixed(1)} s (${kbs.toStringAsFixed(1)} KB/s)';
+        if (cps.slow) {
+          text += ', Leseblock zuletzt ${t.block} Byte, '
+              '${t.retries == 0 ? 'keine Wiederholung' : '${t.retries} Wiederholungen'}';
+        }
+        text += '. Den ganzen Codeplug zu lesen dauert damit '
+            '${full < 2 ? 'etwa eine Sekunde' : full < 90 ? 'etwa $full Sekunden' : 'etwa ${(full / 60).round()} Minuten'}.';
         if (t.retries > 2 && s.bleChunk > 20) text += '\nViele Wiederholungen: stelle die Stückgröße kleiner.';
       }
       setState(() => result = text);
@@ -372,7 +375,7 @@ class _TransferPageState extends State<TransferPage> {
           title: 'In das Funkgerät schreiben',
           icon: Icons.upload,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Schreibt den bearbeiteten Codeplug sektorweise; danach startet das Funkgerät neu.'),
+            const Text('Schreibt den bearbeiteten Codeplug sektorweise, über Bluetooth nur die geänderten Teile. Danach startet das Funkgerät neu.'),
             const SizedBox(height: 12),
             FilledButton.icon(onPressed: s.busy || s.codeplug == null ? null : () => _run(true), icon: const Icon(Icons.upload), label: const Text('Codeplug schreiben')),
           ]),

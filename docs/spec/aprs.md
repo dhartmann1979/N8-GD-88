@@ -333,6 +333,9 @@ retired on 2019-03-01 (<https://news.brandmeister.network/gps-5057-destination/>
 <https://wiki.brandmeister.network/index.php/APRS>). A radio that already saved its APRS settings keeps the stored
 value: run `aprs set dmr_dst <MCC>999` (US: `aprs set dmr_dst 310999`).
 
+`CONFIG_N8_APRS_DEFAULTS` (on in `config/features.mk`, off in the host tests) changes the defaults of a radio with no
+saved APRS settings to Germany's: destination 262999, region Europe, send via both AFSK and DMR.
+
 - Motorola LRRP triggered location report (the default): UDP port 4001, built by `dmrLrrp.c`.
 - ETSI UDT location (`dmr_udt` on): `dmrDataBuildUDTLocation`. BrandMeister forwards the position reports of Motorola
   (LRRP) and Hytera radios to APRS, so use LRRP, not UDT, for BrandMeister.

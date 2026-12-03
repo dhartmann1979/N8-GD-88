@@ -2,6 +2,84 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b2 – 03.12.2026
+
+Zweite Vorschau: Programmieren per Bluetooth mit dem TIDRADIO TD-BL-1, GPS und APRS im CPS (Position im DMR-Ruf,
+APRS-Konfigurationen) und schnelle Sprechgruppen und Einzelrufe für BrandMeister Deutschland.
+
+> **Vorschau.** Wie v26.12b1: Original-Firmware und Codeplug vorher sichern. Firmware-Dateien von v26.12b1 und
+> v26.12b2 vertragen sich mit beiden CPS-Versionen; für Bluetooth braucht das Funkgerät die Firmware v26.12b2.
+
+### Bluetooth: TIDRADIO TD-BL-1
+
+- **Neu im CPS:** Block *Bluetooth (TIDRADIO TD-BL-1)* unter *Gerät › Verbindung*. Suchen, Adapter wählen (Programmier-
+  adapter stehen oben), Verbindung prüfen. Lesen & Schreiben funktionieren danach wie mit dem Kabel.
+- **Adapter-Einrichtung automatisch:** Das CPS fragt über den AT-Kanal des Adapters (FF22/FF21) die Baudrate ab, stellt
+  sie bei Bedarf von 9600 auf 115200 (`AT+BAUD=7`, `AT+RST`), wartet den Neustart ab und verbindet sich neu. Die
+  Einstellung bleibt im Adapter gespeichert.
+- **Optimiert für die Funkstrecke:**
+  - Jede Anfrage geht in einem Zug raus, alle Stücke direkt hintereinander, ohne Bestätigung, wo der Adapter das kann.
+  - Stückgröße 20, 64, 128 oder 180 Byte (begrenzt durch die ausgehandelte MTU), wird in der Datenbank gemerkt.
+  - Lesen mit anpassender Blockgröße: wächst nach sechs fehlerfreien Blöcken bis 2 KB, halbiert sich bei Fehlern bis
+    64 Byte.
+  - Schreiben nur der geänderten 4-KB-Sektoren. Vorher liest das CPS die Gerätekennung (Rufzeichen, DMR-ID) zurück;
+    passt sie nicht zum gelesenen Codeplug, schreibt es alles. Der Abschluss meldet „Nur geänderte Teile geschrieben
+    (x von y Sektoren)“.
+  - Doppelt gelieferte Meldungen (BlueZ unter Linux) werden am AT-Kanal erkannt und danach verworfen.
+  - Längere Wartezeiten für Antworten (8 statt 4 Sekunden) und Steuerbefehle.
+  - Andere „seriell über BLE“-Adapter (HM-10/CC254x, Nordic UART, Microchip) werden an ihren Diensten erkannt.
+- **Geschwindigkeit messen:** liest 8 KB und zeigt Durchsatz, Wiederholungen, erreichte Blockgröße und die Zeit für
+  einen ganzen Codeplug.
+- **Firmware flashen bleibt beim Kabel.** Der Update-Modus des Herstellers verträgt die Pausen einer Funkverbindung
+  nicht; ein abgebrochener Vorgang ließe einen Chip leer zurück. Das CPS erklärt das, wenn ein Bluetooth-Adapter
+  gewählt ist.
+- **Firmware:** `CPS_STALL_MS` von 50 auf 600 ms. So lange wartet das CPS-Protokoll der Firmware auf den Rest einer
+  Anfrage, die der Adapter in Stücke geteilt hat.
+- **macOS:** Bluetooth-Berechtigung (`com.apple.security.device.bluetooth`) und Hinweistext für die Abfrage.
+- Kopfzeile zeigt den Anschluss mit Kabel- oder Bluetooth-Symbol und dem Namen des Adapters.
+
+### GPS, APRS und Position im DMR-Ruf
+
+- **Neue CPS-Seite** *Codeplug › GPS & APRS*:
+  - **Position in DMR-Rufen (in-band):** „Alle DMR-Kanäle einschalten“ setzt die Position für den Zeitschlitz jedes
+    DMR-Kanals; „Alle ausschalten“ nimmt sie wieder weg. Die Position geht als GPS-Info im Sprachruf mit, ohne eigenes
+    Datenpaket.
+  - **APRS-Konfigurationen:** bis zu 8 (EEPROM 0x1588), mit Name, SSID, Symbol (Auto, Fußgänger, Lkw, Motorrad,
+    Fahrrad, Haus, Station, Relais, Wohnmobil, Boot, Flugzeug, Notfall), Kommentar (23 Zeichen), Pfad 1 und 2,
+    APRS-Frequenz, Positions-Unschärfe (bis ~110 km), 300 Baud, QSY-Info, Bake ohne Ton. Ältere Datensätze (Kennung
+    0x4152) werden gelesen und im aktuellen Format (0x4153) geschrieben.
+  - Übersicht, was am Funkgerät unter *Einstellungen › Standort* eingestellt wird.
+- **Kanal-Dialog:** Schalter **TS 1** und **TS 2** für „Eigene Position in DMR-Rufen senden“ (Talker-Alias-Feld,
+  APRS-Bit; die Text-Bits bleiben erhalten) und Auswahl der APRS-Konfiguration (Byte 0x2D).
+- **Kanalliste:** neue Spalte *Position* (TS1, TS2, APRS-Konfiguration).
+- **Firmware-Grundwerte für Deutschland** (`CONFIG_N8_APRS_DEFAULTS`): APRS über DMR an BrandMeister 262999, Region
+  Europa, Senden über FM und DMR. Upstream-Grundwerte: 310999, Nordamerika, nur FM.
+
+### Sprechgruppe und Einzelruf (TG/PC)
+
+- **Kontakt-Dialog:** Sprechgruppe, Einzelruf oder Alle-Ruf mit einem Klick (Umschalter mit Symbolen).
+- **BrandMeister DE:** legt die üblichen Ziele an – Lokal 9, Weltweit 91, Europa 92, D-A-CH 920, Deutschland 262, die
+  Regionen 2621 bis 2629, Echotest 262997 und Trennen 4000 (Einzelruf). Vorhandene werden nicht doppelt angelegt.
+- **TX-Kontakt im Kanal:** die Auswahl zeigt „Name · TG 262“ bzw. „Name · PC 262997“.
+- Hinweis auf der Kontaktseite, was TG und PC bedeuten.
+
+### Tests
+
+- `cps/test/ble_test.dart`: ein nachgebauter TD-BL-1 (ab Werk 9600 Baud, AT-Kanal, 20-Byte-Stücke, doppelte
+  Meldungen, Funklücken bis 300 ms) vor dem CPS-Code der Firmware (`tests/host/cpsSim`): Baudrate umstellen, lesen,
+  ändern, nur geänderte Sektoren schreiben, unabhängig zurücklesen.
+- `cps/test/aprs_test.dart`: Byte-Layout von Kanal (0x2D, 0x30) und APRS-Datensatz nach Spezifikation, alte Kennung
+  0x4152, und was die Firmware aus den geschriebenen Bytes liest (Position TS2, APRS-Datensatz, TG 262, PC 262997).
+- `tests/host/cpsSim --detail` gibt jetzt auch die APRS-Datensätze aus, so wie die Firmware sie liest.
+
+### Doku
+
+- Handbuch: neue Abschnitte *Bluetooth: TIDRADIO TD-BL-1* und *GPS, APRS und TG/PC*, neue Zeilen in der
+  Fehlerbehebung; die folgenden Abschnitte rücken um zwei weiter.
+- README: Bluetooth, GPS & APRS und TG/PC in der Funktionsliste.
+- Neue Screenshots: Verbindung mit Bluetooth-Block, GPS & APRS, APRS-Konfiguration, Kontakte mit BrandMeister DE;
+  aktualisiert: Kanäle, Kanal-Dialog, Kontakte, Lesen, Schreiben.
+
 ## v26.12b1 – 03.12.2026
 
 Erste Vorschau von N8-GD-88: die RadioFoundry-Firmware für das Radioddity GD-88 im N8-Design, mit deutscher

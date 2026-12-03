@@ -62,6 +62,9 @@ while a request is being handled are dropped. The PC waits for each reply before
   bytes are dropped.
 - When 3 ms have passed since the last byte, the main loop takes the bytes as one request. It handles the request,
   writes the reply on UART0 from the main loop, and clears the buffer.
+- RadioFoundry (`core/cps/cps_openfw.c`): a request still short of the length its header gives waits for the rest
+  up to `CPS_STALL_MS` after its last byte. This fork sets 600 ms (upstream 50 ms), because Bluetooth LE serial
+  adapters such as the TIDRADIO TD-BL-1 split a request into 20-byte pieces with radio pauses between them.
 - If the request overflowed the buffer, the reply is `-`.
 - For 10 s after a request a "CPS session" is active. Debug text on UART0 (a build option) is suppressed during the
   session, so it can never land in the middle of a reply.
