@@ -183,7 +183,7 @@ static void hub_select(uint16_t i, bool hold)
 }
 
 static const ui_scr_def_t hub_screen = {
-	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD,
+	.name = "hub", .flags = SF_LIST | SF_NUMBERED | SF_FIELD | (CONFIG_N8_MENU ? SF_GRID : 0),
 	.hint = CONFIG_N8_MENU ? TRN(HINT_0_9_OPEN_BACK, "0-9 open  Back") : TRN(HINT_1_7_OPEN_BACK, "1-7 open  Back"),
 #if CONFIG_N8_MENU
 	.prefix = TRN(TITLE_MENU, "Menu"),	// N8: the banner over the menu

@@ -243,6 +243,7 @@ typedef struct {
 	ui_item_fn item;
 	const char *empty;		// shown when count is 0
 	const char *hint;
+	bool grid;			// N8: icon tiles instead of rows, where they fit (CONFIG_N8_MENU, SF_GRID)
 } ui_list_t;
 
 void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l);

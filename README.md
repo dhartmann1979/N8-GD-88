@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b4).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b5).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
 > über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.
@@ -33,8 +33,9 @@
 **Firmware** (beide Chips des GD-88, A und B):
 
 - **N8-Design:** Theme „N8“ als Standard – Nachtblau-Schwarz, Statusleiste und Markierung in N8-Blau `#5ac8fa`.
-- **N8-Menü:** Jede Seite mit Titel trägt oben den N8-Banner mit Mondsichel-Logo und einer Linie in N8-Blau. Menü,
-  Einstellungen, Werkzeuge und die Aktionen auf einem Kontakt haben ein eigenes Iconset (38 Symbole). Neu im Menü:
+- **N8-Menü:** Das Hauptmenü ist ein Icon-Menü wie beim Original (Kacheln mit großen Symbolen). Jede Seite mit Titel
+  trägt oben den N8-Banner mit Mondsichel-Logo und einer Linie in N8-Blau. Einstellungen, Werkzeuge und die Aktionen
+  auf einem Kontakt haben ein eigenes Iconset (38 Symbole). Neu im Menü:
   **8 GPS & Diagnose**, **9 dAPRS im Ruf** (Position in jedem DMR-Ruf an/aus) und **0 Ziel TG/PC**.
   Startbild mit Mondsichel, drei Sternen und „N8“, Gerätename in N8-Blau, Segmentbalken und den eigenen Startzeilen.
   Die anderen Themes (Hell, Hoher Kontrast, Nacht) bleiben wählbar.

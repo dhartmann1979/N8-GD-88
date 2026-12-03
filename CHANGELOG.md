@@ -2,6 +2,28 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b5 – 04.12.2026
+
+Das Hauptmenü als Icon-Menü wie beim Original.
+
+### Icon-Menü
+
+- Das Menü (linke Softtaste) ist jetzt ein **Raster aus Kacheln**: vier Spalten auf dem 320×240-Display, drei auf
+  schmaleren ab 200 Pixel Breite. Jede Kachel zeigt das Symbol in doppelter Größe (32×32), die Nummer oben links und den
+  Namen darunter, bei langen Namen auf zwei ausgewogenen Zeilen („GPS &“ / „Diagnose“). Die gewählte Kachel ist in
+  N8-Blau hinterlegt, Symbol und Text darauf schwarz.
+- Bedienung wie bisher: ▲/▼ geht von Kachel zu Kachel, 0–9 öffnet direkt, OK öffnet die gewählte Kachel. Alle
+  Tastenfolgen bleiben gleich.
+- Passt ein Name nicht ungekürzt in seine Kachel (z. B. Chinesisch mit 16-Pixel-Schrift) oder ist das Display zu klein,
+  bleibt das Menü die Liste mit Symbolen.
+- Die Symbole sind eigene N8-Zeichnungen, keine Grafiken des Herstellers.
+- Bildschirm-Schalter `SF_GRID` (an im Menü, unter `CONFIG_N8_MENU`).
+
+### Tests und Doku
+
+- Ablauftests, Layout-Prüfung (9925 Bildschirme, keine gekürzten Texte) und UI-Galerie mit dem Raster.
+- Handbuch *Das N8-Menü* und Screenshots auf das Icon-Menü umgestellt; `docs/ux/information-architecture.md` 4.1.
+
 ## v26.12b4 – 03.12.2026
 
 Korrektur für das Display und ein Weg zurück zur Original-Firmware direkt im CPS.

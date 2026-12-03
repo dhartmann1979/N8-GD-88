@@ -132,6 +132,12 @@ This fork's build titles the Hub "Menu" and adds three items after Settings, so 
 | 9 | **dAPRS in-band** | Settings > Location on "Send in DMR calls"; the row's value is that setting |
 | 0 | **Talk target TG/PC** | the talk target picker, as a hold of `CONTEXT` on Home; DMR channels only (dimmed otherwise, OK says why) |
 
+The Menu is drawn as icon tiles (`SF_GRID`): four columns on a display at least 300 px wide, three from 200 px, each
+tile with the row's number at its top left, its icon at twice its size and its label under it on one or two lines
+(split at a space, both lines about as long). The keys stay a list's: Up / Down step tile by tile, digits pick, OK
+opens. Where a label would not fit its tile unshortened, the tiles would be too low for the icon and two lines, or the
+display is narrower, the Menu is the list with icons.
+
 On a display tall enough for a title row (`UI_TALL_PX`), the title row is a banner: the N8 mark at its left (left out
 when the title would not fit beside it), the title, and a rule in the highlight color. The rows of the Hub, Settings,
 Tools and the actions carry a 16x16 icon (`ui_item_t.icon`, `core/ui/n8_icons.h`, drawn from

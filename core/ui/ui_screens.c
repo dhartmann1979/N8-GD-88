@@ -3483,6 +3483,141 @@ static bool list_icons_fit(const ui_list_t *l, uint16_t top, int rows, int w)
 }
 #endif
 
+#if CONFIG_N8_MENU
+// N8: the icon menu. Up to N8_GRID_MAX rows as tiles, four columns on a wide display (three on a narrower one): the
+// row's number at the tile's top left, its icon at twice its size, its label under it on one or two lines. The keys
+// stay a list's (Up / Down step tile by tile, digits pick, OK opens), so only the drawing differs. A list whose every
+// row has an icon and whose labels all fit their tile unshortened gets tiles; else it stays a list
+#define N8_GRID_MAX	12
+#define N8_GRID_ICON	(2 * N8_ICON_PX)
+
+typedef struct {
+	int cols, rows, tw, th, y0;
+} n8_grid_t;
+
+// A label's split into at most two lines that each fit w: *cut is where the second starts (0: one line). false: it
+// doesn't fit two lines unshortened
+static bool grid_label_split(const font_t *f, const char *label, int w, int *cut)
+{
+	*cut = 0;
+	if (gfx_text_width(f, label) <= w)
+		return true;
+	// The space where both lines fit and the longer of them is shortest: two lines of about equal length
+	char a[40];
+	int best = 0, best_w = 0;
+	for (int i = 1; label[i] && i < (int)sizeof a - 1; i++) {
+		if (label[i] != ' ')
+			continue;
+		memcpy(a, label, (size_t)i);
+		a[i] = 0;
+		int w1 = gfx_text_width(f, a), w2 = gfx_text_width(f, label + i + 1);
+		int m = w1 > w2 ? w1 : w2;
+		if (w1 <= w && w2 <= w && (best == 0 || m < best_w)) {
+			best = i;
+			best_w = m;
+		}
+	}
+	if (best == 0)
+		return false;
+	*cut = best + 1;
+	return true;
+}
+
+// The tiles' labels: 6x12 (anti-aliased where the panel has it), a CJK language its 16 px font (the layout's tiny)
+static const font_t *grid_font(void)
+{
+#if CONFIG_LANG_ZH
+	if (lang_wide(lang_current()))
+		return ui_layout.tiny;
+#endif
+#if CONFIG_FONT_AA && defined(FONT_BOTH)
+	if (gfx_bpp() != 1 && font_aa_on)
+		return &font_aa_6x12;
+#endif
+	return gfx_bpp() == 1 ? ui_layout.tiny : &font_aa_6x12;
+}
+
+static bool grid_fits(const ui_list_t *l, int y0, int y_end, n8_grid_t *g)
+{
+	int w = gfx_width();
+	if (l->count == 0 || l->count > N8_GRID_MAX || l->body != NULL || l->header != NULL || w < 200)
+		return false;
+	g->cols = w >= 300 ? 4 : 3;
+	g->rows = (l->count + g->cols - 1) / g->cols;
+	g->tw = w / g->cols;
+	g->th = (y_end - y0) / g->rows;
+	g->y0 = y0 + (y_end - y0 - g->th * g->rows) / 2;
+	const font_t *f = grid_font();
+	if (g->th < N8_GRID_ICON + 2 * f->h + 4)
+		return false;
+	for (uint16_t i = 0; i < l->count; i++) {
+		ui_item_t it;
+		it.label[0] = it.value[0] = 0;
+		it.num = 0;
+		it.flags = 0;
+		it.icon = 0;
+		l->item(i, &it);
+		int cut;
+		if (!it.icon || it.icon >= N8_ICON_COUNT || !grid_label_split(f, it.label, g->tw - 2, &cut))
+			return false;
+	}
+	return true;
+}
+
+// One icon at twice its size
+static void draw_n8_icon2(int x, int y, uint8_t icon, color_t c)
+{
+	for (int r = 0; r < N8_ICON_PX; r++) {
+		uint16_t bits = n8_icons[icon][r];
+		for (int k = 0; k < N8_ICON_PX; k++)
+			if (bits & (0x8000u >> k))
+				gfx_fill(x + 2 * k, y + 2 * r, 2, 2, c);
+	}
+}
+
+static void __attribute__((noinline)) draw_grid(const ui_list_t *l, const n8_grid_t *g)
+{
+	const font_t *f = grid_font();
+	bool mono = gfx_bpp() == 1;
+	for (uint16_t i = 0; i < l->count; i++) {
+		ui_item_t it;
+		it.label[0] = it.value[0] = 0;
+		it.num = 0;
+		it.flags = 0;
+		it.icon = 0;
+		l->item(i, &it);
+		int x = (i % g->cols) * g->tw, y = g->y0 + (i / g->cols) * g->th;
+		bool focus = i == l->focus;
+		color_t fg = (it.flags & UI_ITEM_DIM) && !mono ? ui_col.line : (it.flags & UI_ITEM_WARN) && !mono ? ui_col.warn :
+			     ui_col.fg;
+		color_t ic = mono ? ui_col.fg : (it.flags & UI_ITEM_DIM) ? ui_col.line : ui_col.focus;
+		if (focus) {
+			gfx_fill(x + 1, y + 1, g->tw - 2, g->th - 2, mono ? ui_col.fg : ui_col.focus);
+			fg = ic = mono ? ui_col.bg : ui_col.focus_fg;
+		}
+		int body = N8_GRID_ICON + 2 + 2 * f->h, top = y + (g->th - body) / 2;
+		draw_n8_icon2(x + (g->tw - N8_GRID_ICON) / 2, top, it.icon, ic);
+		if (it.num) {
+			char n[2] = { it.num, 0 };
+			gfx_text(f, x + 3, y + 2, n, focus ? fg : (mono ? ui_col.fg : ui_col.dim));
+		}
+		int cut;
+		grid_label_split(f, it.label, g->tw - 2, &cut);
+		int ly = top + N8_GRID_ICON + 2 + (cut ? 0 : f->h / 2);
+		if (cut) {
+			char a[40];
+			int n = cut - 1 < (int)sizeof a - 1 ? cut - 1 : (int)sizeof a - 1;
+			memcpy(a, it.label, (size_t)n);
+			a[n] = 0;
+			gfx_text(f, x + (g->tw - gfx_text_width(f, a)) / 2, ly, a, fg);
+			gfx_text(f, x + (g->tw - gfx_text_width(f, it.label + cut)) / 2, ly + f->h, it.label + cut, fg);
+		} else {
+			gfx_text(f, x + (g->tw - gfx_text_width(f, it.label)) / 2, ly, it.label, fg);
+		}
+	}
+}
+#endif
+
 void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3498,6 +3633,19 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 			y += 2;
 		}
 	}
+#if CONFIG_N8_MENU
+	if (l->grid) {
+		n8_grid_t g;
+		if (grid_fits(l, y, y_end, &g)) {
+			if (l->top != NULL)
+				*l->top = 0;
+			draw_grid(l, &g);
+			ui_draw_banner(s);
+			ui_draw_bottom(s, l->hint);
+			return;
+		}
+	}
+#endif
 	int rows = (y_end - y) / L->row_h;
 	if (rows < 1)
 		rows = 1;
@@ -3949,7 +4097,7 @@ static void __attribute__((noinline)) draw_quick_list(const radio_view_t *v, con
 	ui_list_t l = { TR(QUICK_TITLE, "Quick"), v->vfo ? "VFO" : v->ch.name, NULL, NULL, UI_QUICK_TILES,
 		quick_list_focus, &top,
 			quick_list_item, NULL, split_hint != NULL ? split_hint :
-				TR(QUICK_HINT, "1-9 change  Hold OK save") };
+				TR(QUICK_HINT, "1-9 change  Hold OK save"), false };
 	ui_draw_list(v, s, &l);
 }
 

@@ -189,20 +189,22 @@ Empfangen geht immer überall.
 
 ### 9.1 Das N8-Menü
 
-Die linke Softtaste (**Menü/OK**) öffnet das Menü. Jede Seite mit Titel trägt oben den N8-Banner mit Mondsichel-Logo,
-darunter eine Linie in N8-Blau. Die Einträge von Menü, Einstellungen, Werkzeugen und den Aktionen auf einem Kontakt
-haben ein Symbol. Passt ein Text neben dem Symbol nicht ganz, zeigt die Liste keine Symbole, damit nichts gekürzt wird.
+Die linke Softtaste (**Menü/OK**) öffnet das Menü. Es ist ein **Icon-Menü** wie beim Original: zehn Kacheln in vier
+Spalten mit großem Symbol, Nummer oben links und Namen darunter. Die gewählte Kachel ist blau hinterlegt. Jede Seite mit
+Titel trägt oben den N8-Banner mit Mondsichel-Logo, darunter eine Linie in N8-Blau. Einstellungen, Werkzeuge und die
+Aktionen auf einem Kontakt sind Listen mit einem Symbol vor jedem Eintrag. Passt ein Text neben dem Symbol nicht ganz,
+zeigt die Liste keine Symbole, damit nichts gekürzt wird.
 
 | Taste | Wirkung |
 |---|---|
 | Menü/OK | Menü öffnen, Eintrag wählen, Einstellung ändern |
-| ▲ / ▼ | Eintrag wechseln; vom ersten Eintrag nach oben springt die Liste ans Ende |
+| ▲ / ▼ | Eintrag wechseln, im Icon-Menü von Kachel zu Kachel (zeilenweise); vom ersten Eintrag nach oben geht es ans Ende |
 | 0–9 | Eintrag mit dieser Nummer direkt öffnen |
 | Zurück (rechte Softtaste) | eine Ebene zurück, lang gedrückt zum Startbildschirm |
 
 | | |
 |---|---|
-| ![Menü](../../screenshots/firmware/menu.png) | ![Menü, unterer Teil](../../screenshots/firmware/menu_unten.png) |
+| ![Icon-Menü](../../screenshots/firmware/menu.png) | ![Icon-Menü, Ziel TG/PC gewählt](../../screenshots/firmware/menu_unten.png) |
 | ![Einstellungen](../../screenshots/firmware/einstellungen.png) | ![Werkzeuge](../../screenshots/firmware/werkzeuge.png) |
 
 **Der Menübaum:**
