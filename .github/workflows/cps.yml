@@ -61,13 +61,26 @@ jobs:
       - name: Systempakete (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - name: Systempakete (macOS, für libserialport)
+        if: runner.os == 'macOS'
+        run: brew install automake libtool
       - name: Bauen
         working-directory: cps
         shell: bash
         run: |
           flutter pub get
           flutter build ${{ matrix.target }} --release
+      - name: Paket (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse cps/build/windows/x64/runner/Release N8-GD-88-CPS
+          Compress-Archive -Path N8-GD-88-CPS -DestinationPath "dist/N8-GD-88-CPS-$v-windows-x64.zip"
+          Get-ChildItem dist
       - name: Paket
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           v=$(tr -d ' \n' < VERSION)
@@ -77,9 +90,6 @@ jobs:
             cp -r cps/build/linux/x64/release/bundle "N8-GD-88-CPS"
             cp packaging/linux/* "N8-GD-88-CPS/" 2>/dev/null || true
             tar czf "dist/N8-GD-88-CPS-$v-linux-x64.tar.gz" "N8-GD-88-CPS" ;;
-          windows)
-            cp -r cps/build/windows/x64/runner/Release "N8-GD-88-CPS"
-            7z a -tzip "dist/N8-GD-88-CPS-$v-windows-x64.zip" "N8-GD-88-CPS" > /dev/null ;;
           macos)
             ditto -c -k --sequesterRsrc --keepParent "cps/build/macos/Build/Products/Release/N8-GD-88 CPS.app" "dist/N8-GD-88-CPS-$v-macos.zip" ;;
           esac
