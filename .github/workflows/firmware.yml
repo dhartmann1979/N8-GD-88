@@ -65,8 +65,10 @@ jobs:
           $RUN make BOARD=gd88 -j"$(nproc)" RELEASE="v$v"
           $RUN make BOARD=gd88b -j"$(nproc)" RELEASE="v$v"
           mkdir -p dist
-          cp build/gd88/rfoundry_gd88.bin   "dist/N8-GD-88-A-$v-nocodec.bin"
-          cp build/gd88b/rfoundry_gd88b.bin "dist/N8-GD-88-B-$v-nocodec.bin"
+          # The install images (first stage + application) go through the radio's IAP update mode; the N8 CPS merges
+          # the codec from the stock A file into them on the user's computer (the codec is never distributed)
+          cp build/gd88/rfoundry_gd88_install.bin   "dist/N8-GD-88-A-$v-nocodec.bin"
+          cp build/gd88b/rfoundry_gd88b_install.bin "dist/N8-GD-88-B-$v-nocodec.bin"
           ls -la build/gd88 build/gd88b dist
           ( cd dist && sha256sum *.bin )  >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Die N8schicht
+name: n8_gd88_cps
+description: "N8-GD-88 – CPS und Flasher für das Radioddity GD-88 mit N8-Firmware"
+publish_to: 'none'
+
+# Die App-Version folgt der Firmware (VERSION im Repo): 26.12b1 -> 26.12.0-b1
+version: 26.12.0-b1+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_libserialport: ^0.6.0
+  sqlite3: ^3.9.2
+  crypto: ^3.0.8
+  archive: ^4.7.1
+  http: ^1.6.0
+  file_picker: ^13.4.1
+  path_provider: ^2.1.6
+  path: ^1.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/codec_gd88.json
+    - assets/n8_logo.png
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc   # SQLite3MultipleCiphers: die N8-Datenbank ist verschlüsselt
