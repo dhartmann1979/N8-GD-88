@@ -69,6 +69,27 @@ jobs:
           cp build/gd88b/rfoundry_gd88b_install.bin "dist/N8-GD-88-B-$v-nocodec.bin"
           ls -la build/gd88 build/gd88b dist
           ( cd dist && sha256sum *.bin )  >> "$GITHUB_STEP_SUMMARY"
+      # The static stack check (docs/dev/stack-check.md): every task's deepest call chain must fit its stack. The
+      # report is kept either way, so an overflow shows its whole chain
+      - name: Stack-Prüfung
+        if: always()
+        env:
+          RUN: ${{ steps.tc.outputs.run }}
+        run: |
+          set -u
+          v=$(tr -d ' \n' < VERSION)
+          rc=0
+          for b in gd88 gd88b; do
+            $RUN make -s BOARD=$b RELEASE="v$v" stack-check > "stack-$b.log" 2>&1 || rc=1
+            { echo "### Stack $b"; echo '```'; tail -60 "stack-$b.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            cat "stack-$b.log"
+          done
+          exit $rc
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: stack-check
+          path: stack-*.log
       - uses: actions/upload-artifact@v7
         with:
           name: firmware-gd88
