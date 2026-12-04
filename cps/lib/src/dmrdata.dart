@@ -63,8 +63,9 @@ class Talkgroup {
 
   /// Kontaktname, höchstens 16 Zeichen
   String get contactName {
-    final n = toRadioAscii(name);
-    return n.length > 16 ? n.substring(0, 16).trimRight() : n;
+    var n = toRadioAscii(name).replaceAll(' / ', '/').replaceAll('NATIONAL', 'NAT');
+    if (n.length > 16) n = n.substring(0, 16);
+    return n.replaceAll(RegExp(r'[\s/\-]+$'), '');
   }
 }
 
@@ -87,7 +88,8 @@ List<Talkgroup> parseTalkgroups(String json) {
 class DmrUser {
   final int id;
   final String callsign, name, city, country;
-  const DmrUser(this.id, this.callsign, this.name, this.city, this.country);
+  final bool freeRadioId; // bei FreeRadioID.net registriert (remarks), nicht nur von RadioID.net übernommen
+  const DmrUser(this.id, this.callsign, this.name, this.city, this.country, {this.freeRadioId = false});
 
   /// Text der Datenbank: „Rufzeichen Name Ort“ (qdmrs Reihenfolge), ASCII
   String get text => toRadioAscii([callsign, name, city].where((s) => s.trim().isNotEmpty).join(' '));
@@ -104,7 +106,7 @@ List<DmrUser> parseUsers(String json) {
     if (id == null || id <= 0 || id > 16777215) continue;
     final fname = '${e['fname'] ?? e['name'] ?? ''}'.trim();
     out.add(DmrUser(id, fixMojibake('${e['callsign'] ?? ''}'.trim()), fixMojibake(fname), fixMojibake('${e['city'] ?? ''}'.trim()),
-        '${e['country'] ?? ''}'.trim()));
+        '${e['country'] ?? ''}'.trim(), freeRadioId: '${e['remarks'] ?? ''}'.contains('FreeRadioID')));
   }
   return out;
 }

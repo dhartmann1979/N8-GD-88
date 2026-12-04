@@ -49,6 +49,8 @@ void main() {
     final bw = tgs.firstWhere((t) => t.id == 2627);
     expect(bw.name, 'BADEN-WÜRTTEMBERG');
     expect(bw.contactName, 'BADEN-WUERTTEMBE');
+    expect(tgs.firstWhere((t) => t.id == 2620).contactName, 'SACHSEN-ANHALT/M');
+    expect(tgs.firstWhere((t) => t.id == 262).contactName, 'DEUTSCHLAND NAT');
     expect(tgs.firstWhere((t) => t.id == 4000).name, contains('DISCONNECT'));
     for (final t in tgs) {
       expect(t.contactName.length, lessThanOrEqualTo(16));

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (idle noise fix)
 // GD-88 SoC B RF and audio paths (common/gd88_rf.h): direct GPIO pairs (pins.h). B's own
 // chip only receives. The PA is A's transmitter's, keyed by pa_gd88b.c through gd88b_path_pa and gd88b_path_a_tx. Its audio goes to A, which routes it
 // to the speaker; gd88b_path_mute() holds the source pair off while A hasn't given B the speaker.
@@ -125,6 +126,11 @@ void gd88_path_speaker(bool on, bool from_modem)
 void gd88_path_mute(bool on)
 {
 	(void)on;
+}
+
+void gd88_path_quiet(uint32_t ms)
+{
+	(void)ms;
 }
 
 // A transmits (on, in its band) or not. On: the source pair at mode 0, the band pair to

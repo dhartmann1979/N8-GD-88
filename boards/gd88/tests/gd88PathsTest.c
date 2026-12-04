@@ -23,7 +23,8 @@ void hrc_pin_out(uint8_t pin, bool on) { level[pin & 0x7F] = on; }
 void hrc_pin_in(uint8_t pin) { (void)pin; }
 void hrc_pin_write(uint8_t pin, bool on) { level[pin & 0x7F] = on; }
 void hrc_pin_force(uint8_t pin, bool on) { level[pin & 0x7F] = on; }
-uint32_t hal_millis(void) { return 0; }
+static uint32_t now_ms;
+uint32_t hal_millis(void) { return now_ms; }
 void gd88_chain_init(void) { chain = 0; shifts = 0; mic_gap = false; }
 
 #define MIC_BITS	((1ull << 20) | (1ull << 28) | (1ull << 36) | (1ull << 44))
@@ -86,6 +87,25 @@ int main(void)
 
 	// Every mode change kept a path connected
 	CHECK(!mic_gap);
+
+	// N8, battery save (gd88_path_quiet): B's FM held off the speaker for the time asked, then back by itself
+	gd88_audio_b(true, false);
+	uint64_t b_on = chain;
+	gd88_path_quiet(150u);
+	CHECK(chain != b_on);
+	now_ms = 149u;
+	gd88_path_service(now_ms);
+	CHECK(chain != b_on);
+	now_ms = 150u;
+	gd88_path_service(now_ms);
+	CHECK(chain == b_on);
+	// The modem's line out (beeps, DMR voice) plays through a quiet spell
+	gd88_audio_b(false, false);
+	gd88_path_speaker(true, true);
+	uint64_t beep = chain;
+	gd88_path_quiet(100u);
+	CHECK(chain == beep);
+	gd88_path_speaker(false, false);
 
 	if (failures) {
 		printf("gd88PathsTest: %d failure(s)\n", failures);

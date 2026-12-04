@@ -848,6 +848,15 @@ pick (`lcd` shows `user`); hold `#` while turning it on to go back to automatic.
 so a later release picks it by itself. The update mode's screen (`IAP_A`, `IAP_B`) is the vendor loader's: it reads
 the same factory record and shows what it showed before, whatever setup RadioFoundry uses.
 
+### GD-88 power levels
+
+The radio has 99 power levels, 100 mW to 5 W in 50 mW steps. The factory calibration measures five of them (100 mW,
+500 mW, 1 W, 2.5 W and 5 W). Each level between two of those takes its drive from both, placed on the dB scale between
+their powers. The in-between levels are untested with a wattmeter. The **Power level** key and the quick menu step
+through the five measured levels; the channel editor and the settings offer every level. A codeplug's power byte 1 to
+10 keeps its meaning on the measured levels, and 11 and up name a level exactly
+([open-firmware-cps.md](../spec/open-firmware-cps.md), byte 0x19).
+
 ### GD-88 keys
 
 | Key | Role |

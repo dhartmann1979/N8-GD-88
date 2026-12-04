@@ -168,7 +168,7 @@ class _IdDbPageState extends State<IdDbPage> {
     final u = users ?? const <DmrUser>[];
     // FreeRadioID.net-eigene IDs (remarks) immer, die übrigen nach Land
     if (!everyone || countries.isEmpty) return u;
-    return u.where((x) => countries.contains(x.country)).toList();
+    return u.where((x) => x.freeRadioId || countries.contains(x.country)).toList();
   }
 
   Future<void> _write() async {
@@ -250,7 +250,7 @@ class _IdDbPageState extends State<IdDbPage> {
             ),
             const SizedBox(height: 12),
             if (everyone && users != null) ...[
-              const Text('Länder (leer = alle):'),
+              const Text('Länder (leer = alle; FreeRadioID.net-IDs sind immer dabei):'),
               const SizedBox(height: 4),
               SizedBox(
                 height: 160,

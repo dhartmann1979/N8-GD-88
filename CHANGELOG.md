@@ -2,6 +2,82 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b7 – 04.12.2026
+
+Leistung in 50-mW-Schritten und gut sichtbar, S-Meter in S-Stufen, kein Rauschen mehr im Leerlauf. Im CPS
+Mehrfachauswahl und Löschen in allen Listen, die Sprechgruppen-Liste der N8schicht und die DMR-ID-Datenbank von
+FreeRadioID.net.
+
+### Leistung: 100 mW bis 5 W in 50-mW-Schritten
+
+- **99 Leistungsstufen** statt 5: 100 mW, 150 mW, 200 mW … 4,95 W, 5 W.
+- Gemessen (Werkskalibrierung) sind 100 mW, 500 mW, 1 W, 2,5 W und 5 W. Jede Stufe dazwischen bekommt ihre Ansteuerung
+  aus den beiden benachbarten Messpunkten, auf der dB-Skala verteilt (`tools/gd88_power_steps.py` erzeugt die Tabelle).
+  Die gemessenen Stufen treffen ihren Messwert genau. **Die Zwischenstufen sind am Wattmeter noch nicht
+  nachgemessen.**
+- Die **Leistungstaste** (SK3) und die Schnellwahl springen weiter zwischen den fünf gemessenen Stufen; 99 Tastendrücke
+  für einen Umlauf wären unbrauchbar. Jede 50-mW-Stufe gibt es im Kanal-Editor am Gerät und im CPS.
+- Codeplug-Kompatibilität: Leistungsbyte 1–10 (qdmr-Skala) bedeutet dasselbe wie bisher, ab 11 steht es für eine
+  Stufe genau. Codeplugs aus b6 und älter behalten ihre Leistung.
+- Kern: `board_t.power_qdmr` (qdmrs 10 Schritte auf die Stufen eines Geräts mit mehr als 10 Stufen) und
+  `board_t.power_stops` mit `board_power_step()` (die Stufen der Leistungstaste); Spezifikation
+  `open-firmware-cps.md`, Byte 0x19.
+
+### Startbildschirm
+
+- **Leistungs-Abzeichen:** In der Chip-Zeile steht die Leistung als Feld mit vier Balken und der Wattzahl. Gelb mit
+  Punkt, wenn vorübergehend geändert, rot auf der höchsten Stufe. Auf Schwarzweiß-Displays ohne Hintergrund.
+- **S-Meter in S-Stufen** (IARU, S9 = −93 dBm, 6 dB je Stufe): neun Segmente bis S9 (ungerade höher), dahinter +10 und
+  +20 dB in Gelb, +40 dB in Rot. Der Wert steht als „S7“, „S9“, „S9+22“, daneben klein „dBm“, wenn Platz ist. Bei
+  DMR-Rufen und FM-Empfang.
+- Schalter `CONFIG_N8_HOME` (an).
+
+### Rauschen im Leerlauf behoben
+
+- Nach einiger Zeit ohne Empfang schaltet das Energiesparen den Empfänger im Takt aus und ein. Dabei ging das gemeinsame
+  Empfangsteil kurz aus, die Rauschsperre des zweiten Empfängers (B) öffnete auf dem Sprung, und der erste Empfänger
+  kam mit seiner eigenen NF-Einstellung zurück. Das war als Rauschen im eigenen Lautsprecher zu hören, nicht auf
+  Sendung; ein anderes Funkgerät hörte deshalb nichts.
+- Jetzt hält der Lautsprecher die Empfänger bei jedem Schritt kurz stumm (150 ms beim Schlafen, 120 ms beim Aufwachen,
+  `gd88_path_quiet`), und beim Aufwachen stellt die Firmware die NF des ersten Empfängers wieder so, wie die
+  Rauschsperre sie hat. Pieptöne und DMR-Sprache laufen weiter. Host-Test in `gd88PathsTest`.
+- Am Gerät noch nicht nachgeprüft. Wer es weiter hört: *Einstellungen › Energiesparen › Akkusparen* aus und bitte
+  melden, ob Zweikanal an war.
+
+### CPS: Mehrfachauswahl und Löschen
+
+- **Kanäle, Kontakte, Zonen, RX-Gruppen** und die Kanäle einer Zone haben Kästchen zum Auswählen, darüber „Alle“,
+  „Keine“ und „n löschen“. Gelöschte Kanäle verschwinden aus allen Zonen, gelöschte Kontakte aus Kanälen und
+  RX-Gruppen.
+- **Kanal löschen ging nicht:** Der Papierkorb stand in der letzten Tabellenspalte und lag bei normaler Fensterbreite
+  rechts außerhalb. Jetzt gibt es die Auswahlleiste oben und „Kanal löschen“ im Kanal-Dialog. Bearbeiten über den Stift
+  oder einen Klick auf den Namen.
+- **Leistung setzen** für alle gewählten Kanäle auf einmal (Schieberegler 100 mW–5 W oder Gerätestandard), neue Spalte
+  „Leistung“ in der Kanaltabelle, im Kanal-Dialog alle 99 Stufen.
+- Suche in Kontakten; Suche und „Alle sichtbaren“ beim Hinzufügen von Kanälen zu Zonen und Sprechgruppen zu
+  RX-Gruppen.
+
+### CPS: Sprechgruppen und DMR-IDs
+
+- **Sprechgruppen-Liste** (*Kontakte › Sprechgruppen-Liste*): lädt `talkgroup_ids.json` aus dem Repository
+  dhartmann1979/n8schicht (1455 Sprechgruppen), offline den mitgelieferten Stand. Ohne „N/A“-Einträge, kaputte Umlaute
+  (doppelt kodiertes UTF-8) repariert, Namen auf 16 Zeichen für das Funkgerät. Knopf „Deutschland (262…)“.
+- **DMR-ID-Datenbank** (*Codeplug › DMR-ID-Datenbank*, neu): IDs von FreeRadioID.net, entweder nur die dort
+  registrierten oder alle rund 340 000 (mit RadioID.net), dann nach Ländern gefiltert (voreingestellt D-A-CH, rund
+  25 000). Geschrieben im Format N (`open-firmware-cps.md` 7.5) in beide Bereiche des GD-88, Platz für rund 26 500
+  Einträge mit 24 Zeichen. Vorschau, wie es im Gerät steht.
+- Geprüft gegen den Firmware-Code: Der CPS-Simulator (`tests/host/cpsSim`) liest die geschriebene Datenbank zurück,
+  auch Einträge im zweiten Bereich (`cps/test/cps_sim_test.dart`).
+
+### Tests und Doku
+
+- Host-Tests: `codeplugPower99Test` (Leistungsbyte, Leistungstaste), `gd88CalTest` (Zwischenstufen steigen und liegen
+  zwischen ihren Messpunkten), `gd88PathsTest` (Stummschaltung beim Energiesparen).
+- CPS-Tests: Leistungsbytes, Sprechgruppen-Liste, FreeRadioID-JSON und -CSV, Format N, Löschen und Leistung über den
+  Simulator.
+- Handbuch: Mehrfachauswahl, Leistung, Sprechgruppen, DMR-ID-Datenbank, Startbildschirm, zwei Zeilen Fehlerbehebung;
+  neue Screenshots. Geräte-Referenz: *GD-88 power levels*. UI-Galerie neu erzeugt.
+
 ## v26.12b6 – 04.12.2026
 
 Display-Variante von Hand wählen, ohne Rechner.

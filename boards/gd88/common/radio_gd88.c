@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (idle noise fix)
 // GD-88 radio, either SoC: a main transceiver chip and an LO chip on one bit-banged 3-wire bus, the superhet's RX
 // paths and analog FM. The same scheme and chip set-up as hardware-db25d.md 4.
 //
@@ -1024,6 +1025,11 @@ static void volume(uint8_t percent)
 }
 
 #if CONFIG_BATTERY_SAVE
+// N8: how long the speaker holds the receivers off around a battery-save step (gd88_path_quiet): the sleep's covers the
+// front end going down, the wake's the chip settling and the squelch's first readings (RADIO_SAVE_SETTLE_MS)
+#define GD88_SAVE_QUIET_MS	150u
+#define GD88_WAKE_QUIET_MS	120u
+
 // Battery save, FM only: the main chip idle, the LO off and A's receive path dropped, which B also hears (RX2_PATH) and
 // switches the shared front end off. Waking retunes with the last rx() settings
 static void rx_sleep(bool sleep)
@@ -1031,6 +1037,10 @@ static void rx_sleep(bool sleep)
 	if (!supported || mode != RADIO_MODE_FM || transmitting || !have_rx || sleep == asleep) {
 		return;
 	}
+	// N8: the front end's step opens B's squelch and A's chip comes back with its own AF setting, both heard as a burst
+	// of noise each cycle once battery save starts. The speaker holds the receivers off across the step, and the wake
+	// puts A's AF back as the squelch has it
+	gd88_path_quiet(sleep ? GD88_SAVE_QUIET_MS : GD88_WAKE_QUIET_MS);
 	if (sleep) {
 		rf_main->ops->idle(rf_main->chip);
 		lo_off();
@@ -1039,6 +1049,7 @@ static void rx_sleep(bool sleep)
 	} else {
 		subtone_t t = rx_tone;
 		(void)rx(rx_hz, rx_bw, &t);
+		audio(audio_open);
 	}
 }
 #endif

@@ -91,6 +91,56 @@ Mit dem Disketten-Symbol oben rechts (oder Strg+S) wird der Codeplug als Projekt
 gespeichert. Unter *Gerät › Projekte* lassen sich Projekte wieder öffnen; *Exportieren* sichert ein Abbild als
 `.n8cp`-Datei.
 
+### Mehrfachauswahl und Löschen
+
+Kanäle, Kontakte, Zonen und RX-Gruppen haben links ein Kästchen pro Zeile. Über der Liste stehen dann:
+
+| Knopf | Wirkung |
+|---|---|
+| **Alle** / **Keine** | alle (gefilterten) Einträge wählen oder die Auswahl aufheben |
+| **n löschen** (rot) | löscht die gewählten Einträge nach einer Rückfrage. Gelöschte Kanäle verschwinden auch aus allen Zonen, gelöschte Kontakte aus Kanälen und RX-Gruppen |
+| **Leistung setzen** (nur Kanäle) | stellt die Leistung aller gewählten Kanäle auf einmal ein, 100 mW bis 5 W oder Gerätestandard |
+
+Einen einzelnen Kanal löschst du auch im Kanal-Dialog mit **Kanal löschen**. Bearbeiten öffnet der Stift oder ein
+Klick auf den Namen. In einer Zone entfernt „n löschen“ die gewählten Kanäle nur aus der Zone. Beim Hinzufügen zu
+Zonen und RX-Gruppen gibt es eine Suche und „Alle sichtbaren“.
+
+![Kanäle mit Mehrfachauswahl](../../screenshots/cps-kanaele-auswahl.png)
+
+### Leistung in 50-mW-Schritten
+
+Im Kanal-Dialog wählst du die Leistung von **100 mW bis 5 W in 50-mW-Schritten** (99 Stufen). Gemessen sind beim
+GD-88 die Stufen 100 mW, 500 mW, 1 W, 2,5 W und 5 W (Werkskalibrierung). Die Stufen dazwischen rechnet die Firmware
+auf der dB-Skala zwischen den beiden benachbarten Messpunkten. Sie sind am Wattmeter noch nicht nachgemessen; die
+tatsächliche Leistung kann davon etwas abweichen.
+
+Ältere Codeplugs behalten ihre Leistung: Die fünf gemessenen Stufen haben im Codeplug dieselbe Kennung wie bisher.
+
+### Sprechgruppen aus der N8schicht-Liste
+
+*Codeplug › Kontakte › Sprechgruppen-Liste* lädt die Liste aus dem Repository
+[n8schicht](https://github.com/dhartmann1979/n8schicht/blob/main/talkgroup_ids.json) (über 1400 Sprechgruppen).
+Ohne Internet nimmt das CPS den Stand, der bei seiner Version mitkam. Suche nach Name oder Nummer, „Deutschland
+(262…)“ wählt alle deutschen Gruppen, „Alle sichtbaren“ alles, was die Suche zeigt. Vorhandene Gruppen sind
+ausgegraut. Namen werden auf 16 Zeichen gekürzt, Umlaute ausgeschrieben (BADEN-WUERTTEMBE).
+
+![Sprechgruppen-Liste](../../screenshots/cps-sprechgruppen.png)
+
+### DMR-ID-Datenbank (FreeRadioID.net)
+
+Mit der ID-Datenbank zeigt das Funkgerät bei einem DMR-Ruf Rufzeichen, Namen und Ort statt nur der Nummer.
+
+1. *Codeplug › DMR-ID-Datenbank* öffnen.
+2. Quelle wählen: **Nur FreeRadioID.net** (die dort registrierten IDs) oder **Alle IDs (mit RadioID.net)**, rund
+   340 000 IDs. Dann „IDs laden“.
+3. Bei „Alle IDs“ die Länder wählen. Voreingestellt sind Deutschland, Österreich und die Schweiz (rund 25 000 IDs).
+   FreeRadioID.net-IDs sind immer dabei. Der Platz reicht bei 24 Zeichen für rund 26 500 IDs; bei 16 Zeichen für mehr.
+4. „Ins Funkgerät schreiben“. Das Funkgerät startet danach neu.
+
+Die Vorschau zeigt, wie die Einträge im Funkgerät stehen (Umlaute ausgeschrieben, nur Buchstaben, Ziffern und Punkt).
+
+![DMR-ID-Datenbank](../../screenshots/cps-dmr-ids.png)
+
 ![Lesen & Schreiben](../../screenshots/cps-schreiben.png)
 ![Kanäle](../../screenshots/cps-kanaele.png)
 ![Kanal bearbeiten](../../screenshots/cps-kanal-dialog.png)
@@ -186,6 +236,24 @@ Empfangen geht immer überall.
 - **Theme:** „N8“ ist eingestellt. Hell, Hoher Kontrast und Nacht (rot) unter *Einstellungen › Anzeige › Theme*.
 - **Zweikanal:** SK1 (über PTT) wechselt zwischen A und B, lang gedrückt schaltet Zweikanal-Betrieb ein und aus.
 - **Über:** *Einstellungen › Erweitert › Über* zeigt Version, Build und Lizenz.
+
+### Startbildschirm: Leistung und S-Meter
+
+In der Zeile unter der Frequenz steht die Leistung jetzt als Abzeichen: vier Balken (je mehr, desto höher die Stufe)
+und die Leistung in Watt. Ist die Leistung nur vorübergehend geändert, ist das Abzeichen gelb mit Punkt davor, auf der
+höchsten Stufe rot.
+
+Die **Leistungstaste** (SK3) und die Schnellwahl springen zwischen den gemessenen Stufen 100 mW, 500 mW, 1 W, 2,5 W
+und 5 W. Feinere Stufen in 50-mW-Schritten stellst du im Kanal-Editor ein (am Gerät mit ▲/▼ oder dem Knopf) oder im
+CPS.
+
+Beim Empfang zeigt das S-Meter die Feldstärke in **S-Stufen** nach IARU (S9 = −93 dBm, 6 dB je Stufe): neun grüne
+Segmente bis S9, danach gelb +10 und +20 dB und rot ab +40 dB. Rechts steht der Wert (S7, S9, S9+22), daneben
+klein „dBm“, wenn Platz ist.
+
+| Leistung, vorübergehend auf 5 W | Empfang mit S-Meter |
+|---|---|
+| ![Leistung](../../screenshots/firmware/home_leistung.png) | ![S-Meter](../../screenshots/firmware/empfang_smeter.png) |
 
 ### Display-Variante von Hand wählen
 
@@ -313,5 +381,7 @@ Der Radioddity-Updater aus dem Firmware-Paket geht ebenso: Update-Modus mit P2 (
 | Prüfsumme passt nicht | erneut flashen; Kabel nicht bewegen |
 | Bild klein in einer Ecke, auf dem Kopf, Farben invertiert | falsche Display-Variante erkannt. Beim Einschalten `*` halten, bis es stimmt (Abschnitt 9, *Display-Variante von Hand wählen*); `#` stellt zurück auf automatisch. Bitte die Zeile `lcd` aus *Werkzeuge › Diagnose* melden, dann erkennt die nächste Version das Display selbst |
 | Update-Modus (IAP_A/IAP_B) zeigt ein falsches Bild | kommt vom Loader des Herstellers, nicht von N8. Flashen geht trotzdem: einfach den Schritten im CPS folgen |
+| Rauschen nach einiger Zeit im Leerlauf, ein anderes Funkgerät hört nichts | kam vom Energiesparen des Empfängers: beim Ein- und Ausschalten des Empfangsteils öffnete kurz die Rauschsperre. Ab v26.12b7 hält die Firmware den Lautsprecher dabei stumm. Hörst du es weiter, *Einstellungen › Energiesparen › Akkusparen* aus und melde es mit Zweikanal an/aus |
+| Kanal lässt sich im CPS nicht löschen | ab v26.12b7: Kästchen anklicken und „löschen“ über der Liste, oder im Kanal-Dialog „Kanal löschen“. Vorher lag der Papierkorb rechts außerhalb des Fensters |
 | Am Gerät „Kein Codec: Sprache aus“ | erneut mit dem CPS flashen und die richtige A-Datei wählen |
 | PTT zeigt „Freifunk: nur PMR446/Freenet-Kanäle“ | Freifunk-Modus ist an, oder die Frequenz liegt zwischen den PMR/Freenet-Kanälen |

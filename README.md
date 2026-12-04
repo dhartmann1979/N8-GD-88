@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b6).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b7).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
 > über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.
@@ -41,6 +41,9 @@
   Die anderen Themes (Hell, Hoher Kontrast, Nacht) bleiben wählbar.
 - **Deutsch als Standardsprache:** alle 1.156 Texte der Oberfläche übersetzt. Englisch, Spanisch und weitere
   Sprachen sind unter *Einstellungen › Anzeige › Sprache* wählbar.
+- **Leistung in 50-mW-Schritten:** 100 mW bis 5 W (99 Stufen) zwischen den fünf gemessenen Werten. Auf dem
+  Startbildschirm als Abzeichen mit Balken und Wattzahl; die Leistungstaste springt zwischen den gemessenen Stufen.
+- **S-Meter in S-Stufen** (S1–S9, S9+10/+20/+40 dB) beim Empfang.
 - **Freifunk-Sperre:** Auf PMR446 (16 Kanäle, FM und DMR446) und Freenet (6 Kanäle, nur FM) wird nur auf den Kanälen,
   mit 12,5 kHz und höchstens 500 mW gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt
   das Senden nur noch dort. Empfangen geht immer überall. Details: [docs/spec/freifunk.md](docs/spec/freifunk.md).
@@ -69,6 +72,10 @@
   beim Kabel.
 - **GPS & APRS:** Position im DMR-Ruf pro Kanal und Zeitschlitz (oder alle DMR-Kanäle mit einem Klick), bis zu 8
   APRS-Konfigurationen (SSID, Symbol, Kommentar, Pfade, Frequenz, Unschärfe), Auswahl im Kanal.
+- **Mehrfachauswahl in allen Listen:** Kanäle, Kontakte, Zonen und RX-Gruppen gemeinsam löschen, Leistung für viele
+  Kanäle auf einmal setzen.
+- **Sprechgruppen-Liste der N8schicht** (über 1400 TGs) und **DMR-ID-Datenbank von FreeRadioID.net** (Rufzeichen und
+  Namen bei Rufen, D-A-CH voreingestellt, wahlweise alle RadioID.net-IDs).
 - **Sprechgruppe und Einzelruf (TG/PC):** Art pro Kontakt mit einem Klick, Vorlagen für BrandMeister Deutschland
   (9, 91, 92, 920, 262, 2621–2629, Echotest 262997, Trennen 4000).
 - **Verschlüsselte Datenbank** (SQLite3MultipleCiphers, ChaCha20-Poly1305) für Projekte, Einstellungen und das

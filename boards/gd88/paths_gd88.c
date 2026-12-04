@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (idle noise fix)
 // GD-88 SoC A RF and audio paths (common/gd88_rf.h): the TX / RX line PTB2, the audio routing in the serial output
 // chain (chain_gd88.c) and the speaker amplifier on PTC18. A's band switch is its LO
 // chip's GPIO4 / GPIO5 (radio_gd88.c); A has no other band, PA or supply switch.
@@ -39,6 +40,8 @@ static bool muted;		// volume step 0 (gd88_path_mute): the amplifier off, B's sp
 static volatile bool spk_any;	// the amplifier on: B closes the switch in the speaker's path (gd88_path_speaker_wanted)
 static bool amp_on, amp_off_pending;
 static uint32_t amp_off_at;
+static bool quiet;		// N8: gd88_path_quiet, until quiet_until: the receivers' sources held off
+static uint32_t quiet_until;
 // Where A receives, for B (gd88_path_wanted): A's front end and path pins are on SoC B. The TX start
 // (gd88_path_rx_front_off) leaves it, since it also runs per DMR burst, faster than the link can follow
 static volatile bool want_on;
@@ -75,18 +78,20 @@ static void amp(bool on)
 // (gd88_path_service), or at once when muted
 static void outputs(void)
 {
-	bool want = spk_a || spk_b || bcast;
+	// N8: while quiet, FM from a receiver doesn't play (the modem's line out, beeps and DMR voice, still does)
+	bool a_on = spk_a && (!quiet || a_modem), b_on = spk_b && !quiet;
+	bool want = a_on || b_on || bcast;
 	if (want && !muted && !amp_on) {
 		amp(true);
 	}
 	for (uint8_t g = BYTE_SPK; g <= BYTE_HEADSET; g++) {
 		for (uint8_t d = 0; d < 2u; d++) {
-			bit(g, src_bit(d != 0, VFO_A), spk_a && (a_modem == (d != 0)));
-			bit(g, src_bit(d != 0, VFO_B), spk_b && (b_dmr == (d != 0)));
+			bit(g, src_bit(d != 0, VFO_A), a_on && (a_modem == (d != 0)));
+			bit(g, src_bit(d != 0, VFO_B), b_on && (b_dmr == (d != 0)));
 		}
 		bit(g, BIT_BCAST, bcast);
 	}
-	hrc_pin_write(PIN_DIG_AUDIO, spk_a && a_modem);
+	hrc_pin_write(PIN_DIG_AUDIO, a_on && a_modem);
 	if (muted && amp_on) {
 		amp(false);
 	} else if (want) {
@@ -100,6 +105,10 @@ static void outputs(void)
 void gd88_path_service(uint32_t now)
 {
 	uint32_t s = hrc_irq_save();
+	if (quiet && (int32_t)(now - quiet_until) >= 0) {
+		quiet = false;
+		outputs();	// what still plays comes back
+	}
 	if (amp_off_pending && (int32_t)(now - amp_off_at) >= 0) {
 		amp(false);
 	}
@@ -180,6 +189,18 @@ void gd88_path_mute(bool on)
 		muted = on;
 		outputs();
 	}
+	hrc_irq_restore(s);
+}
+
+void gd88_path_quiet(uint32_t ms)
+{
+	uint32_t s = hrc_irq_save();
+	uint32_t until = hal_millis() + ms;
+	if (!quiet || (int32_t)(until - quiet_until) > 0) {
+		quiet_until = until;
+	}
+	quiet = true;
+	outputs();
 	hrc_irq_restore(s);
 }
 

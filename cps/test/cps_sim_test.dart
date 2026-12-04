@@ -7,7 +7,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:n8_gd88_cps/src/codeplug.dart';
 import 'package:n8_gd88_cps/src/cps.dart';
+import 'package:n8_gd88_cps/src/dmrdata.dart';
 import 'package:n8_gd88_cps/src/link.dart';
+import 'package:n8_gd88_cps/src/power.dart';
 
 class ProcessLink extends ByteLink {
   final Process p;
@@ -73,4 +75,50 @@ void main() {
     expect(back.zones.any((z) => z.name == 'Freifunk' && z.channels.contains(n)), isTrue);
     File(img).deleteSync();
   }, skip: have ? false : 'cpsSim not built', timeout: const Timeout(Duration(minutes: 3)));
+
+  // N8: Kanäle mehrfach löschen, feine Leistung, DMR-ID-Datenbank (Format N) – die Firmware liest es zurück
+  test('delete several channels, 50 mW power, ID database through the firmware shim', () async {
+    final img = '${Directory.systemTemp.path}/n8cps_ids_$pid.bin';
+    var link = ProcessLink(await Process.start(sim, ['--populate', '--dump', img]));
+    var cps = Cps(link);
+    final cp = await cps.readCodeplug();
+    final gone = {cp.channels[3].number, cp.channels[4].number};
+    final keep = cp.channels[2].number;
+    cp.channels.removeWhere((c) => gone.contains(c.number));
+    for (final z in cp.zones) {
+      z.channels.removeWhere(gone.contains);
+    }
+    cp.channels.firstWhere((c) => c.number == keep).power = powerMwToByte(1500);
+    await cps.writeCodeplug(cp);
+    final db = IdDb(textLen: 24);
+    final users = [
+      const DmrUser(2651508, 'HP01', 'Dennis', 'Melle', 'Germany'),
+      const DmrUser(2653379, 'EGGE01', 'Daniel', 'Nieheim', 'Germany'),
+      for (var i = 0; i < db.perArea1 + 20; i++) DmrUser(3000000 + i, 'X$i', 'Name', '', ''),
+    ];
+    final built = db.build(users);
+    expect(built.area2, isNotEmpty);
+    await cps.writeBlobs('IDs', [
+      (addr: IdDb.area1Wire, data: built.area1),
+      (addr: IdDb.area2Wire, data: built.area2),
+    ]);
+    await link.close();
+
+    link = ProcessLink(await Process.start(sim, ['--image', img]));
+    cps = Cps(link);
+    final back = await cps.readCodeplug();
+    await link.close();
+    expect(back.channels.any((c) => gone.contains(c.number)), isFalse);
+    expect(powerByteToMw(back.channels.firstWhere((c) => c.number == keep).power), 1500);
+
+    final last = 3000000 + db.perArea1 + 19;
+    final r = await Process.run(sim, ['--image', img, '--detail', '--iddb', '2651508', '--iddb', '2653379', '--iddb', '$last', '--iddb', '1']);
+    final out = r.stdout as String;
+    expect(out, contains('iddb count ${built.count}'));
+    expect(out, contains('iddb 2651508 "HP01 Dennis Melle"'));
+    expect(out, contains('iddb 2653379 "EGGE01 Daniel Nieheim"'));
+    expect(out, contains('iddb $last "X${db.perArea1 + 19} Name"'));
+    expect(out, contains('iddb 1 -'));
+    File(img).deleteSync();
+  }, skip: have ? false : 'cpsSim not built', timeout: const Timeout(Duration(minutes: 5)));
 }

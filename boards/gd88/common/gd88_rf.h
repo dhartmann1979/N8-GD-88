@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (idle noise fix)
 // What both GD-88 SoCs share: each has its own pair of RF chips (receiver / transmitter and the superhet LO; BK4819,
 // FD6818, 0x7813 or AT1141, found at start-up) on the same pins, its own HR_C7000 modem and its own NAND. The radio, DMR and NAND code in
 // boards/gd88/common runs on both. What differs is how the RF and audio switches are reached: the TX / RX line PTB2,
@@ -106,6 +107,9 @@ void gd88_path_speaker(bool on, bool from_modem);
 // Volume step 0: the speaker amplifier stays off whatever plays, so it neither pops nor hisses. A no-op on SoC B, whose
 // audio goes to A
 void gd88_path_mute(bool muted);
+// N8: battery save switches the shared front end on and off; for ms from now no receiver's noise reaches the speaker
+// (B's squelch, and A's chip retuning, open on the step). A no-op on SoC B
+void gd88_path_quiet(uint32_t ms);
 
 // --- DMR (dmr_gd88.c, CONFIG_DMR) ---
 #if CONFIG_DMR

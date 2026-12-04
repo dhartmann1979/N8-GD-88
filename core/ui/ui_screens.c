@@ -1273,8 +1273,13 @@ static int chip_power(const font_t *f, int x, int y, const radio_view_t *v, bool
 	// A pill on the line color, so the level reads at a glance among the other chips
 	const char *name = ui_power_name(v->power, v->ch.tx_hz);
 	int h = f->h - 2, bw = h >= 12 ? 3 : 2, pad = f->w / 2 > 1 ? f->w / 2 : 1;
+	// No pill where the line color is the text's (a mono panel): there the unlit bars are left out
+	bool pill = ui_col.line != ui_col.fg && ui_col.line != ui_col.bg;
+	if (!pill)
+		pad = 0;
 	int pw = pad + 4 * (bw + 1) + 1 + gfx_text_width(f, name) + pad;
-	gfx_round_fill(x, y, pw, f->h, ui_col.line);
+	if (pill)
+		gfx_round_fill(x, y, pw, f->h, ui_col.line);
 	int bx = x + pad;
 	for (int i = 0; i < 4; i++) {
 		int bh = h * (i + 1) / 4;
