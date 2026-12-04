@@ -137,10 +137,10 @@ static void hub_item(uint16_t i, ui_item_t *it)
 	}
 #if CONFIG_FREIFUNK
 	else if (e == HUB_OPMODE) {
-		it->icon = ui_svc_setting_get(UI_SET_FREIFUNK) ? N8_ICON_FREIFUNK : N8_ICON_OPMODE;
+		it->icon = ui_st.freifunk ? N8_ICON_FREIFUNK : N8_ICON_OPMODE;
 		// Left out where it doesn't fit beside the label (an empty last alternate): the icon says it too
 		sb_str(&b, TEXT_ALT_OPEN);
-		sb_str(&b, ui_svc_setting_get(UI_SET_FREIFUNK) ? TR(OPMODE_VALUE_FREIFUNK, "Freifunk") :
+		sb_str(&b, ui_st.freifunk ? TR(OPMODE_VALUE_FREIFUNK, "Freifunk") :
 			TR(OPMODE_VALUE_HAM, "Amateur radio"));
 		sb_str(&b, TEXT_ALT_NEXT TEXT_ALT_CLOSE);
 	}
@@ -192,10 +192,16 @@ static void hub_select(uint16_t i, bool hold)
 #if CONFIG_FREIFUNK
 	if (e == HUB_OPMODE) {
 		// One press switches: Freifunk mode transmits on the licence-free channels only; receive is never limited
-		bool on = !ui_svc_setting_get(UI_SET_FREIFUNK);
-		if (ui_svc_setting_set(UI_SET_FREIFUNK, on))
+		// The setting is the radio core's: set says it can be set, apply hands it over (and the core saves it)
+		// The core takes it a moment later, so the next press goes by what the screen shows (ui_st.freifunk, which
+		// the UI's tick keeps in step with the core)
+		bool on = !ui_st.freifunk;
+		if (ui_svc_setting_set(UI_SET_FREIFUNK, on)) {
+			ui_svc_apply(UI_SET_FREIFUNK, on);
+			ui_st.freifunk = on;
 			ui_toast(on ? TR(OPMODE_TOAST_FREIFUNK, "Freifunk: PMR446 and Freenet only") :
 				TR(OPMODE_TOAST_HAM, "Amateur radio: all bands"));
+		}
 		return;
 	}
 #endif

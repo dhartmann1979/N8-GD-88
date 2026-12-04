@@ -750,13 +750,21 @@ bool ui_svc_codeplug_answer(uint8_t answer)
 // (ui_svc_storage.c); here they are plain values
 static int32_t sim_late[UI_SET_COUNT - UI_SET_RAM_COUNT];
 
+// Freifunk mode is the radio core's, as in the firmware: ui_svc_setting_set only says it can be set, ui_svc_apply hands
+// it over, and ui_svc_setting_get reads the core's value. A caller that sets without applying changes nothing
+static bool sim_freifunk;
+
 int32_t ui_svc_setting_get(uint8_t id)
 {
+	if (id == UI_SET_FREIFUNK)
+		return sim_freifunk;
 	return id >= UI_SET_RAM_COUNT && id < UI_SET_COUNT ? sim_late[id - UI_SET_RAM_COUNT] : ui_svc_ram_get(id);
 }
 
 bool ui_svc_setting_set(uint8_t id, int32_t value)
 {
+	if (id == UI_SET_FREIFUNK)
+		return true;
 	if (id < UI_SET_RAM_COUNT || id >= UI_SET_COUNT)
 		return ui_svc_ram_set(id, value);
 	if (id == UI_SET_SIG_STEP) {	// a whole step: the firmware writes one record, here its two settings
@@ -2078,6 +2086,8 @@ void ui_svc_apply(uint8_t id, int32_t value)
 	else if (id == UI_SET_VFO_STEP) {
 		sim_step = value;
 		changed();
+	} else if (id == UI_SET_FREIFUNK) {
+		sim_freifunk = value != 0;
 	}
 }
 bool ui_svc_scan_skip(void) { radio_req_channel_step(1); return true; }

@@ -2,6 +2,32 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b10 – 04.12.2026
+
+Fehlerbehebung: Die Kachel „Betriebsart“ schaltet jetzt wirklich zwischen Amateurfunk und Freifunk um.
+
+### Behoben
+
+- **Betriebsart ließ sich am Gerät nicht umschalten.** Die Kachel **Betriebsart** im Icon-Menü zeigte nach OK zwar die
+  Meldung „Freifunk: nur PMR446 und Freenet“, gab die Einstellung aber nie an den Funkteil weiter. Das Gerät blieb
+  deshalb im Amateurfunk-Betrieb, die Statuszeile zeigte weiter **AFU**, und jeder weitere Druck brachte wieder dieselbe
+  Meldung. Jetzt übergibt die Kachel die Betriebsart an den Funkteil, der sie auch speichert: Sie bleibt nach dem
+  Aus- und Einschalten erhalten.
+- **Statuszeile und Kachel folgen sofort.** **AFU** oder **FREI** in der Statuszeile sowie Symbol und Wert der Kachel
+  wechseln mit dem Tastendruck, nicht erst bis zu einer Sekunde später.
+- Der Schalter unter *Einstellungen › Sprechen & Hören › Freifunk-Modus* war von dem Fehler nicht betroffen.
+
+### Intern
+
+- Der Simulator behandelt die Betriebsart jetzt wie die Firmware: Setzen allein ändert nichts, erst die Übergabe an den
+  Funkteil. Die beiden Ablauftests der Kachel („auf Freifunk“ und „zurück“) hätten den Fehler damit gefunden und
+  sichern ihn jetzt ab.
+
+### Hinweis
+
+- Am Gerät ungeprüft sind weiterhin: BER-Anzeige, MIC-Pegel, Zweikanal-Anzeige und die Ruhe-Rauschsperre aus b7 bis b9.
+  Rückmeldungen dazu sind willkommen.
+
 ## v26.12b9 – 04.12.2026
 
 Die neue Zweikanal-Anzeige: der gewählte Kanal groß mit Frequenz und Messfeld, der zweite Empfänger klein darunter mit
