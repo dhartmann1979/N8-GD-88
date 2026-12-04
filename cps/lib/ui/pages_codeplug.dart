@@ -395,7 +395,7 @@ class _ChannelDialogState extends State<ChannelDialog> {
                   // In mW, 0 = Gerätestandard; gespeichert als Leistungsbyte (power.dart)
                   initialValue: powerByteToMw(power) ?? 0,
                   menuMaxHeight: 360,
-                  decoration: const InputDecoration(labelText: 'Leistung', helperText: '100 mW bis 5 W in 50-mW-Schritten'),
+                  decoration: const InputDecoration(labelText: 'Leistung'),
                   items: [
                     const DropdownMenuItem(value: 0, child: Text('Gerätestandard')),
                     for (final mw in powerSteps) DropdownMenuItem(value: mw, child: Text(powerLabel(mw))),
@@ -411,8 +411,9 @@ class _ChannelDialogState extends State<ChannelDialog> {
             if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: N8Note(error!, color: n8Bad, icon: Icons.error_outline)),
             const Padding(
               padding: EdgeInsets.only(top: 12),
-              child: N8Note('PMR446 und Freenet: die Firmware sendet dort nur auf den Kanälen, mit 12,5 kHz und höchstens '
-                  '500 mW (Freifunk-Sperre), egal was hier steht.'),
+              child: N8Note('PMR446 und Freenet: die Firmware sendet dort nur auf den Kanälen und mit 12,5 kHz. Die Leistung ist '
+                  'bis zur Grenze frei wählbar: PMR446 100 oder 500 mW, Freenet 100 mW, 500 mW oder 1 W. Höhere Stufen '
+                  'sendet das Gerät mit der Grenze (Freifunk-Sperre).'),
             ),
           ]),
         ),
@@ -440,7 +441,7 @@ class _PowerPick extends StatefulWidget {
 }
 
 class _PowerPickState extends State<_PowerPick> {
-  double i = 18; // 1 W
+  double i = 2; // 1 W
   bool std = false;
   @override
   Widget build(BuildContext context) {
@@ -1091,7 +1092,8 @@ class _FreifunkPageState extends State<FreifunkPage> {
         ..dmr = f.dmr
         ..colorCode = 1
         ..timeslot = 1
-        ..power = 3);
+        // PMR446 mit 500 mW, Freenet mit 1 W: jeweils das Erlaubte; weniger ist im Kanal wählbar
+        ..power = powerMwToByte(freifunkMaxMw(f.hz) ?? 500));
       added.add(n);
     }
     cp.channels.sort((a, b) => a.number.compareTo(b.number));
@@ -1111,7 +1113,8 @@ class _FreifunkPageState extends State<FreifunkPage> {
     return PageFrame(title: 'Freifunk-Kanäle', children: [
       const N8Note(
           'PMR446 (16 Kanäle, 446,00625-446,19375 MHz) und Freenet (6 Kanäle bei 149 MHz) sind anmeldefrei. Die N8-'
-          'Firmware sendet dort nur auf diesen Kanälen, mit 12,5 kHz und höchstens 500 mW; Freenet nur FM. Mit dem '
+          'Firmware sendet dort nur auf diesen Kanälen, mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet, nur '
+          'FM). Kleinere Stufen (100 mW, bei Freenet auch 500 mW) wählst du im Kanal oder am Gerät. Mit dem '
           'Freifunk-Modus (am Gerät: Einstellungen › Sprechen & Hören) sendet sie nirgends sonst.',
           icon: Icons.wifi_tethering),
       N8Block(

@@ -135,7 +135,8 @@ class Channel {
         rxHz: _freq(b, 0x10),
         txHz: _freq(b, 0x14),
         dmr: b[0x18] == 1,
-        power: powerByteToMw(b[0x19]) == null ? 0 : b[0x19],
+        // Bytes ab 11 (Zwischenstufen aus v26.12b7) werden zur Stufe darunter
+        power: powerByteToMw(b[0x19]) == null ? 0 : (b[0x19] <= 10 ? b[0x19] : powerMwToByte(powerByteToMw(b[0x19])!)),
         rxTone: toneText(rxt),
         txTone: toneText(txt),
         colorCode: b[0x2C] & 15,

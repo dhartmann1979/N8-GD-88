@@ -71,7 +71,7 @@ typedef enum {
 	TXDENY_AES_WAIT,	// AES: the MI reservation is not saved yet (dmrAesSeq_t)
 	TXDENY_NOT_DMR, TXDENY_DATA_ENCRYPTED,
 	TXDENY_FREIFUNK,	// N8: the Freifunk lock (radio/freifunk.h): between PMR446/Freenet channels, DMR on Freenet,
-				// no level of 500 mW or less, or Freifunk mode and not a licence-free channel
+				// no level within the band's power, or Freifunk mode and not a licence-free channel
 } tx_deny_t;
 
 // Busy channel lockout (FM): CARRIER refuses PTT while anything is heard on the channel; WRONG_TONE only while a

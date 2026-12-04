@@ -8,6 +8,7 @@
 #include <string.h>
 #include "board.h"
 #include "radio/radio_sm.h"
+#include "radio/power_top.h"
 #if CONFIG_FREIFUNK
 #include "radio/freifunk.h"
 #endif
@@ -423,12 +424,20 @@ static uint8_t default_power(void)
 	return board.power_default < board.power_count ? board.power_default : board.power_count - 1;
 }
 
+// N8: on a licence-free channel no level is above the band's limit (radio_power_top), so the status line shows what
+// goes out: the default 1 W is 500 mW on PMR446, and stays 1 W on Freenet
+static uint8_t power_capped(uint8_t level, uint32_t tx_hz)
+{
+	int top = radio_power_top(tx_hz);
+	return top >= 0 && level > (uint8_t)top ? (uint8_t)top : level;
+}
+
 static uint8_t channel_power(const channel_t *ch)
 {
 	if (ch->power == CODEPLUG_POWER_DEFAULT || ch->power >= board.power_count) {
-		return default_power();
+		return power_capped(default_power(), ch->tx_hz);
 	}
-	return ch->power;
+	return power_capped(ch->power, ch->tx_hz);
 }
 
 uint8_t radio_sm_squelch_open_below(uint8_t level)
@@ -573,7 +582,7 @@ static inline __attribute__((always_inline)) void keep_load(radio_sm_t *sm, cons
 	}
 	if (k->temp_power) {
 		sm->temp_power = true;
-		sm->view.power = k->power;
+		sm->view.power = power_capped(k->power, sm->view.ch.tx_hz);
 	}
 	if (k->temp_squelch) {
 		sm->temp_squelch = true;
@@ -1540,20 +1549,6 @@ static bool tx_held(const radio_sm_t *sm)
 	return sm->set.tx_inhibit || (board_hwopt_pending() != NULL) || (sm->batt.level == BATT_CRITICAL);
 }
 
-#if CONFIG_FREIFUNK
-// N8: the highest power level at tx_hz whose label is 500 mW or less (radio/freifunk.h), -1 for none
-static int freifunk_power_cap(uint32_t tx_hz)
-{
-	int cap = -1;
-	for (uint8_t i = 0; i < board.power_count; i++) {
-		uint32_t mw = freifunk_label_mw(board_power_name(i, tx_hz));
-		if (mw != 0 && mw <= FREIFUNK_MAX_MW)
-			cap = i;
-	}
-	return cap;
-}
-#endif
-
 static bool key_tx(const radio_sm_t *sm, uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tone)
 {
 	if (tx_held(sm)) {
@@ -1565,13 +1560,13 @@ static bool key_tx(const radio_sm_t *sm, uint32_t hz, radio_bw_t bw, uint8_t pow
 	}
 #if CONFIG_FREIFUNK
 	// Every keying keeps to the Freifunk lock, whatever keys it: on a licence-free channel 12.5 kHz and at most
-	// 500 mW, between the channels nothing, and with Freifunk mode nothing off them. The mode (Freenet: FM only) is
+	// the band's power (500 mW on PMR446, 1 W on Freenet), between the channels nothing, and with Freifunk mode nothing off them. The mode (Freenet: FM only) is
 	// the channel's, checked by tx_check
 	if (freifunk_tx_check(hz, false, sm->set.freifunk) != FREIFUNK_TX_OK) {
 		return false;
 	}
 	if (freifunk_limited(hz)) {
-		int cap = freifunk_power_cap(hz);
+		int cap = radio_power_top(hz);
 		if (cap < 0) {
 			return false;
 		}
@@ -1635,7 +1630,7 @@ static uint8_t tx_check(const radio_sm_t *sm)
 	}
 #if CONFIG_FREIFUNK
 	if (!trunk && (freifunk_tx_check(ch->tx_hz, ch->mode != RADIO_MODE_FM, sm->set.freifunk) != FREIFUNK_TX_OK ||
-		       (freifunk_limited(ch->tx_hz) && freifunk_power_cap(ch->tx_hz) < 0))) {
+		       (freifunk_limited(ch->tx_hz) && radio_power_top(ch->tx_hz) < 0))) {
 		return TXDENY_FREIFUNK;
 	}
 #endif
@@ -9008,11 +9003,12 @@ static void power_request(radio_sm_t *sm, const radio_req_t *req)
 	if (n == 0 || req_steps(req) == 0) {
 		return;
 	}
-	// One step per request, over the board's stops where it has them (board_power_step)
-	int p = sm->view.power;
-	for (int k = req->arg; k != 0; k += k > 0 ? -1 : 1) {
-		p = board_power_step((uint8_t)p, k > 0 ? 1 : -1);
+	// The levels the channel may use: all of them, or on a licence-free channel those up to its limit
+	int top = radio_power_top(sm->view.ch.tx_hz);
+	if (top >= 0 && top + 1 < n) {
+		n = top + 1;
 	}
+	int p = ((sm->view.power + req->arg) % n + n) % n;
 	sm->view.power = (uint8_t)p;
 	if (sm->view.vfo) {	// the VFO's own power, kept like its other settings (#486)
 		sm->view.ch.power = sm->vfo_ch.power = (uint8_t)p;

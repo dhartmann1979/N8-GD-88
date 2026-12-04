@@ -99,7 +99,7 @@ Kanäle, Kontakte, Zonen und RX-Gruppen haben links ein Kästchen pro Zeile. Üb
 |---|---|
 | **Alle** / **Keine** | alle (gefilterten) Einträge wählen oder die Auswahl aufheben |
 | **n löschen** (rot) | löscht die gewählten Einträge nach einer Rückfrage. Gelöschte Kanäle verschwinden auch aus allen Zonen, gelöschte Kontakte aus Kanälen und RX-Gruppen |
-| **Leistung setzen** (nur Kanäle) | stellt die Leistung aller gewählten Kanäle auf einmal ein, 100 mW bis 5 W oder Gerätestandard |
+| **Leistung setzen** (nur Kanäle) | stellt die Leistung aller gewählten Kanäle auf einmal ein, eine der fünf Stufen oder Gerätestandard |
 
 Einen einzelnen Kanal löschst du auch im Kanal-Dialog mit **Kanal löschen**. Bearbeiten öffnet der Stift oder ein
 Klick auf den Namen. In einer Zone entfernt „n löschen“ die gewählten Kanäle nur aus der Zone. Beim Hinzufügen zu
@@ -107,14 +107,15 @@ Zonen und RX-Gruppen gibt es eine Suche und „Alle sichtbaren“.
 
 ![Kanäle mit Mehrfachauswahl](../../screenshots/cps-kanaele-auswahl.png)
 
-### Leistung in 50-mW-Schritten
+### Leistung
 
-Im Kanal-Dialog wählst du die Leistung von **100 mW bis 5 W in 50-mW-Schritten** (99 Stufen). Gemessen sind beim
-GD-88 die Stufen 100 mW, 500 mW, 1 W, 2,5 W und 5 W (Werkskalibrierung). Die Stufen dazwischen rechnet die Firmware
-auf der dB-Skala zwischen den beiden benachbarten Messpunkten. Sie sind am Wattmeter noch nicht nachgemessen; die
-tatsächliche Leistung kann davon etwas abweichen.
+Im Kanal-Dialog wählst du eine der fünf Stufen der Werkskalibrierung: **100 mW, 500 mW, 1 W, 2,5 W oder 5 W**, oder
+„Gerätestandard“ (1 W). v26.12b7 hatte 50-mW-Zwischenstufen; die gibt es nicht mehr. Hast du in b7 eine
+Zwischenstufe gespeichert, lies den Codeplug einmal mit diesem CPS und schreibe ihn zurück: Das CPS macht daraus die
+Stufe darunter. Ohne diesen Schritt sendet das Gerät auf einem solchen Kanal mit 5 W.
 
-Ältere Codeplugs behalten ihre Leistung: Die fünf gemessenen Stufen haben im Codeplug dieselbe Kennung wie bisher.
+Auf den Freifunk-Kanälen ist die Leistung bis zur Grenze frei wählbar: PMR446 100 mW oder 500 mW, Freenet 100 mW,
+500 mW oder 1 W.
 
 ### Sprechgruppen aus der N8schicht-Liste
 
@@ -218,8 +219,8 @@ Die Firmware schützt diese Bänder selbst, egal was im Codeplug steht:
 
 | Band | Senden |
 |---|---|
-| PMR446, 446,00625-446,19375 MHz | nur auf den 16 Kanälen, FM oder DMR, 12,5 kHz, höchstens 500 mW |
-| Freenet, 149,025-149,1125 MHz | nur auf den 6 Kanälen, nur FM, 12,5 kHz, höchstens 500 mW |
+| PMR446, 446,00625-446,19375 MHz | nur auf den 16 Kanälen, FM oder DMR, 12,5 kHz, 100 mW oder 500 mW |
+| Freenet, 149,025-149,1125 MHz | nur auf den 6 Kanälen, nur FM, 12,5 kHz, 100 mW, 500 mW oder 1 W (Standard) |
 | zwischen den Kanälen | gar nicht |
 | alles andere | wie gewohnt; mit **Freifunk-Modus** gar nicht |
 
@@ -243,9 +244,8 @@ In der Zeile unter der Frequenz steht die Leistung jetzt als Abzeichen: vier Bal
 und die Leistung in Watt. Ist die Leistung nur vorübergehend geändert, ist das Abzeichen gelb mit Punkt davor, auf der
 höchsten Stufe rot.
 
-Die **Leistungstaste** (SK3) und die Schnellwahl springen zwischen den gemessenen Stufen 100 mW, 500 mW, 1 W, 2,5 W
-und 5 W. Feinere Stufen in 50-mW-Schritten stellst du im Kanal-Editor ein (am Gerät mit ▲/▼ oder dem Knopf) oder im
-CPS.
+Die **Leistungstaste** (SK3) schaltet durch die fünf Stufen 100 mW, 500 mW, 1 W, 2,5 W und 5 W. Auf einem
+PMR446-Kanal schaltet sie nur zwischen 100 mW und 500 mW, auf einem Freenet-Kanal zwischen 100 mW, 500 mW und 1 W.
 
 Beim Empfang zeigt das S-Meter die Feldstärke in **S-Stufen** nach IARU (S9 = −93 dBm, 6 dB je Stufe): neun grüne
 Segmente bis S9, danach gelb +10 und +20 dB und rot ab +40 dB. Rechts steht der Wert (S7, S9, S9+22), daneben

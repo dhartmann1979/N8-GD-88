@@ -850,12 +850,8 @@ the same factory record and shows what it showed before, whatever setup RadioFou
 
 ### GD-88 power levels
 
-The radio has 99 power levels, 100 mW to 5 W in 50 mW steps. The factory calibration measures five of them (100 mW,
-500 mW, 1 W, 2.5 W and 5 W). Each level between two of those takes its drive from both, placed on the dB scale between
-their powers. The in-between levels are untested with a wattmeter. The **Power level** key and the quick menu step
-through the five measured levels; the channel editor and the settings offer every level. A codeplug's power byte 1 to
-10 keeps its meaning on the measured levels, and 11 and up name a level exactly
-([open-firmware-cps.md](../spec/open-firmware-cps.md), byte 0x19).
+Five levels from the factory calibration: 100 mW, 500 mW, 1 W (the default), 2.5 W and 5 W. On a PMR446 channel the
+radio offers 100 mW and 500 mW, on a Freenet channel 100 mW, 500 mW and 1 W ([freifunk.md](../spec/freifunk.md)).
 
 ### GD-88 keys
 

@@ -76,6 +76,18 @@ bool freifunk_limited(uint32_t hz)
 	return b == FREIFUNK_PMR446 || b == FREIFUNK_FREENET;
 }
 
+uint32_t freifunk_max_mw(uint32_t hz)
+{
+	switch (freifunk_band(hz)) {
+	case FREIFUNK_PMR446:
+		return FREIFUNK_PMR_MAX_MW;
+	case FREIFUNK_FREENET:
+		return FREIFUNK_FREENET_MAX_MW;
+	default:
+		return 0;
+	}
+}
+
 uint32_t freifunk_label_mw(const char *label)
 {
 	if (label == 0)

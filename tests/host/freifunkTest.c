@@ -32,6 +32,9 @@ int main(void)
 	CHECK(freifunk_tx_check(145500000u, false, false) == FREIFUNK_TX_OK);	// a ham band, Freifunk mode off
 	CHECK(freifunk_tx_check(145500000u, true, true) == FREIFUNK_TX_ONLY_FREE);
 	CHECK(freifunk_limited(446106250u) && freifunk_limited(149100000u) && !freifunk_limited(438000000u));
+	// The most each band allows
+	CHECK(freifunk_max_mw(446106250u) == 500 && freifunk_max_mw(149100000u) == 1000);
+	CHECK(freifunk_max_mw(446012500u) == 0 && freifunk_max_mw(438000000u) == 0);
 	// Power labels
 	CHECK(freifunk_label_mw("100mW") == 100);
 	CHECK(freifunk_label_mw("500mW") == 500);

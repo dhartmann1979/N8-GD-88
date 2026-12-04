@@ -9,37 +9,35 @@ import 'package:n8_gd88_cps/src/dmrdata.dart';
 import 'package:n8_gd88_cps/src/power.dart';
 
 void main() {
-  test('Leistung: 99 Stufen, gemessene behalten ihr qdmr-Byte', () {
-    expect(powerSteps.length, 99);
-    expect(powerSteps.first, 100);
-    expect(powerSteps.last, 5000);
-    expect(powerMwToByte(100), 1);
-    expect(powerMwToByte(500), 3);
-    expect(powerMwToByte(1000), 5);
-    expect(powerMwToByte(2500), 7);
-    expect(powerMwToByte(5000), 9);
-    expect(powerMwToByte(150), 12); // Stufe 1: 11 + 1
-    expect(powerMwToByte(4950), 11 + 97);
+  test('Leistung: fünf Stufen, Zwischenstufen aus b7 zur Stufe darunter', () {
+    expect(powerSteps, [100, 500, 1000, 2500, 5000]);
+    expect([for (final mw in powerSteps) powerMwToByte(mw)], [1, 3, 5, 7, 9]);
     for (final mw in powerSteps) {
       expect(powerByteToMw(powerMwToByte(mw)), mw);
     }
     expect(powerByteToMw(0), isNull);
     expect(powerByteToMw(2), 100);
     expect(powerByteToMw(10), 5000);
-    expect(powerByteToMw(110), isNull);
-    expect(powerLabel(1050), '1,05 W');
+    expect(powerByteToMw(12), 100); // 150 mW aus b7
+    expect(powerByteToMw(11 + 28), 1000); // 1,5 W aus b7
+    expect(powerByteToMw(11 + 98), 5000);
+    expect(powerMwToByte(1500), 5);
     expect(powerLabel(2500), '2,5 W');
-    expect(powerLabel(450), '450 mW');
+    expect(powerLabel(500), '500 mW');
+    expect(freifunkMaxMw(446006250), 500);
+    expect(freifunkMaxMw(149025000), 1000);
+    expect(freifunkMaxMw(438500000), isNull);
   });
 
-  test('Kanal: Leistungsbyte über 10 bleibt erhalten', () {
+  test('Kanal: Zwischenstufe aus b7 wird beim Lesen zur Stufe darunter', () {
     final c = Channel.blank(1)
       ..name = 'Test'
       ..rxHz = 438500000
       ..txHz = 438500000
-      ..power = powerMwToByte(1500);
+      ..power = 11 + 28; // 1,5 W, wie b7 es schrieb
     final d = Channel.decode(1, c.encode());
-    expect(powerByteToMw(d.power), 1500);
+    expect(d.power, 5);
+    expect(powerByteToMw(d.power), 1000);
   });
 
   test('Sprechgruppen-Liste: N/A weg, Umlaute repariert, Namen passen', () {

@@ -76,8 +76,8 @@ void main() {
     File(img).deleteSync();
   }, skip: have ? false : 'cpsSim not built', timeout: const Timeout(Duration(minutes: 3)));
 
-  // N8: Kanäle mehrfach löschen, feine Leistung, DMR-ID-Datenbank (Format N) – die Firmware liest es zurück
-  test('delete several channels, 50 mW power, ID database through the firmware shim', () async {
+  // N8: Kanäle mehrfach löschen, Leistung, DMR-ID-Datenbank (Format N) – die Firmware liest es zurück
+  test('delete several channels, power, ID database through the firmware shim', () async {
     final img = '${Directory.systemTemp.path}/n8cps_ids_$pid.bin';
     var link = ProcessLink(await Process.start(sim, ['--populate', '--dump', img]));
     var cps = Cps(link);
@@ -88,7 +88,7 @@ void main() {
     for (final z in cp.zones) {
       z.channels.removeWhere(gone.contains);
     }
-    cp.channels.firstWhere((c) => c.number == keep).power = powerMwToByte(1500);
+    cp.channels.firstWhere((c) => c.number == keep).power = powerMwToByte(2500);
     await cps.writeCodeplug(cp);
     final db = IdDb(textLen: 24);
     final users = [
@@ -109,7 +109,7 @@ void main() {
     final back = await cps.readCodeplug();
     await link.close();
     expect(back.channels.any((c) => gone.contains(c.number)), isFalse);
-    expect(powerByteToMw(back.channels.firstWhere((c) => c.number == keep).power), 1500);
+    expect(powerByteToMw(back.channels.firstWhere((c) => c.number == keep).power), 2500);
 
     final last = 3000000 + db.perArea1 + 19;
     final r = await Process.run(sim, ['--image', img, '--detail', '--iddb', '2651508', '--iddb', '2653379', '--iddb', '$last', '--iddb', '1']);

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Die N8schicht
 // The Freifunk lock of N8 firmware (docs/spec/freifunk.md). Receive works everywhere. On the licence-free bands
 // (PMR446: 16 channels, 446.00625-446.19375 MHz; Freenet: 6 channels at 149 MHz, FM only) the radio transmits only on
-// the channels themselves, at 12.5 kHz and at most 500 mW. With Freifunk mode on (Settings > Talk & listen) it
+// the channels themselves, at 12.5 kHz and at most 500 mW (PMR446) or 1 W (Freenet). With Freifunk mode on (Settings > Talk & listen) it
 // transmits nowhere else. The rules are pure functions so the host tests check them.
 #ifndef FREIFUNK_H
 #define FREIFUNK_H
@@ -10,7 +10,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define FREIFUNK_MAX_MW		500u
+#define FREIFUNK_PMR_MAX_MW	500u
+#define FREIFUNK_FREENET_MAX_MW	1000u
 #define FREIFUNK_PMR_CHANNELS	16u
 #define FREIFUNK_FREENET_CHANNELS	6u
 
@@ -35,8 +36,10 @@ uint8_t freifunk_channel(uint32_t hz);
 // Whether the radio may transmit on hz: dmr says whether the transmission is digital (DMR, P25, NXDN), only whether
 // Freifunk mode is on
 freifunk_tx_t freifunk_tx_check(uint32_t hz, bool digital, bool only);
-// True when a transmission on hz must keep to the licence-free limits (12.5 kHz, FREIFUNK_MAX_MW)
+// True when a transmission on hz must keep to the licence-free limits (12.5 kHz, freifunk_max_mw)
 bool freifunk_limited(uint32_t hz);
+// The most a transmission on hz may run, in mW: the band's limit on a licence-free channel, 0 for no limit
+uint32_t freifunk_max_mw(uint32_t hz);
 // A power label's milliwatts ("500mW", "2.5W", "1 W"); 0 when it isn't one
 uint32_t freifunk_label_mw(const char *label);
 

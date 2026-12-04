@@ -86,13 +86,6 @@ typedef struct {
 	const board_power_band_t *power_bands;
 	uint8_t power_band_count;
 	uint8_t power_default;
-	// Optional, for a radio with more levels than qdmr's 10-step power scale: the level for each of its steps 1-10
-	// (codeplug power byte, docs/spec/open-firmware-cps.md). Bytes 11 and up then name level n - 11 exactly
-	const uint8_t *power_qdmr;
-	// Optional, for a radio with many fine levels: the levels the power key and the quick tile step between, rising.
-	// The channel editor and the settings still offer every level. Read through board_power_step()
-	const uint8_t *power_stops;
-	uint8_t power_stop_count;
 	const hal_display_t *display;
 	const hal_input_t *input;
 	const keymap_entry_t *keymap;
@@ -286,34 +279,6 @@ static inline int board_tx_band(uint32_t hz)
 
 // A repeater offset carries to a new RX frequency only within one transmit band: RX before and after and the TX it
 // gives all in it (a UHF offset means nothing on VHF, even where TX would land in a band)
-// The level dir steps (+1 up, -1 down) from level, wrapping: the next of power_stops where the radio has them (from a
-// level between two stops, the stop in that direction), else the next level
-static inline uint8_t board_power_step(uint8_t level, int dir)
-{
-	int n = board.power_count;
-	if (n == 0) {
-		return 0;
-	}
-	if (board.power_stops == NULL || board.power_stop_count == 0) {
-		return (uint8_t)(((level + dir) % n + n) % n);
-	}
-	uint8_t c = board.power_stop_count;
-	if (dir > 0) {
-		for (uint8_t i = 0; i < c; i++) {
-			if (board.power_stops[i] > level) {
-				return board.power_stops[i];
-			}
-		}
-		return board.power_stops[0];
-	}
-	for (uint8_t i = c; i-- > 0;) {
-		if (board.power_stops[i] < level) {
-			return board.power_stops[i];
-		}
-	}
-	return board.power_stops[c - 1u];
-}
-
 // A power level's label at a transmit frequency (power_bands, else power_names); "?" for no such level
 static inline const char *board_power_name(uint8_t level, uint32_t tx_hz)
 {

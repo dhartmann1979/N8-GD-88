@@ -41,8 +41,8 @@
   Die anderen Themes (Hell, Hoher Kontrast, Nacht) bleiben wählbar.
 - **Deutsch als Standardsprache:** alle 1.156 Texte der Oberfläche übersetzt. Englisch, Spanisch und weitere
   Sprachen sind unter *Einstellungen › Anzeige › Sprache* wählbar.
-- **Leistung in 50-mW-Schritten:** 100 mW bis 5 W (99 Stufen) zwischen den fünf gemessenen Werten. Auf dem
-  Startbildschirm als Abzeichen mit Balken und Wattzahl; die Leistungstaste springt zwischen den gemessenen Stufen.
+- **Leistung auf einen Blick:** fünf Stufen (100 mW, 500 mW, 1 W, 2,5 W, 5 W) als Abzeichen mit Balken und Wattzahl
+  auf dem Startbildschirm. Auf PMR446 und Freenet frei wählbar bis zur Grenze (500 mW, 1 W).
 - **S-Meter in S-Stufen** (S1–S9, S9+10/+20/+40 dB) beim Empfang.
 - **Freifunk-Sperre:** Auf PMR446 (16 Kanäle, FM und DMR446) und Freenet (6 Kanäle, nur FM) wird nur auf den Kanälen,
   mit 12,5 kHz und höchstens 500 mW gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt

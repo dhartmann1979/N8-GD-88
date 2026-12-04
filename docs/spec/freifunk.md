@@ -9,12 +9,15 @@ the firmware), checked by `tests/host/freifunkTest.c`.
 | Band | Channels | Modes | Width | Power |
 |---|---|---|---|---|
 | PMR446 | 16, 446.00625-446.19375 MHz, 12.5 kHz apart | FM and DMR (DMR446) | 12.5 kHz | at most 500 mW |
-| Freenet | 6: 149.025, 149.0375, 149.050, 149.0875, 149.100, 149.1125 MHz | FM only | 12.5 kHz | at most 500 mW |
+| Freenet | 6: 149.025, 149.0375, 149.050, 149.0875, 149.100, 149.1125 MHz | FM only | 12.5 kHz | at most 1 W |
 
 - Receive is never limited.
 - Between the channels of a band (446.000-446.200 MHz, 149.01875-149.11875 MHz) the radio does not transmit.
-- On a channel every keying (PTT, replies, beacons, the hotspot, a CW ID) goes out at 12.5 kHz and at the highest
-  power level whose label (`board_power_name`) is 500 mW or less. A board with no such level does not transmit there.
+- On a channel every keying (PTT, replies, beacons, the hotspot, a CW ID) goes out at 12.5 kHz and at no more than
+  the band's power (`freifunk_max_mw`). The highest level allowed is the last whose label (`board_power_name`) is within
+  it (`radio_power_top`, `core/radio/power_top.h`). A board with no such level does not transmit there.
+- The levels up to that one stay free to choose: the channel's level and the power key use them, the power key wrapping
+  at the limit. A channel set higher, or to the radio's default where that is higher, runs and shows the limit's level.
 - **Freifunk mode** (Settings > Talk & listen > Freifunk mode, `SETTINGS_RS_FREIFUNK` in `settings_t.rs_flags`): the
   radio transmits on these channels only.
 - PTT refused by the lock shows `TXDENY_FREIFUNK`: "Freifunk: PMR446/Freenet channels only".

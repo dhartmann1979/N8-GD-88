@@ -216,31 +216,13 @@ static void test_tx_plan(void)
 	// Each level is its place along the rows at the frequency: UHF 900 (0x056) and 1500 (0x045) at 403.175 MHz, the
 	// first point; the delays come with them
 	const gd88_power_band_t *u = &gd88_tx_levels[1], *v = &gd88_tx_levels[0];
-	// An anchor's level is exactly its measured place (100 mW = level 0, 500 mW = 8, 1 W = 18, 5 W = 98)
 	CHECK(gd88_cal_tx_plan(403175000, 0, &p) && p.pa == gd88_power_drive(u->level[0][0], 900, 1500) &&
 		p.on_us == 100 && p.off_us == 1800);
-	CHECK(gd88_cal_tx_plan(403175000, GD88_POWER_LEVEL_OF_MW(1000u), &p) &&
-		p.pa == gd88_power_drive(u->level[2][0], 900, 1500));
-	CHECK(gd88_cal_tx_plan(403175000, GD88_POWER_LEVELS - 1u, &p) &&
-		p.pa == gd88_power_drive(u->level[4][0], 900, 1500));
+	CHECK(gd88_cal_tx_plan(403175000, 2, &p) && p.pa == gd88_power_drive(u->level[2][0], 900, 1500));
+	CHECK(gd88_cal_tx_plan(403175000, 4, &p) && p.pa == gd88_power_drive(u->level[4][0], 900, 1500));
 	// VHF: 1860 and 2700 at 146.125 MHz (point 3)
-	CHECK(gd88_cal_tx_plan(146125000, GD88_POWER_LEVEL_OF_MW(500u), &p) &&
-		p.pa == gd88_power_drive(v->level[1][2], 1860, 2700) && p.on_us == 200);
-	CHECK(gd88_cal_tx_plan(146125000, GD88_POWER_LEVELS - 1u, &p) &&
-		p.pa == gd88_power_drive(v->level[4][2], 1860, 2700));
-	// The fine levels between: each above the one before, between its anchors (UHF and VHF)
-	for (int b = 0; b < 2; b++) {
-		uint32_t hz = b ? 403175000u : 146125000u;
-		uint16_t prev = 0;
-		for (uint8_t lv = 0; lv < GD88_POWER_LEVELS; lv++) {
-			CHECK(gd88_cal_tx_plan(hz, lv, &p) && p.pa >= prev);
-			prev = p.pa;
-		}
-		gd88_tx_plan_t a, z;
-		CHECK(gd88_cal_tx_plan(hz, GD88_POWER_LEVEL_OF_MW(1000u), &a) &&
-			gd88_cal_tx_plan(hz, GD88_POWER_LEVEL_OF_MW(2500u), &z) &&
-			gd88_cal_tx_plan(hz, GD88_POWER_LEVEL_OF_MW(1500u), &p) && p.pa > a.pa && p.pa < z.pa);
-	}
+	CHECK(gd88_cal_tx_plan(146125000, 1, &p) && p.pa == gd88_power_drive(v->level[1][2], 1860, 2700) && p.on_us == 200);
+	CHECK(gd88_cal_tx_plan(146125000, 4, &p) && p.pa == gd88_power_drive(v->level[4][2], 1860, 2700));
 	CHECK(gd88_cal_zero(403175000) == gd88_power_drive(u->zero[0], 900, 1500));
 	CHECK(gd88_cal_zero(146125000) == gd88_power_drive(v->zero[2], 1860, 2700));
 	CHECK(!gd88_cal_tx_plan(403175000, GD88_POWER_LEVELS, &p));
@@ -281,7 +263,7 @@ static void test_power_drive(void)
 			const uint16_t *r = rows[b][pt];
 			uint16_t prev = gd88_power_drive(g->zero[pt], r[0], r[1]);
 			CHECK(prev > 0);
-			for (uint8_t lv = 0; lv < GD88_POWER_ANCHORS; lv++) {
+			for (uint8_t lv = 0; lv < GD88_POWER_LEVELS; lv++) {
 				uint16_t d = gd88_power_drive(g->level[lv][pt], r[0], r[1]);
 				CHECK(d > prev);
 				prev = d;
