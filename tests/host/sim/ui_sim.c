@@ -1662,6 +1662,7 @@ static void ptt(bool down)
 		}
 		view.state = RS_TX;
 		view.tx_elapsed_ms = 0;
+		view.mic_level = 82;	// a normal voice: about -13 dB (N8 meter panel)
 		if (view.scan != 3)
 			view.scan = 0;	// as the radio core does: PTT ends a scan; dual watch goes on (SCAN_DUAL)
 		if (view.dmr.active) {
@@ -1684,6 +1685,7 @@ static void ptt(bool down)
 		if (view.state == RS_TX && view.dmr.active && view.dmr.reply_active)
 			reply_until = now_ms + REPLY_S * 1000u;
 		view.state = RS_IDLE;
+		view.mic_level = 0;
 		view.dmr.state = RDMR_IDLE;
 		view.dtmf_digits[0] = 0;
 	}
@@ -1697,6 +1699,7 @@ static void rx_start(uint32_t src, uint32_t dst, bool group, const char *alias)
 	view.rssi_dbm = -71;
 	view.dmr.state = RDMR_RX;
 	view.dmr.rssi_dbm = -71;
+	view.dmr.ber_e4 = 38;	// 0.38 %: a good signal's rate (N8 meter panel)
 	memset(&view.dmr.call, 0, sizeof view.dmr.call);
 	view.dmr.call.src = src;
 	view.dmr.call.dst = group ? dst : view.dmr.own_id;

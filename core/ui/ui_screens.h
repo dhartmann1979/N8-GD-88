@@ -113,6 +113,8 @@ typedef struct {
 	bool scanning;
 	uint8_t usb_net;	// UI_USB_NET_*: the status strip's USB network word and link arrows
 	uint8_t gps;		// UI_GPS_*: the status strip's GPS icon
+	uint8_t gps_sats;	// N8: the satellites beside it: used in the fix, else in view (CONFIG_N8_HOME)
+	bool freifunk;		// N8: Freifunk mode is on: the strip says FREI, else AFU (CONFIG_N8_HOME, CONFIG_FREIFUNK)
 	bool hints;		// the hint row is shown (Settings > Display)
 	bool large_text;	// Home shows only the channel and the talk target (Settings > Display)
 	bool privacy;		// the next DMR transmission is encrypted

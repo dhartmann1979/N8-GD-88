@@ -79,8 +79,9 @@ class SelectionBar extends StatelessWidget {
   final String noun;
   final VoidCallback onAll, onNone, onDelete;
   final List<Widget> extra;
+  final String? deleteLabel; // null: kein Löschen (eine Liste nur zum Auswählen)
   const SelectionBar({super.key, required this.selected, required this.total, required this.noun, required this.onAll,
-      required this.onNone, required this.onDelete, this.extra = const []});
+      required this.onNone, required this.onDelete, this.extra = const [], this.deleteLabel = 'löschen'});
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
@@ -89,12 +90,12 @@ class SelectionBar extends StatelessWidget {
       TextButton.icon(onPressed: selected == total ? null : onAll, icon: const Icon(Icons.select_all, size: 18), label: const Text('Alle')),
       if (selected > 0) TextButton.icon(onPressed: onNone, icon: const Icon(Icons.deselect, size: 18), label: const Text('Keine')),
       ...extra,
-      if (selected > 0)
+      if (selected > 0 && deleteLabel != null)
         FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: n8Bad),
           onPressed: onDelete,
           icon: const Icon(Icons.delete_outline, size: 18),
-          label: Text('$selected löschen'),
+          label: Text('$selected $deleteLabel'),
         ),
     ]),
   );

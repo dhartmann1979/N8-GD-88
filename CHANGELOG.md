@@ -2,6 +2,81 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b8 – 04.12.2026
+
+Der Startbildschirm im Stil eines Funkgeräts mit Messfeld (S-Meter, BER bei DMR, Mikrofonpegel beim Senden), die
+Betriebsart Freifunk/Amateurfunk als Kachel im Menü, die Satellitenzahl am GPS-Symbol. Die Leistung hat wieder ihre
+fünf Stufen und ist auf den Freifunk-Kanälen frei wählbar. Das CPS erzeugt Kanäle aus Bandplan und Relaislisten, auch
+nur zum Hören.
+
+### Leistung: zurück zu fünf Stufen, im Freifunk frei wählbar
+
+- Die 50-mW-Zwischenstufen aus b7 sind wieder weg. Es gibt die fünf Stufen der Werkskalibrierung: **100 mW, 500 mW,
+  1 W, 2,5 W, 5 W**. Die Leistungstaste schaltet durch alle fünf.
+- **Freifunk-Sperre je Band:** PMR446 höchstens 500 mW, **Freenet höchstens 1 W** (bisher beide 500 mW). Die Stufen
+  darunter sind frei wählbar: auf PMR446 100 mW oder 500 mW, auf Freenet 100 mW, 500 mW oder 1 W. Der Gerätestandard
+  (1 W) gilt auf Freenet unverändert und wird auf PMR446 zu 500 mW.
+- Die Anzeige zeigt jetzt, was wirklich gesendet wird: Ein Kanal, der höher eingestellt ist, steht auf dem
+  Startbildschirm mit der Grenze des Bandes. Leistungstaste und Schnellwahl laufen auf diesen Kanälen nur bis zur
+  Grenze und springen dann auf 100 mW.
+- **Wichtig nach b7:** Wer in b7 einem Kanal eine Zwischenstufe gegeben hat (zum Beispiel 150 mW), liest den Codeplug
+  einmal mit dem CPS b8 und schreibt ihn zurück. Das CPS macht daraus die Stufe darunter. Ohne diesen Schritt sendet
+  das Gerät auf diesem Kanal mit 5 W.
+- CPS: fünf Stufen in Kanal-Dialog und „Leistung setzen“; Freifunk-Kanäle werden mit 500 mW (PMR446) und 1 W (Freenet)
+  angelegt.
+
+### Startbildschirm im N8-Stil
+
+Ein eigener Entwurf nach dem Vorbild der Anzeigen von Handfunkgeräten wie dem Yaesu FT5D, in den Farben der N8schicht.
+Kein Nachbau dieser Anzeige: Aufbau, Symbole und Schrift sind die der N8-Firmware.
+
+- **Messfeld** unten auf dem Startbildschirm und im DMR-Ruf: ein Balkenmesser mit Skala und Messwert auf dunkelblauem
+  Feld, die Bezeichnung als Feld in N8-Blau. Es wechselt von selbst:
+  - **S**: Feldstärke in S-Stufen, im Leerlauf grau, beim Empfang grün, über S9 gelb und rot.
+  - **BER** bei einem DMR-Ruf: die **Bitfehlerrate** der Sprache von 10 % bis 0,01 %, grün unter 1 %, gelb bis etwa
+    5 %, rot darüber, rechts der Wert. Gemessen an der Fehlerkorrektur der Sprachrahmen (47 geschützte Bit je Rahmen),
+    geglättet über etwa eine Viertelsekunde (`core/dmr/call/dmr_ber.c`, Schalter `CONFIG_DMR_BER`).
+  - **MIC** beim Senden mit eigener Stimme im Einkanal-Betrieb: der **Mikrofonpegel** in dB unter Vollaussteuerung,
+    blau, ab −10 dB gelb, an der Grenze rot (`radio_view_t.mic_level`, Schalter `CONFIG_MIC_METER`).
+- **Abzeichen** für Ton, Bandbreite, Rauschsperre, Zeitschlitz und Color Code als Felder, wie schon die Leistung.
+- **Statuszeile:** die Betriebsart **AFU** oder **FREI** hinter FM/DMR; am GPS-Symbol die **Zahl der Satelliten** (im
+  Fix die genutzten, beim Suchen gelb die sichtbaren).
+- BER und MIC sind im Simulator und in Host-Tests geprüft, am Gerät noch nicht.
+
+### Betriebsart im Menü
+
+- Neue Kachel **Betriebsart** im Icon-Menü (die elfte): Ein Druck auf OK schaltet zwischen **Amateurfunk** (alle
+  Bänder) und **Freifunk** (senden nur auf PMR446 und Freenet). Eigenes Symbol je Betriebsart, eine Meldung sagt, was
+  jetzt gilt. Der Schalter unter *Einstellungen › Sprechen & Hören* bleibt.
+- Hören geht in beiden Betriebsarten auf allen Bändern.
+
+### CPS: Bandplan & Relais
+
+- Neue Seite *Codeplug › Bandplan & Relais*: erzeugt Kanäle, analog und digital.
+- **Betriebsart „Nur hören“** (voreingestellt): Amateurfunk-Kanäle werden als „Nur RX“ angelegt. So lassen sich Relais
+  und Simplex auch im Freifunk-Modus und ohne Zeugnis hören. „Amateurfunk“ legt sie zum Senden an, mit Ablage, CTCSS,
+  Color Code und Zeitschlitz.
+- **Kanalvorlagen aus dem Bandplan:** 2 m und 70 cm FM-Simplex mit Anrufkanälen, DMR-Simplex (TG 99), Relais-Raster
+  2 m (−600 kHz) und 70 cm (−7,6 MHz), APRS und ISS zum Hören.
+- **Relais:** DMR-Relais von RadioID.net (weltweit rund 11 000, Deutschland rund 750) mit Filter nach Land,
+  Bundesland, Band und Suche; pro Relais zwei Kanäle (TS1, TS2) mit der ersten Sprechgruppe des Zeitschlitzes als
+  Kontakt. Dazu die N8schicht-Liste und eigene Dateien (CHIRP-CSV für FM, JSON mit einer Liste „relais“).
+- repeatermap.de gibt seine Schnittstelle nur mit einem Token auf Anfrage frei. Einen direkten Abruf hat das CPS
+  deshalb nicht; FM-Relais kommen über eine Datei.
+- Der Bandplan für 2 m, 70 cm, PMR446 und Freenet steht als Tabelle auf der Seite.
+- Zonen je Vorlage, Relais in „Relais“, bei mehr als 80 Kanälen „Relais 2“ und so weiter.
+
+### Tests und Doku
+
+- Host-Tests: `dmrBerTest` (Bitfehlerrate), `powerTopTest` (Grenzen je Band), `radioFeaturesN8Test` (Leistung auf
+  PMR446 und Freenet, Leistungstaste, Mikrofonpegel; die ganze Funkkern-Suite mit Freifunk-Sperre, BER und MIC an),
+  `freifunkTest`, zwei neue Menü-Abläufe in `uiFlowTest`. Layout-Prüfung über alle Displaygrößen ohne Fehler.
+- CPS-Tests: `bandplan_test.dart` (Vorlagen, drei Dateiformate, nur hören, Sprechgruppen, Zonen), Leistungsbytes
+  samt Umsetzung der b7-Zwischenstufen.
+- Übersetzungen der neuen Texte in Deutsch, Spanisch, Französisch, Italienisch und Chinesisch.
+- Handbuch: Startbildschirm, Betriebsart, Bandplan & Relais, Leistung; neue Screenshots. Spezifikation: `ui.md` 2.6,
+  `freifunk.md`. UI-Galerie neu erzeugt.
+
 ## v26.12b7 – 04.12.2026
 
 Leistung in 50-mW-Schritten und gut sichtbar, S-Meter in S-Stufen, kein Rauschen mehr im Leerlauf. Im CPS

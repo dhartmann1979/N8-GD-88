@@ -49,6 +49,8 @@ static struct {
 	int rx_calls;
 	int tx_calls;
 	uint32_t tx_hz;
+	uint8_t tx_power;
+	radio_bw_t tx_bw;
 	int tx_off_calls;
 	bool audio;
 	bool led[2];
@@ -108,11 +110,11 @@ static bool r_rx(uint32_t hz, radio_bw_t bw, const subtone_t *t)
 }
 static bool r_tx(uint32_t hz, radio_bw_t bw, uint8_t p, const subtone_t *t)
 {
-	(void)bw;
-	(void)p;
 	(void)t;
 	hw.tx_calls++;
 	hw.tx_hz = hz;
+	hw.tx_power = p;
+	hw.tx_bw = bw;
 	return true;
 }
 static void r_tx_off(void) { hw.tx_off_calls++; hw.tone_hz = 0; hw.tail_on = false; }
@@ -4990,8 +4992,56 @@ static void test_host_audio(void)
 	run(500);
 }
 
+// N8 (radioFeaturesN8Test: CONFIG_FREIFUNK and CONFIG_MIC_METER on): on a licence-free channel the power is free up to
+// the band's limit, and the microphone level shows while the user talks
+static void test_n8_power_and_mic(void)
+{
+#if CONFIG_FREIFUNK && CONFIG_MIC_METER
+	static const char *const mw[] = { "100mW", "500mW", "1W", "2.5W", "5W" };
+	const char *const *names = board.power_names;
+	uint8_t count = board.power_count, def = board.power_default;
+	board.power_names = mw;
+	board.power_count = 5;
+	board.power_default = 2;
+	start();
+	req(RREQ_VFO_SET, 438500000);
+	CHECK(sm.view.power == 2);			// the default, 1 W
+	req(RREQ_VFO_SET, 446006250);			// PMR446 channel 1
+	CHECK(sm.view.power == 1);			// shown and sent as 500 mW
+	req(RREQ_POWER, 1);
+	CHECK(sm.view.power == 0);			// the key wraps at the limit: 100 mW
+	req(RREQ_PTT, 1);
+	CHECK(sm.view.state == RS_TX && hw.tx_power == 0 && hw.tx_bw == RADIO_BW_12K5);
+	hw.mic = 80;
+	run(100);
+	CHECK(sm.view.mic_level == 80);			// the mic meter follows the microphone
+	req(RREQ_PTT, 0);
+	run(1000);
+	CHECK(sm.view.state != RS_TX && sm.view.mic_level == 0);
+	hw.mic = 0;
+	req(RREQ_POWER, 1);
+	CHECK(sm.view.power == 1);
+	req(RREQ_VFO_SET, 149025000);			// Freenet channel 1: up to 1 W
+	req(RREQ_POWER, 1);
+	CHECK(sm.view.power == 2);
+	req(RREQ_PTT, 1);
+	CHECK(sm.view.state == RS_TX && hw.tx_power == 2);
+	req(RREQ_PTT, 0);
+	run(1000);
+	req(RREQ_POWER, 1);
+	CHECK(sm.view.power == 0);			// and no higher
+	req(RREQ_VFO_SET, 438500000);
+	req(RREQ_POWER, -1);
+	CHECK(sm.view.power == 4);			// elsewhere every level
+	board.power_names = names;
+	board.power_count = count;
+	board.power_default = def;
+#endif
+}
+
 int main(void)
 {
+	test_n8_power_and_mic();
 	test_scan_engine();
 	test_battery_module();
 	test_beep_module();

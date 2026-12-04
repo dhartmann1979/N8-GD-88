@@ -117,6 +117,41 @@ Stufe darunter. Ohne diesen Schritt sendet das Gerät auf einem solchen Kanal mi
 Auf den Freifunk-Kanälen ist die Leistung bis zur Grenze frei wählbar: PMR446 100 mW oder 500 mW, Freenet 100 mW,
 500 mW oder 1 W.
 
+### Bandplan & Relais: Kanäle erzeugen
+
+*Codeplug › Bandplan & Relais* macht aus Bandplan und Relaislisten fertige Kanäle, analog und digital.
+
+1. **Betriebsart wählen.** „Nur hören“ legt alle Amateurfunk-Kanäle als „Nur RX“ an: Du hörst Relais und Simplex, das
+   Gerät sendet dort nicht. „Amateurfunk“ legt sie zum Senden an, mit Ablage, CTCSS, Color Code und Zeitschlitz; dafür
+   brauchst du ein Rufzeichen.
+2. **Kanalvorlagen** aus dem Bandplan ankreuzen und „In den Codeplug“:
+
+   | Vorlage | Inhalt |
+   |---|---|
+   | 2 m FM-Simplex | 145,2125–145,5875 MHz im 12,5-kHz-Raster, Anruf 145,500 |
+   | 70 cm FM-Simplex | 433,400–433,5875 MHz, Anruf 433,500 |
+   | DMR-Simplex | DV-Anruf 145,375 und 433,450, DMR-Simplex 433,6125–433,6875 (TG 99, CC 1, TS 1) |
+   | 2 m Relais-Raster | 145,600–145,7875 MHz, Ablage −600 kHz |
+   | 70 cm Relais-Raster | 438,650–439,425 MHz, Ablage −7,6 MHz |
+   | Nur hören | APRS 144,800 und ISS 145,800 |
+
+3. **Relais** laden, filtern (Land, Bundesland, Band, FM/DMR, Suche), ankreuzen und „in den Codeplug“:
+   - **DMR-Relais (RadioID.net):** weltweit rund 11 000, in Deutschland rund 750, mit Color Code und den
+     Sprechgruppen je Zeitschlitz. Pro Relais entstehen zwei Kanäle (TS1, TS2); die erste Sprechgruppe des
+     Zeitschlitzes wird als Kontakt angelegt und als Ziel eingetragen.
+   - **N8schicht-Liste:** die Relais aus dem Repository n8schicht.
+   - **Datei:** CHIRP-CSV (FM-Relais mit Ablage und CTCSS) oder eine JSON-Datei mit einer Liste „relais“.
+
+   FM-Relais gibt es nur über eine Datei. repeatermap.de vergibt den Zugang zu seiner Schnittstelle als Token auf
+   Anfrage; einen direkten Abruf hat das CPS deshalb noch nicht.
+4. Mit „Zonen anlegen“ kommt jede Vorlage in eine eigene Zone, Relais in „Relais“ (bei mehr als 80 Kanälen
+   „Relais 2“ und so weiter).
+
+Darunter steht der Bandplan für 2 m, 70 cm, PMR446 und Freenet zum Nachschlagen; gelb markiert ist, was nichts für
+FM- und DMR-Betrieb ist.
+
+![Bandplan & Relais](../../screenshots/cps-bandplan.png)
+
 ### Sprechgruppen aus der N8schicht-Liste
 
 *Codeplug › Kontakte › Sprechgruppen-Liste* lädt die Liste aus dem Repository
@@ -224,9 +259,12 @@ Die Firmware schützt diese Bänder selbst, egal was im Codeplug steht:
 | zwischen den Kanälen | gar nicht |
 | alles andere | wie gewohnt; mit **Freifunk-Modus** gar nicht |
 
-Den Freifunk-Modus schaltest du am Funkgerät ein: *Einstellungen › Sprechen & Hören › Freifunk-Modus*. Dann sendet
-das GD-88 nur noch auf PMR446 und Freenet – praktisch für Geräte, die ohne Amateurfunk-Zulassung genutzt werden.
-Empfangen geht immer überall.
+Den Freifunk-Modus schaltest du am Funkgerät ein: im Menü die Kachel **Betriebsart** (oder *Einstellungen › Sprechen &
+Hören › Freifunk-Modus*). Dann sendet das GD-88 nur noch auf PMR446 und Freenet – praktisch für Geräte, die ohne
+Amateurfunk-Zulassung genutzt werden. Die Statuszeile zeigt dann FREI.
+
+**Amateurfunk hören im Freifunk-Modus:** Empfangen geht immer überall. Mit *Codeplug › Bandplan & Relais* und der
+Betriebsart „Nur hören“ legst du Relais und Simplex-Kanäle als reine Empfangskanäle an (siehe Abschnitt 5).
 
 ![Freifunk-Kanäle](../../screenshots/cps-freifunk.png)
 ![Freifunk-Modus am Gerät](../../screenshots/firmware/freifunk_modus.png)
@@ -238,22 +276,42 @@ Empfangen geht immer überall.
 - **Zweikanal:** SK1 (über PTT) wechselt zwischen A und B, lang gedrückt schaltet Zweikanal-Betrieb ein und aus.
 - **Über:** *Einstellungen › Erweitert › Über* zeigt Version, Build und Lizenz.
 
-### Startbildschirm: Leistung und S-Meter
+### Startbildschirm
 
-In der Zeile unter der Frequenz steht die Leistung jetzt als Abzeichen: vier Balken (je mehr, desto höher die Stufe)
-und die Leistung in Watt. Ist die Leistung nur vorübergehend geändert, ist das Abzeichen gelb mit Punkt davor, auf der
-höchsten Stufe rot.
+Der Startbildschirm ist wie die Anzeige eines Funkgeräts aufgebaut, in den Farben der N8schicht:
+
+| Bereich | Was er zeigt |
+|---|---|
+| Statuszeile oben | Zustand (RUHE, RX, TX), Betriebsart FM/DMR, **AFU** oder **FREI** (Freifunk-Modus), GPS-Schüssel mit der **Zahl der Satelliten**, Feldstärke, Akku |
+| Kanal | Zone und Platz in der Zone, Kanalnummer und Name groß, darunter Frequenz oder Sprechziel |
+| Abzeichen | Ton, Bandbreite, Zeitschlitz und Color Code als Felder; die **Leistung** mit vier Balken und der Wattzahl (gelb mit Punkt: vorübergehend geändert, rot: höchste Stufe) |
+| Messfeld unten | ein Balkenmesser mit Skala, je nachdem was das Gerät gerade tut (siehe unten) |
+
+Die GPS-Zahl zeigt die Satelliten des Fix. Solange das Gerät noch sucht, steht dort gelb, wie viele es sieht.
+
+**Das Messfeld** wechselt von selbst:
+
+| Anzeige | Wann | Skala |
+|---|---|---|
+| **S** | immer, wenn nichts anderes gilt; im Leerlauf grau, beim Empfang farbig | S-Stufen nach IARU (S9 = −93 dBm, 6 dB je Stufe): grün bis S9, gelb +10/+20 dB, rot +40 dB |
+| **BER** | bei einem DMR-Ruf | Bitfehlerrate der Sprache von 10 % (links) bis 0,01 % (rechts). Grün unter 1 %, gelb bis etwa 5 %, rot darüber. Rechts der Wert, etwa 0,3 % |
+| **MIC** | beim Senden mit eigener Stimme (Einkanal-Anzeige) | Mikrofonpegel in dB unter Vollaussteuerung. Blau ist gut, gelb laut, rot übersteuert |
+
+Die Bitfehlerrate misst die Firmware an der Fehlerkorrektur der Sprachrahmen. Sie sagt mehr über die Verständlichkeit
+als die Feldstärke: Ein starkes, aber gestörtes Signal hat viele Balken im S-Meter und wenige bei BER.
 
 Die **Leistungstaste** (SK3) schaltet durch die fünf Stufen 100 mW, 500 mW, 1 W, 2,5 W und 5 W. Auf einem
 PMR446-Kanal schaltet sie nur zwischen 100 mW und 500 mW, auf einem Freenet-Kanal zwischen 100 mW, 500 mW und 1 W.
 
-Beim Empfang zeigt das S-Meter die Feldstärke in **S-Stufen** nach IARU (S9 = −93 dBm, 6 dB je Stufe): neun grüne
-Segmente bis S9, danach gelb +10 und +20 dB und rot ab +40 dB. Rechts steht der Wert (S7, S9, S9+22), daneben
-klein „dBm“, wenn Platz ist.
+BER- und MIC-Anzeige sind im Simulator geprüft, am Gerät noch nicht.
 
-| Leistung, vorübergehend auf 5 W | Empfang mit S-Meter |
+| Ruhe (FM) | DMR-Ruf mit BER | Senden mit MIC-Pegel |
+|---|---|---|
+| ![Start](../../screenshots/firmware/home_fm.png) | ![BER](../../screenshots/firmware/empfang_ber.png) | ![MIC](../../screenshots/firmware/senden_mic.png) |
+
+| Leistung, vorübergehend auf 5 W | GPS mit Satellitenzahl |
 |---|---|
-| ![Leistung](../../screenshots/firmware/home_leistung.png) | ![S-Meter](../../screenshots/firmware/empfang_smeter.png) |
+| ![Leistung](../../screenshots/firmware/home_leistung.png) | ![GPS](../../screenshots/firmware/home_gps.png) |
 
 ### Display-Variante von Hand wählen
 
@@ -279,7 +337,7 @@ dasselbe falsche Bild wie vorher. Zum Flashen musst du ihn nicht lesen können: 
 
 ### 9.1 Das N8-Menü
 
-Die linke Softtaste (**Menü/OK**) öffnet das Menü. Es ist ein **Icon-Menü** wie beim Original: zehn Kacheln in vier
+Die linke Softtaste (**Menü/OK**) öffnet das Menü. Es ist ein **Icon-Menü** wie beim Original: elf Kacheln in vier
 Spalten mit großem Symbol, Nummer oben links und Namen darunter. Die gewählte Kachel ist blau hinterlegt. Jede Seite mit
 Titel trägt oben den N8-Banner mit Mondsichel-Logo, darunter eine Linie in N8-Blau. Einstellungen, Werkzeuge und die
 Aktionen auf einem Kontakt sind Listen mit einem Symbol vor jedem Eintrag. Passt ein Text neben dem Symbol nicht ganz,
@@ -292,9 +350,14 @@ zeigt die Liste keine Symbole, damit nichts gekürzt wird.
 | 0–9 | Eintrag mit dieser Nummer direkt öffnen |
 | Zurück (rechte Softtaste) | eine Ebene zurück, lang gedrückt zum Startbildschirm |
 
+Die letzte Kachel, **Betriebsart**, schaltet mit einem Druck auf OK zwischen **Amateurfunk** (alle Bänder) und
+**Freifunk** (senden nur auf PMR446 und Freenet) um. Ihr Symbol und das Kürzel AFU/FREI in der Statuszeile zeigen, was
+gilt. Hören geht in beiden Betriebsarten überall.
+
 | | |
 |---|---|
-| ![Icon-Menü](../../screenshots/firmware/menu.png) | ![Icon-Menü, Ziel TG/PC gewählt](../../screenshots/firmware/menu_unten.png) |
+| ![Icon-Menü](../../screenshots/firmware/menu.png) | ![Icon-Menü, Betriebsart gewählt](../../screenshots/firmware/menu_unten.png) |
+| ![Betriebsart auf Freifunk umgeschaltet](../../screenshots/firmware/betriebsart.png) | |
 | ![Einstellungen](../../screenshots/firmware/einstellungen.png) | ![Werkzeuge](../../screenshots/firmware/werkzeuge.png) |
 
 **Der Menübaum:**

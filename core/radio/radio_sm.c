@@ -183,6 +183,12 @@ static void step_update(radio_sm_t *sm)
 static void changed(radio_sm_t *sm)
 {
 	step_update(sm);	// every change that can move the width comes here
+	// N8: and every change that can move the transmit frequency onto a licence-free channel, where no level is above
+	// the band's limit (radio_power_top): the view's power is what goes out
+	int top = radio_power_top(sm->view.ch.tx_hz);
+	if (top >= 0 && sm->view.power > (uint8_t)top) {
+		sm->view.power = (uint8_t)top;
+	}
 	sm->serial++;
 }
 
@@ -1685,6 +1691,17 @@ static void tx_timer(radio_sm_t *sm, uint32_t now_ms)
 		changed(sm);
 	}
 	sm->view.tx_elapsed_ms = elapsed;
+#if CONFIG_MIC_METER
+	// N8: the mic meter, for the user's own voice only. A step of 4 is a segment of the meter
+	if (board.power != NULL && board.power->mic_level != NULL && !sm->view.tx_auto && !sm->view.aprs_tx) {
+		uint8_t level = board.power->mic_level();
+		int d = (int)level - (int)sm->view.mic_level;
+		if (d >= 4 || d <= -4 || (level == 0 && sm->view.mic_level != 0)) {
+			sm->view.mic_level = level;
+			changed(sm);
+		}
+	}
+#endif
 	uint16_t tot = sm->view.tot_s, warn = sm->set.tot_warn_s;
 	if (tot != 0 && warn != 0 && tot > warn && !sm->tot_warned && elapsed >= (uint32_t)(tot - warn) * 1000u) {
 		sm->tot_warned = true;
@@ -2416,6 +2433,7 @@ static void dmr_publish(radio_sm_t *sm, uint32_t now_ms)
 		d->rssi_dbm = cv->rssi_dbm;	// an RX call without a modem level gets the held one at the next poll
 	}
 	d->call_ms = cv->call_ms;
+	d->ber_e4 = CONFIG_DMR_BER ? cv->ber_e4 : 0xFFFFu;
 	if (cv->last_heard_ms != 0) {
 		copy_call(sm, &cv->last_heard, &d->last, now_ms);
 		d->last_ms = cv->last_heard_ms;
@@ -2474,6 +2492,7 @@ static void dmr_follow(radio_sm_t *sm, uint32_t now_ms)
 		sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
 		sm->view.tx_deny = TXDENY_NONE;
 		sm->view.tx_elapsed_ms = 0;
+		sm->view.mic_level = 0;
 		sm->tx_start_ms = now_ms;
 		sm->tot_warned = false;
 		sm->view.tot_warning = false;
@@ -2724,6 +2743,7 @@ static void dmr_ptt_down(radio_sm_t *sm, uint32_t now_ms)
 	sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
 	sm->view.tx_deny = TXDENY_NONE;
 	sm->view.tx_elapsed_ms = 0;
+	sm->view.mic_level = 0;
 	sm->tx_start_ms = now_ms;
 	changed(sm);
 #if CONFIG_DMR_GPS
@@ -6765,6 +6785,7 @@ static void air_key(radio_sm_t *sm, uint32_t now_ms, uint32_t hz)
 	sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
 	sm->view.tx_deny = TXDENY_NONE;
 	sm->view.tx_elapsed_ms = 0;
+	sm->view.mic_level = 0;
 	sm->tx_start_ms = now_ms;
 	outputs(sm);
 	if (!key_tx(sm, hz, RADIO_BW_12K5, sm->view.power, &none)) {
@@ -7073,6 +7094,7 @@ static void ptt_down(radio_sm_t *sm, uint32_t now_ms)
 	sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
 	sm->view.tx_deny = TXDENY_NONE;
 	sm->view.tx_elapsed_ms = 0;
+	sm->view.mic_level = 0;
 	sm->tx_start_ms = now_ms;
 	outputs(sm);
 	const channel_t *ch = &sm->view.ch;
@@ -7636,6 +7658,7 @@ static void bench_key(radio_sm_t *sm, uint16_t max_ms, uint32_t now_ms)
 	sm->view.tx_auto = true;
 	sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
 	sm->view.tx_elapsed_ms = 0;
+	sm->view.mic_level = 0;
 	sm->tx_start_ms = now_ms;
 	outputs(sm);
 	changed(sm);
@@ -10017,6 +10040,12 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 #endif
 	sm->view.rssi_dbm = rssi_held(sm, st.rssi_dbm);
 	sm->view.noise = st.noise;
+#if CONFIG_MIC_METER
+	if (sm->view.state != RS_TX && sm->view.mic_level != 0) {	// N8: the mic meter rests once the transmission ended
+		sm->view.mic_level = 0;
+		changed(sm);
+	}
+#endif
 #if CONFIG_DMR
 	// The modem may not report a level per burst: then the call's level is the held one while a call is heard. A
 	// finished call keeps its last value (dmr_publish leaves it alone once the stack's own is 0 and the state is idle).

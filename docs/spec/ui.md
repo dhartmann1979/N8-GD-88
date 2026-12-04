@@ -404,6 +404,26 @@ characters (`tools/cjkfont.py`). It needs an advance width and row pitch of its 
 screen that draws words needs checking at the new pitch. The generated 16x16 face is cropped there and cannot be
 reused, so a board with such a panel keeps `CONFIG_LANG_ZH` unsupported until a face with a suitable license exists.
 
+### 2.6 N8 Home (`CONFIG_N8_HOME`)
+
+On a color display 200 px wide and more, with the room for it, Home and the DMR call screen end in a meter panel
+(`n8_meter_panel`, `core/ui/ui_screens.c`): a label, a row of segments with its scale, and the reading.
+
+| Meter | Shown | Source | Scale |
+|---|---|---|---|
+| MIC | `RS_TX` with the user's voice (not `tx_auto`, not APRS), on a radio that measures its microphone | `radio_view_t.mic_level`, 0..100 (`hal_power_t.mic_level`, `CONFIG_MIC_METER`) | 14 segments of 4 from 44; amber from the 12th, red from the 14th; the reading in dB below full scale |
+| BER | a DMR call heard, once its rate is known | `radio_dmr_view_t.ber_e4`, errors per 10 000 bits, `0xFFFF` unknown (`core/dmr/call/dmr_ber.c`, `CONFIG_DMR_BER`) | 10 segments, a third of a decade each from 10 % to 0.01 %; green under 1 %, amber to 4.6 %, red above |
+| S | otherwise | `rssi_dbm` (the call's in a DMR call) | S1 to S9 at 6 dB a unit, S9 = -93 dBm, then +10, +20 and +40 dB; dim while nothing is heard |
+
+The bit error rate counts what the voice frames' error correction repaired: 47 protected bits a frame, a frame past
+correcting or lost as 7 errors, smoothed with a quarter of each burst. It is measured before any decryption.
+
+On a display 300 px wide and more the chips are tags on the line color. The status strip shows the operating mode
+after the mode word where it fits, `FREE` with Freifunk mode on and `HAM` with it off (`CONFIG_FREIFUNK`), and the
+satellite count right of the GPS icon: the satellites of the fix, or in amber those in view while it searches.
+
+The menu's last N8 entry, Operating mode, switches Freifunk mode with OK ([freifunk.md](freifunk.md)).
+
 ## 3. Key meanings
 
 The same on every screen (information-architecture.md, key maps 7.1 to 7.5):

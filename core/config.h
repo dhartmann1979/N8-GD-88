@@ -217,6 +217,16 @@
 #ifndef CONFIG_N8_HOME
 #define CONFIG_N8_HOME			1
 #endif
+// N8: the bit error rate of the DMR voice heard (dmr/call/dmr_ber.h), for Home's quality meter. The firmware:
+// config/features.mk (on); host tests: off, but dmrBerTest
+#ifndef CONFIG_DMR_BER
+#define CONFIG_DMR_BER			0
+#endif
+// N8: the microphone level while transmitting (radio_view_t.mic_level), for Home's mic meter, on a radio that
+// measures it (hal_power_t.mic_level). The firmware: config/features.mk (on)
+#ifndef CONFIG_MIC_METER
+#define CONFIG_MIC_METER		0
+#endif
 #ifndef CONFIG_FREIFUNK
 #define CONFIG_FREIFUNK			0	// the firmware: config/features.mk (on); host tests: off, but freifunkTest and uiSim
 #endif

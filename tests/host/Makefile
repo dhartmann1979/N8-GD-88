@@ -423,6 +423,12 @@ radioFeaturesTest: $(RFTEST) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dm
 		-DCONFIG_NET_USRP=1 -o $@ $(RFTEST) -lm
 
 # The same without CONFIG_DUAL_WATCH: only the debug link's dual watch, two channels of one zone, ended by PTT
+# N8: with the Freifunk lock, the mic meter and the voice bit error rate on, as the firmware has them: the power on the
+# licence-free channels and the mic level (test_n8_power_and_mic), and everything else unchanged
+TESTS   += radioFeaturesN8Test
+radioFeaturesN8Test: $(RFTEST) $(CORE)/dmr/call/dmr_ber.c $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(wildcard $(CORE)/usbaudio/*.h)
+	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_HOTSPOT=0 -DCONFIG_APRS=0 \
+		-DCONFIG_NET_USRP=1 -DCONFIG_FREIFUNK=1 -DCONFIG_MIC_METER=1 -DCONFIG_DMR_BER=1 -o $@ $(RFTEST) $(CORE)/dmr/call/dmr_ber.c -lm
 TESTS   += radioFeaturesTestNoDual
 radioFeaturesTestNoDual: $(RFTEST) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(wildcard $(CORE)/usbaudio/*.h)
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_HOTSPOT=0 -DCONFIG_APRS=0 \
@@ -532,7 +538,7 @@ boardBandTest: boardBandTest.c $(ROOT)/hal/board.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ boardBandTest.c
 
 run: run-core
-run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
+run-core: radioFeaturesN8Test radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25 radioCoreTestP25T radioCoreTestNxdn radioCoreTestP25Nxdn radioCoreTestAprs radioCoreTestAprsDmr radioFeaturesTest radioFeaturesTestNoDual roamTest radioListenBandsTest inputTest switchFollowTest aprsRadioTest quadratureTest serialmicTest miclevelTest resampleTest \
           rx2LinkTest rx2DmrTest dlMemTest keyassignTest volumePotTest powerSwitchTest powerKeyTest boardBandTest batteryTest afskTonegenTest
 	./aprsRadioTest
 	./afskTonegenTest
@@ -547,6 +553,7 @@ run-core: radioCoreTest radioCoreTestNoVfoDmr radioCoreTestNoAm radioCoreTestP25
 	./radioCoreTestAprsDmr
 	./radioFeaturesTest
 	./radioFeaturesTestNoDual
+	./radioFeaturesN8Test
 	./roamTest
 	./radioListenBandsTest
 	./inputTest
@@ -582,12 +589,20 @@ run: run-freifunk
 run-freifunk: freifunkTest
 	./freifunkTest
 .PHONY: run-freifunk
+# N8: the DMR voice bit error rate (core/dmr/call/dmr_ber.h)
+TESTS += dmrBerTest
+dmrBerTest: dmrBerTest.c $(CORE)/dmr/call/dmr_ber.c $(CORE)/dmr/call/dmr_ber.h $(CORE)/dmr/ambe/ambeFec.c
+	$(CC) $(CFLAGS) -Wshadow -o $@ dmrBerTest.c $(CORE)/dmr/call/dmr_ber.c $(CORE)/dmr/ambe/ambeFec.c
+run: run-dmr-ber
+run-dmr-ber: dmrBerTest
+	./dmrBerTest
+.PHONY: run-dmr-ber
 # N8: the highest power level a channel may use (core/radio/power_top.h)
 TESTS += powerTopTest powerTopHighTest
 powerTopTest: powerTopTest.c $(CORE)/radio/freifunk.c $(CORE)/radio/power_top.h
-	$(CC) $(CFLAGS) $(FLASH_HAL) -o $@ powerTopTest.c $(CORE)/radio/freifunk.c
+	$(CC) $(CFLAGS) $(FLASH_HAL) -DCONFIG_FREIFUNK=1 -o $@ powerTopTest.c $(CORE)/radio/freifunk.c
 powerTopHighTest: powerTopTest.c $(CORE)/radio/freifunk.c $(CORE)/radio/power_top.h
-	$(CC) $(CFLAGS) $(FLASH_HAL) -DPOWER_HIGH -o $@ powerTopTest.c $(CORE)/radio/freifunk.c
+	$(CC) $(CFLAGS) $(FLASH_HAL) -DCONFIG_FREIFUNK=1 -DPOWER_HIGH -o $@ powerTopTest.c $(CORE)/radio/freifunk.c
 run: run-power-top
 run-power-top: powerTopTest powerTopHighTest
 	./powerTopTest

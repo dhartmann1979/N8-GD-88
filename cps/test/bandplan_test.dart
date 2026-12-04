@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Die N8schicht
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:n8_gd88_cps/src/bandplan.dart';
+import 'package:n8_gd88_cps/src/codeplug.dart';
+
+Codeplug empty() => Codeplug();
+
+void main() {
+  test('Vorlagen: Raster und Anrufkanäle', () {
+    final t = {for (final x in planTemplates()) x.id: x};
+    final s2 = t['2m-simplex']!.channels;
+    expect(s2.first.rxHz, 145212500);
+    expect(s2.last.rxHz, 145587500);
+    expect(s2.length, 31);
+    expect(s2.firstWhere((c) => c.rxHz == 145500000).name, 'Anruf 145.500');
+    expect(s2.every((c) => c.txHz == c.rxHz && !c.dmr), isTrue);
+    final r2 = t['2m-relais']!.channels;
+    expect(r2.first.rxHz, 145600000);
+    expect(r2.first.txHz, 145000000);
+    expect(r2.length, 16);
+    final r70 = t['70cm-relais']!.channels;
+    expect(r70.first.txHz, 438650000 - 7600000);
+    expect(r70.last.rxHz, 439425000);
+    final dv = t['dmr-simplex']!.channels;
+    expect(dv.every((c) => c.dmr && c.talkgroup == 99 && c.colorCode == 1), isTrue);
+    expect(t['hoeren']!.channels.every((c) => c.txHz == 0), isTrue);
+    for (final x in planTemplates()) {
+      for (final c in x.channels) {
+        expect(c.name.length, lessThanOrEqualTo(16), reason: c.name);
+      }
+    }
+    // Bandplan: jeder Abschnitt in sich richtig
+    for (final s in bandPlan) {
+      expect(s.loHz, lessThan(s.hiHz));
+    }
+  });
+
+  test('RadioID-Format und N8schicht-Liste', () {
+    const json = '{"rptrs":[{"callsign":"DB0BRO","city":"Brocken","state":"Sachsen-Anhalt","country":"Germany",'
+        '"frequency":"439.13750","color_code":1,"offset":"-7.600","ipsc_network":"BM","talkgroups":['
+        '{"talkgroup":920,"description":"DL, OE, HB9","timeslot":1},{"talkgroup":2620,"description":"Sachsen-Anhalt","timeslot":2}]}]}';
+    final r = parseRepeaterFile(json).single;
+    expect(r.call, 'DB0BRO');
+    expect(r.rxHz, 439137500);
+    expect(r.txHz, 431537500);
+    expect(r.dmr, isTrue);
+    expect(r.band, '70 cm');
+    final ch = r.channels();
+    expect(ch.map((c) => c.name), ['DB0BRO TS1', 'DB0BRO TS2']);
+    expect(ch[0].talkgroup, 920);
+    expect(ch[1].talkgroup, 2620);
+    expect(ch[1].timeslot, 2);
+    final n8 = parseRptrs(File('assets/n8_repeaters.json').readAsStringSync());
+    expect(n8, isNotEmpty);
+    expect(n8.every((x) => x.rxHz > 100000000), isTrue);
+  });
+
+  test('CHIRP-CSV und Relais-JSON', () {
+    const csv = 'Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip,Comment\n'
+        '0,DB0XYZ,145.750000,-,0.600000,Tone,123.0,88.5,023,NN,FM,12.50,,Melle\n'
+        '1,DB0ABC,438.950000,-,7.600000,,88.5,88.5,023,NN,FM,25.00,,\n'
+        '2,DSTAR,439.500000,-,7.600000,,88.5,88.5,023,NN,DV,25.00,,\n';
+    final r = parseRepeaterFile(csv);
+    expect(r.length, 2);
+    expect(r[0].rxHz, 145750000);
+    expect(r[0].txHz, 145150000);
+    expect(r[0].tone, '123.0');
+    expect(r[1].tone, '');
+    expect(r[0].channels().single.name, 'DB0XYZ Melle');
+    const j = '{"relais":[{"call":"DB0MEL","qth":"Melle","tx":145.6375,"rx":145.0375,"mode":"FM","ctcss":"88.5"},'
+        '{"call":"DB0ATV","qth":"x","tx":1291.0,"rx":1276.0,"mode":"ATV"}]}';
+    final m = parseRepeaterFile(j).single;
+    expect(m.rxHz, 145637500);
+    expect(m.txHz, 145037500);
+    expect(m.tone, '88.5');
+  });
+
+  test('In den Codeplug: nur hören, Sprechgruppen, Zonen', () {
+    final cp = empty();
+    final t = {for (final x in planTemplates()) x.id: x};
+    final a = addPlanChannels(cp, t['dmr-simplex']!.channels, listenOnly: true, zone: 'DMR-Simplex');
+    expect(a.length, 9);
+    expect(cp.channels.every((c) => c.rxOnly && c.dmr), isTrue);
+    expect(cp.contacts.single.id, 99); // eine Sprechgruppe, einmal angelegt
+    expect(cp.channels.every((c) => c.txContact == cp.contacts.single.number), isTrue);
+    expect(cp.zones.single.channels.length, 9);
+    // Noch einmal: nichts doppelt
+    expect(addPlanChannels(cp, t['dmr-simplex']!.channels, listenOnly: true, zone: 'DMR-Simplex'), isEmpty);
+    // Mit Zeugnis: zum Senden, mit Ablage; „nur hören“-Kanäle bleiben es
+    final b = addPlanChannels(cp, t['2m-relais']!.channels, listenOnly: false);
+    final c0 = cp.channels.firstWhere((c) => c.number == b.first);
+    expect(c0.rxOnly, isFalse);
+    expect(c0.txHz, c0.rxHz - 600000);
+    addPlanChannels(cp, t['hoeren']!.channels, listenOnly: false);
+    expect(cp.channels.firstWhere((c) => c.name == 'ISS 145.800').rxOnly, isTrue);
+    // Mehr als eine Zone voll: die Fortsetzung heißt „Name 2“
+    final many = [for (var i = 0; i < 100; i++) PlanChannel('K$i', 438000000 + 12500 * i, 438000000 + 12500 * i)];
+    addPlanChannels(cp, many, listenOnly: true, zone: 'Viele');
+    expect(cp.zones.firstWhere((z) => z.name == 'Viele').channels.length, 80);
+    expect(cp.zones.firstWhere((z) => z.name == 'Viele 2').channels.length, 20);
+  });
+}

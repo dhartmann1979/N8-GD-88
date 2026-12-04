@@ -1575,6 +1575,11 @@ msgid "Talk target TG/PC"
 msgstr "通话目标 TG/PC"
 
 #: core/ui/ui_menus.c
+msgctxt "HUB_ROW_OPMODE"
+msgid "Operating mode"
+msgstr "工作模式"
+
+#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " 新建"
@@ -1585,9 +1590,29 @@ msgid "Scanning"
 msgstr "扫描中"
 
 #: core/ui/ui_menus.c
+msgctxt "OPMODE_VALUE_FREIFUNK"
+msgid "Freifunk"
+msgstr "Freifunk"
+
+#: core/ui/ui_menus.c
+msgctxt "OPMODE_VALUE_HAM"
+msgid "Amateur radio"
+msgstr "业余无线电"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_CHANNELS_NOT_IN_BUILD"
 msgid "Channels: not in this build"
 msgstr "信道：本版本无"
+
+#: core/ui/ui_menus.c
+msgctxt "OPMODE_TOAST_FREIFUNK"
+msgid "Freifunk: PMR446 and Freenet only"
+msgstr "Freifunk: PMR446/Freenet"
+
+#: core/ui/ui_menus.c
+msgctxt "OPMODE_TOAST_HAM"
+msgid "Amateur radio: all bands"
+msgstr "业余无线电：所有频段"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_0_9_OPEN_BACK"
@@ -4798,6 +4823,16 @@ msgstr "空闲"
 msgctxt "TOP_STATE_NO_TX"
 msgid "NO TX"
 msgstr "禁发"
+
+#: core/ui/ui_screens.c
+msgctxt "TOP_CHIP_FREIFUNK"
+msgid "FREE"
+msgstr "FREE"
+
+#: core/ui/ui_screens.c
+msgctxt "TOP_CHIP_HAM"
+msgid "HAM"
+msgstr "业余"
 
 #: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"

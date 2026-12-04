@@ -2678,6 +2678,18 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		ui_st.unread = unread;
 		dirty = true;
 	}
+#if CONFIG_FREIFUNK
+	// N8: the strip's operating mode, once a second (the setting can change from the menu, the hub or a host)
+	static uint32_t opmode_checked;
+	if (now - opmode_checked >= 1000u || opmode_checked == 0) {
+		opmode_checked = now != 0 ? now : 1;
+		bool ff = ui_svc_setting_get(UI_SET_FREIFUNK) != 0;
+		if (ff != ui_st.freifunk) {
+			ui_st.freifunk = ff;
+			dirty = true;
+		}
+	}
+#endif
 #if CONFIG_GPS
 	// The GPS icon, once a second: fitted (a module is detected after start-up), off or on as the position service
 	// was last told (the menu, the debug link), then a fix or not (a fix counts for a minute: position.md)
@@ -2686,10 +2698,14 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		gps_checked = now;
 		ui_position_t p;
 		uint8_t pw = ui_svc_gps_power();
+		memset(&p, 0, sizeof p);
 		uint8_t gps = pw == UI_GPS_POWER_NONE ? UI_GPS_NONE : pw == UI_GPS_POWER_OFF ? UI_GPS_OFF :
 			      ui_svc_position(&p) && p.fix ? UI_GPS_FIX : UI_GPS_SEARCH;
-		if (gps != ui_st.gps) {
+		// N8: the count beside the icon: the satellites of the fix, and while it searches those in view
+		uint8_t sats = gps == UI_GPS_FIX ? p.sats : gps == UI_GPS_SEARCH ? p.in_view : 0;
+		if (gps != ui_st.gps || sats != ui_st.gps_sats) {
 			ui_st.gps = gps;
+			ui_st.gps_sats = sats;
 			dirty = true;
 		}
 	}

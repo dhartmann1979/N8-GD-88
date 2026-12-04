@@ -14,6 +14,7 @@
 #endif
 #if CONFIG_SFR && CONFIG_SFR_DUALPATH_RX
 #include "dmr/ambe/ambeFec.h"
+#include "dmr/call/dmr_ber.h"
 #define SFR_DUALPATH_DEPTH	3	// bursts held: the repeat of the first comes 90 ms later, after the talker's next
 #endif
 
@@ -534,9 +535,27 @@ static void evq_reset(void)
 
 // --- RX side ---
 
+#if CONFIG_DMR_BER
+static dmr_ber_t ber;	// N8: of the call heard, published as view.ber_e4
+
+static void ber_publish(bool moved)
+{
+	if (moved) {
+		// The screen follows a move worth a meter step, not every burst
+		int d = (int)dmr_ber_quality(ber.e4) - (int)dmr_ber_quality(s.view.ber_e4);
+		if (d != 0 || s.view.ber_e4 == DMR_BER_UNKNOWN)
+			s.dirty = true;
+		s.view.ber_e4 = ber.e4;
+	}
+}
+#endif
+
 static void sink_lost(uint8_t frames)
 {
 	stats.rx_lost_frames += frames;
+#if CONFIG_DMR_BER
+	ber_publish(dmr_ber_lost(&ber, frames));
+#endif
 	TR_LOST(frames);
 	if (s.sink && s.sink->lost)
 		while (frames--)
@@ -703,6 +722,10 @@ static void rx_lc(const uint8_t lc[DMR_LC_BYTES], const dmr_burst_t *b, bool lat
 			stats.rx_calls_resumed++;
 		} else {
 			s.view.call_start_ms = now;
+#if CONFIG_DMR_BER
+			dmr_ber_reset(&ber);
+			s.view.ber_e4 = DMR_BER_UNKNOWN;
+#endif
 			stats.rx_calls++;
 			if (late)
 				stats.rx_late_entries++;
@@ -838,6 +861,9 @@ static void rx_play(const dmr_burst_t *b, uint32_t now, uint32_t slot)
 	bool pi = s.view.caller.pi_header;
 
 	memcpy(v, b->payload, DMR_VOICE_BYTES);
+#if CONFIG_DMR_BER
+	ber_publish(dmr_ber_voice(&ber, v));	// as it came off the air: the error correction is outside any encryption
+#endif
 	// A PI header: an MI-based scheme (docs/spec/gotchas.md 6.4) the static key hook can't undo, the crypt hook may.
 	// No key: never play the scrambled voice
 #if CONFIG_DMR_AES

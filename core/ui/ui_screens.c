@@ -533,6 +533,17 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 #if CONFIG_GPS
 		if (s->gps != UI_GPS_NONE) {
 			const gps_glyph_t *g = gps_glyph(bh + 1);
+#if CONFIG_N8_HOME
+			// N8: how many satellites, right of the dish: those of the fix, or in view while it searches
+			if (s->gps_sats != 0 && w >= 200) {
+				char n[4];
+				sb_init(&b, n, sizeof n);
+				sb_u32(&b, s->gps_sats > 99 ? 99 : s->gps_sats, 1);
+				rx -= gfx_text_width(f, n) + f->w / 2;
+				gfx_text(f, rx, ty, n, s->gps == UI_GPS_FIX ? sfg : swarn);
+				rx += f->w / 2 - 1;	// the count belongs to the icon: no gap between them
+			}
+#endif
 			rx -= g->w + f->w / 2;
 			gps_icon(rx, ty + f->ascent - g->h, g, s->gps, sfg);
 		}
@@ -579,6 +590,15 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	if (v->aprs_tx)
 		mw = "FM";
 	int lx = gfx_text(f, x, ty, mw, sfg);
+#if CONFIG_N8_HOME && CONFIG_FREIFUNK
+	// N8: the operating mode after it, where the strip has the room: FREI (Freifunk mode: licence-free channels only)
+	// or AFU (amateur radio)
+	{
+		const char *om = s->freifunk ? TR(TOP_CHIP_FREIFUNK, "FREE") : TR(TOP_CHIP_HAM, "HAM");
+		if (w >= 300 && strip_fits(f, lx, rx - 8 * f->w, om))
+			lx = gfx_text(f, lx + f->w, ty, om, s->freifunk ? swarn : sfg);
+	}
+#endif
 #if CONFIG_DUAL_WATCH
 	if (s->dual.on && !v->aprs_tx && strip_fits(f, lx, rx, TR(TOP_CHIP_DUAL, "DUAL")))
 		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_DUAL, "DUAL"), swarn);
@@ -1259,6 +1279,21 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 static void draw_chips_t3(const radio_view_t *v);
 #endif
 
+// A chip on the chips rows. N8 (CONFIG_N8_HOME), on a wide color display: a tag on the line color, as the power badge;
+// elsewhere the text. Returns x after it, with a gap
+static int chip_text(const font_t *f, int x, int y, const char *t, color_t c)
+{
+#if CONFIG_N8_HOME
+	if (gfx_width() >= 300 && ui_col.line != ui_col.fg && ui_col.line != ui_col.bg) {
+		int pad = f->w / 2, pw = gfx_text_width(f, t) + 2 * pad;
+		gfx_round_fill(x, y, pw, f->h, ui_col.line);
+		gfx_text(f, x + pad, y, t, c);
+		return x + pw + pad;
+	}
+#endif
+	return gfx_text(f, x, y, t, c) + f->w;
+}
+
 // The power on the chips rows, the temporary dot first. N8 (CONFIG_N8_HOME): a badge, four rising bars lit by the
 // level's place between the lowest and highest level, then the watts. Amber while changed from the channel's level,
 // the TX color at the top level. Returns x after it, with a gap
@@ -1374,17 +1409,17 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 			sb_tone(&b, &v->ch.rx_tone);
 		}
 	}
-	x = gfx_text(f, x, y, buf, tone_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = chip_text(f, x, y, buf, tone_temp ? ui_col.warn : ui_col.fg);
 	bool bw_temp = (v->temp & RADIO_TEMP_BW) != 0;
 	if (bw_temp)
 		x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-	x = gfx_text(f, x, y, v->ch.bw == RADIO_BW_25K ? "25k" : "12.5k", bw_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = chip_text(f, x, y, v->ch.bw == RADIO_BW_25K ? "25k" : "12.5k", bw_temp ? ui_col.warn : ui_col.fg);
 	x = chip_power(f, x, y, v, pw_temp);
 	sb_init(&b, buf, sizeof buf);
 	sb_str(&b, "SQ");
 	sb_u32(&b, v->squelch, 1);
-	if (x + gfx_text_width(f, buf) <= w)
-		gfx_text(f, x, y, buf, ui_col.fg);
+	if (x + gfx_text_width(f, buf) + f->w <= w)
+		chip_text(f, x, y, buf, ui_col.fg);
 }
 
 #if CONFIG_N8_HOME
@@ -1466,6 +1501,179 @@ static int meter_text(const font_t *f, int w, int y, int16_t dbm)
 	}
 	gfx_text(f, w - tw, y, buf, dbm >= S9_DBM ? ui_col.warn : ui_col.fg);
 	return tw;
+}
+
+// --- N8 meter panel ---
+// A panel across the bottom of Home and of the DMR call screen, as a transceiver's bar meter: a label on the N8 blue,
+// a row of segments with its scale over it, the reading at the right. What it shows follows what the radio does:
+// the microphone level while the user talks (MIC), the bit error rate of the DMR voice heard (BER), else the signal in
+// S units (S). Color displays with the room for it; elsewhere the screens keep their one-line meter
+enum { N8_METER_S, N8_METER_BER, N8_METER_MIC };
+
+static bool n8_panel_on;	// draw_activity: the panel under it shows the meter, so its own line doesn't
+
+static int n8_panel_h(void)
+{
+	return ui_layout.tiny->h + ui_layout.small->h + 7;
+}
+
+static bool n8_panel_fits(int room)
+{
+	return gfx_bpp() != 1 && gfx_width() >= 200 && room >= n8_panel_h();
+}
+
+static uint8_t n8_meter_kind(const radio_view_t *v)
+{
+	if (v->state == RS_TX && !v->tx_auto && !v->aprs_tx &&
+	    (v->mic_level != 0 || (board.power != NULL && board.power->mic_level != NULL)))
+		return N8_METER_MIC;
+#if CONFIG_DMR
+	if (v->ch.mode == RADIO_MODE_DMR && v->state == RS_RX && v->dmr.ber_e4 != 0xFFFFu &&
+	    (v->dmr.state == RDMR_RX || v->dmr.state == RDMR_RX_OTHER))
+		return N8_METER_BER;
+#endif
+	return N8_METER_S;
+}
+
+// A scale mark: text centered on x, kept inside lo .. hi. Marks are drawn left to right; one that would touch the mark
+// before it, or doesn't fit before hi, is left out. Returns its right edge, or lo when it was left out
+static int n8_scale(int x, int y, int lo, int hi, const char *t)
+{
+	const font_t *f = ui_layout.tiny;
+	int tw = gfx_text_width(f, t), tx = x - tw / 2;
+	if (tx < lo)
+		tx = lo;
+	if (tx + tw > hi)
+		return lo;
+	gfx_text(f, tx, y, t, ui_col.dim);
+	return tx + tw + f->w / 2;
+}
+
+static void n8_meter_panel(int y, const radio_view_t *v)
+{
+	const ui_layout_t *L = &ui_layout;
+	const font_t *f = L->small, *tf = L->tiny;
+	int w = gfx_width(), h = n8_panel_h();
+	uint8_t kind = n8_meter_kind(v);
+	bool live = v->state == RS_RX || v->state == RS_TX || v->monitor;
+	char val[16];
+	sbuf_t b;
+	sb_init(&b, val, sizeof val);
+
+	gfx_round_fill(0, y, w, h, ui_col.banner);
+	gfx_hline(1, y, w - 2, ui_col.focus);	// the N8 blue rule, as under the title banner
+
+	// What each meter shows: its segments, how many are lit, where they turn amber and red
+	int seg, lit, amber, red, gap_at = -1;
+	const char *label;
+	color_t on = ui_col.rx;
+	int16_t dbm = v->rssi_dbm;
+#if CONFIG_DMR
+	if (v->ch.mode == RADIO_MODE_DMR && v->dmr.rssi_dbm != 0 && v->state == RS_RX)
+		dbm = v->dmr.rssi_dbm;
+#endif
+	if (kind == N8_METER_MIC) {
+		// 0..100 in steps of about 0.7 dB, 100 full scale: a segment per 4 from 44 (-39 dB)
+		label = "MIC";
+		seg = 14;
+		lit = v->mic_level <= 44 ? 0 : (v->mic_level - 44 + 3) / 4;
+		amber = 11;
+		red = 13;
+		on = ui_col.focus;
+		int db10 = (100 - (int)v->mic_level) * 7;
+		if (v->mic_level == 0) {
+			sb_str(&b, "--");
+		} else {
+			sb_chr(&b, '-');
+			sb_u32(&b, (uint32_t)(db10 / 10), 1);
+			sb_str(&b, " dB");
+		}
+#if CONFIG_DMR
+	} else if (kind == N8_METER_BER) {
+		// The quality from the error rate, 10 % and worse empty, each segment a third of a decade better
+		uint16_t e4 = v->dmr.ber_e4;
+		uint8_t q = 0;
+		static const uint16_t step[] = { 1000, 464, 215, 100, 46, 22, 10, 5, 2, 1 };
+		for (unsigned i = 0; i < sizeof step / sizeof step[0]; i++)
+			if (e4 < step[i])
+				q = (uint8_t)(i + 1u);
+		label = "BER";
+		seg = 10;
+		lit = q < 1 ? 1 : q;	// a call that is heard shows, however bad
+		amber = red = seg;	// the whole bar takes one color, below
+		if (e4 < 10) {
+			sb_str(&b, "<0.1%");
+		} else {
+			sb_u32(&b, e4 / 100u, 1);
+			sb_chr(&b, '.');
+			sb_u32(&b, e4 % 100u / 10u, 1);
+			sb_chr(&b, '%');
+		}
+#endif
+	} else {
+		label = "S";
+		seg = 12;
+		gap_at = 9;
+		if (dbm < S9_DBM) {
+			lit = dbm < S9_DBM - 8 * S_UNIT_DB ? 0 : (dbm - (S9_DBM - 8 * S_UNIT_DB)) / S_UNIT_DB + 1;
+		} else {
+			lit = 9 + (dbm - S9_DBM >= 10) + (dbm - S9_DBM >= 20) + (dbm - S9_DBM >= 40);
+		}
+		amber = 9;
+		red = 11;
+		if (dbm == 0)
+			sb_str(&b, "--");
+		else
+			sb_s_unit(&b, dbm);
+	}
+
+	// The label, a tag on the N8 blue at the left; the reading at the right
+	int pad = f->w / 2, ly = y + 1 + (h - 1 - f->h) / 2;
+	int lw = gfx_text_width(f, "MIC") + 2 * pad;	// one width for all three, so the bar doesn't jump
+	gfx_round_fill(3, ly, lw, f->h, ui_col.focus);
+	gfx_text(f, 3 + (lw - gfx_text_width(f, label)) / 2, ly, label, ui_col.focus_fg);
+	int vw = gfx_text_width(f, "S9+60") + pad;
+	color_t vc = !live ? ui_col.dim : kind == N8_METER_S && dbm >= S9_DBM ? ui_col.warn :
+		kind == N8_METER_MIC && lit >= red ? ui_col.tx : ui_col.fg;
+	gfx_text(f, w - 3 - gfx_text_width(f, val), ly, val, vc);
+
+	// The bar between them, its scale over it
+	int bx = 3 + lw + f->w, bw = w - 3 - vw - bx;
+	int gap = gap_at >= 0 ? 3 : 0;
+	int pitch = (bw - gap) / seg;
+	if (pitch < 3)
+		return;
+	int sy = y + 3, by = sy + tf->h, bh = h - 3 - tf->h - 3;
+	for (int i = 0; i < seg; i++) {
+		int sx = bx + i * pitch + (gap_at >= 0 && i >= gap_at ? gap : 0);
+		color_t c = i >= red ? ui_col.tx : i >= amber ? ui_col.warn : on;
+		if (kind == N8_METER_BER)	// one color for the bar: good under 1 %, fair to 4.6 %, bad above
+			c = lit >= 4 ? ui_col.rx : lit >= 2 ? ui_col.warn : ui_col.tx;
+		if (i >= lit)
+			c = ui_col.line;
+		else if (!live)
+			c = ui_col.dim;	// the level on a quiet channel: there, but not a call
+		gfx_fill(sx, by, pitch - 1, bh, c);
+	}
+	// The scale: the mark at the end first, right aligned, then the others up to it
+	int end = bx + seg * pitch + gap;
+	const char *last = kind == N8_METER_S ? "+40" : kind == N8_METER_BER ? "0.01%" : "0";
+	int lw2 = gfx_text_width(tf, last), hi = end - lw2 - tf->w / 2, lo = bx;
+	gfx_text(tf, end - lw2, sy, last, ui_col.dim);
+	if (kind == N8_METER_S) {
+		static const char *const odd[] = { "1", "3", "5", "7", "9" };
+		for (int i = 0; i < 5; i++)
+			lo = n8_scale(bx + (2 * i) * pitch + pitch / 2, sy, lo, hi, odd[i]);
+		(void)n8_scale(bx + 10 * pitch + gap + pitch / 2, sy, lo, hi, "+20");
+	} else if (kind == N8_METER_BER) {
+		lo = n8_scale(bx, sy, lo, hi, "10%");
+		lo = n8_scale(bx + 3 * pitch, sy, lo, hi, "1%");
+		(void)n8_scale(bx + 6 * pitch, sy, lo, hi, "0.1%");
+	} else {
+		lo = n8_scale(bx + 2 * pitch, sy, lo, hi, "-30");	// -30.8 dB: level 56
+		lo = n8_scale(bx + 7 * pitch, sy, lo, hi, "-20");	// -19.6 dB: level 72
+		(void)n8_scale(bx + 11 * pitch, sy, lo, hi, "-10");	// -8.4 dB: level 88
+	}
 }
 #else
 // RX signal meter: segments for -120 .. -60 dBm
@@ -2007,10 +2215,10 @@ static void draw_chips_dmr(const radio_view_t *v, const ui_state_t *s)
 			sb_str(&b, GLYPH_DOT);
 		sb_str(&b, k ? "CC" : "TS");
 		sb_u32(&b, k ? (v->dmr.active ? v->dmr.cc : v->ch.color_code) : (v->dmr.ts ? v->dmr.ts : v->ch.timeslot), 1);
-		x = gfx_text(f, x, L->chips_y, buf, temp ? ui_col.warn : ui_col.fg) + f->w;
+		x = chip_text(f, x, L->chips_y, buf, temp ? ui_col.warn : ui_col.fg);
 	}
 	if (v->dmr.rmo)
-		x = gfx_text(f, x, L->chips_y, "Rpt", ui_col.fg) + f->w;	// a repeater channel; the signal bars show it heard
+		x = chip_text(f, x, L->chips_y, "Rpt", ui_col.fg);	// a repeater channel; the signal bars show it heard
 #if CONFIG_DMR_ROAMING
 	// Roaming here: Roam, Lock when locked to the site, amber Roam? when the site is weak (dmr-roaming.md 6.2)
 	if (v->roam.state != RROAM_STATE_OFF) {
@@ -2211,7 +2419,11 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 			sb_str(&b, TR(PART_OF, " of "));	// the time-out
 			sb_mmss(&b, v->tot_s);
 		}
-		call_line(L->small, y, buf, ui_col.fg);
+		y = call_line(L->small, y, buf, ui_col.fg);
+#if CONFIG_N8_HOME
+		if (n8_meter_kind(v) == N8_METER_MIC && n8_panel_fits(L->hint_y - y - 1))
+			n8_meter_panel(L->hint_y - n8_panel_h() - 1, v);	// N8: the microphone level
+#endif
 		ui_draw_hint(d->state == RDMR_TX_ENDING ? TR(CALL_HINT_FINISHING, "Finishing the call") :
 			TR(CALL_HINT_RELEASE_PTT, "Release PTT to stop"), false);
 		return;
@@ -2281,8 +2493,12 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 	if (y + L->small->h <= L->hint_y) {
 		int16_t dbm = d->rssi_dbm != 0 ? d->rssi_dbm : v->rssi_dbm;
 #if CONFIG_N8_HOME
-		int tw = meter_text(L->small, w, y, dbm);
-		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
+		if (n8_panel_fits(L->hint_y - y - 1)) {	// N8: the panel, with the voice's bit error rate once it is known
+			n8_meter_panel(L->hint_y - n8_panel_h() - 1, v);
+		} else {
+			int tw = meter_text(L->small, w, y, dbm);
+			draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
+		}
 #else
 		sb_init(&b, buf, sizeof buf);
 		sb_i32(&b, dbm);
@@ -2397,6 +2613,15 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 		}
 #endif
 #if CONFIG_N8_HOME
+		if (n8_panel_on) {	// the meter is in the panel below: the line says what is heard
+			gfx_text(big, 0, y, v->monitor && v->state != RS_RX ? TR(ACTIVITY_STATE_SQUELCH_OPEN, "Squelch open") :
+				TR(STATE_RECEIVING, "Receiving"), ui_col.rx);
+#if CONFIG_AIR
+			if (two && air_rx)
+				air_call_line(&ac, sm, y2);	// who calls, under it
+#endif
+			break;
+		}
 		int tw = meter_text(big, w, y, v->rssi_dbm);
 #else
 		sb_i32(&b, v->rssi_dbm);
@@ -2648,6 +2873,18 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 		draw_chips(v, s);
 		if (ui_layout.sep_y >= 0)
 			gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
+#if CONFIG_N8_HOME
+		// N8: the meter panel under the activity lines, where both fit
+		int ah = ui_layout.activity_h;
+		if (n8_panel_fits(ah - ui_layout.small->h - 2)) {
+			ui_layout.activity_h = ah - n8_panel_h() - 2;
+			n8_panel_on = true;
+			draw_activity(v, s);
+			n8_panel_on = false;
+			ui_layout.activity_h = ah;
+			n8_meter_panel(ui_layout.hint_y - n8_panel_h() - 1, v);
+		} else
+#endif
 		draw_activity(v, s);
 	}
 	ui_draw_banner(s);

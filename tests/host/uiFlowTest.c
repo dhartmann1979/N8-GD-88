@@ -1555,7 +1555,14 @@ static const flow_t flows_k[] = {
 	  "talk=3100 pos=4 screen=home", 1, false },
 	{ "N encoder: down a list", "ok", "enc+ enc+", "focus=Recent", 2, false },
 	{ "N encoder: back up a list", "ok enc+ enc+", "enc-", "focus=Messages", 1, false },
-#if CONFIG_N8_MENU
+#if CONFIG_N8_MENU && CONFIG_FREIFUNK
+	{ "N encoder: wraps up to the last row", "ok", "enc-", "focus=Operating_mode", 1, false },	// N8's last row
+	// N8: the operating mode row switches Freifunk mode with one press, and the strip says which
+	{ "N8 operating mode: OK switches to Freifunk", "ok enc-", "ok", "toast=Freifunk:_PMR446_and_Freenet_only screen=hub", 1,
+	  false },
+	// (the setting outlives a flow, so this one finds it on and leaves it off for the flows after it)
+	{ "N8 operating mode: and back", "ok enc-", "ok", "toast=Amateur_radio:_all_bands screen=hub", 1, false },
+#elif CONFIG_N8_MENU
 	{ "N encoder: wraps up to the last row", "ok", "enc-", "focus=Talk_target_TG/PC", 1, false },	// N8's last row
 #else
 	{ "N encoder: wraps up to the last row", "ok", "enc-", "focus=Settings", 1, false },
@@ -1592,9 +1599,14 @@ static const flow_t flows_f[] = {
 #endif
 	// No programmable keys: the Keys group ends at its three general rows (ui.md 3.1)
 #if CONFIG_N8_MENU
+#if CONFIG_FREIFUNK
+#define UP_OPMODE	" up"	// one more row under them: the operating mode
+#else
+#define UP_OPMODE	""
+#endif
 	// N8: GPS, dAPRS and TG/PC follow Settings in the menu
-	{ "F no key rows without keys", "ok up up up up ok up up up up up ok", "down down down", "focus=Long hides=Key_1", 3,
-	  false },
+	{ "F no key rows without keys", "ok up up up up" UP_OPMODE " ok up up up up up ok", "down down down",
+	  "focus=Long hides=Key_1", 3, false },
 #else
 	{ "F no key rows without keys", "ok up ok up up up up up ok", "down down down", "focus=Long hides=Key_1", 3, false },
 #endif

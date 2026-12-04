@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'src/db.dart';
 import 'src/state.dart';
 import 'ui/pages_aprs.dart';
+import 'ui/pages_bandplan.dart';
 import 'ui/pages_codeplug.dart';
 import 'ui/pages_dmrdata.dart';
 import 'ui/pages_device.dart';
@@ -20,7 +21,7 @@ import 'ui/pages_firmware.dart';
 import 'ui/pages_system.dart';
 import 'ui/theme.dart';
 
-const appVersion = '26.12b7';
+const appVersion = '26.12b8';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -290,6 +291,7 @@ const navTree = [
     NavItem('iddb', 'DMR-ID-Datenbank', Icons.badge),
     NavItem('aprs', 'GPS & APRS', Icons.location_on_outlined),
     NavItem('freifunk', 'Freifunk-Kanäle', Icons.wifi_tethering),
+    NavItem('bandplan', 'Bandplan & Relais', Icons.cell_tower),
   ]),
   NavGroup('Firmware', Icons.memory, [NavItem('flash', 'Firmware flashen', Icons.system_update_alt)]),
   NavGroup('System', Icons.tune, [
@@ -337,6 +339,8 @@ class _ShellState extends State<Shell> {
         return GroupsPage(state: s, go: go);
       case 'iddb':
         return IdDbPage(state: s);
+      case 'bandplan':
+        return BandplanPage(state: s, go: go);
       case 'aprs':
         return AprsPage(state: s, go: go);
       case 'freifunk':

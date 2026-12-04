@@ -231,6 +231,7 @@ typedef struct {
 	bool late_entry;
 	char alias[RADIO_ALIAS_MAX + 1];	// talker alias so far (CONFIG_DMR_TALKER_ALIAS), "" if none
 	int16_t rssi_dbm;	// last burst of the call, 0 = unknown
+	uint16_t ber_e4;	// N8: the voice heard, bit errors per 10 000; 0xFFFF unknown (dmr/call/dmr_ber.h, CONFIG_DMR_BER)
 	uint32_t call_ms;	// duration of the current call
 	// The last call heard
 	radio_dmr_call_t last;
@@ -495,6 +496,8 @@ typedef struct {
 	uint8_t sql_close;	// polls over the close line the squelch's last close took (1 or 2 as a carrier goes, more
 				// after a voice peak hold); 0 none yet
 	uint32_t tx_elapsed_ms;	// time in TX, while RS_TX
+	uint8_t mic_level;	// N8: the microphone now, 0..100 (hal_power_t.mic_level), while RS_TX with the user's voice;
+				// 0 else, and always on a radio that doesn't measure it (CONFIG_MIC_METER)
 	bool tx_auto;		// that TX is the radio's own, not the user's: a data list (ARS, an ACK), a roaming probe, an
 				// APRS beacon. It doesn't light the screen (radio_view_wakes)
 	bool aprs_tx;		// APRS has keyed the FM transmitter; the channel in ch is not the one on air

@@ -241,6 +241,7 @@ typedef struct {
 	bool rmo;
 	bool repeater_up;		// RMO: outbound heard recently
 	int16_t rssi_dbm;		// last burst of the current / last call, 0 = unknown
+	uint16_t ber_e4;		// N8: the voice heard, bit errors per 10 000 (dmr_ber.h); DMR_BER_UNKNOWN (0xFFFF) for none
 	dmr_caller_t caller;		// RX: the current call; TX: us -> target
 	uint32_t call_start_ms;
 	uint32_t call_ms;		// duration of the current call (RX or TX), 0 when idle

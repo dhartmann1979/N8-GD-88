@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b7).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b8).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
 > über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.
@@ -43,9 +43,11 @@
   Sprachen sind unter *Einstellungen › Anzeige › Sprache* wählbar.
 - **Leistung auf einen Blick:** fünf Stufen (100 mW, 500 mW, 1 W, 2,5 W, 5 W) als Abzeichen mit Balken und Wattzahl
   auf dem Startbildschirm. Auf PMR446 und Freenet frei wählbar bis zur Grenze (500 mW, 1 W).
-- **S-Meter in S-Stufen** (S1–S9, S9+10/+20/+40 dB) beim Empfang.
+- **Messfeld auf dem Startbildschirm:** S-Meter in S-Stufen, bei DMR die Bitfehlerrate (BER), beim Senden der
+  Mikrofonpegel. Am GPS-Symbol die Zahl der Satelliten.
+- **Betriebsart** Amateurfunk oder Freifunk als Kachel im Menü, in der Statuszeile als AFU oder FREI.
 - **Freifunk-Sperre:** Auf PMR446 (16 Kanäle, FM und DMR446) und Freenet (6 Kanäle, nur FM) wird nur auf den Kanälen,
-  mit 12,5 kHz und höchstens 500 mW gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt
+  mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet) gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt
   das Senden nur noch dort. Empfangen geht immer überall. Details: [docs/spec/freifunk.md](docs/spec/freifunk.md).
 - **Alles von RadioFoundry:** FM, DMR (Sprache, SMS, Daten), Zweikanal-Betrieb mit dem zweiten Empfänger, Suchlauf,
   APRS, GPS, Hotspot-Modus, P25 und NXDN (laut Upstream auf dem GD-88 getestet, Leistungsstufen noch nicht am
@@ -74,6 +76,8 @@
   APRS-Konfigurationen (SSID, Symbol, Kommentar, Pfade, Frequenz, Unschärfe), Auswahl im Kanal.
 - **Mehrfachauswahl in allen Listen:** Kanäle, Kontakte, Zonen und RX-Gruppen gemeinsam löschen, Leistung für viele
   Kanäle auf einmal setzen.
+- **Bandplan & Relais:** Kanäle aus dem Bandplan (2 m, 70 cm) und aus Relaislisten erzeugen, analog und digital,
+  zum Senden oder nur zum Hören (auch im Freifunk-Modus).
 - **Sprechgruppen-Liste der N8schicht** (über 1400 TGs) und **DMR-ID-Datenbank von FreeRadioID.net** (Rufzeichen und
   Namen bei Rufen, D-A-CH voreingestellt, wahlweise alle RadioID.net-IDs).
 - **Sprechgruppe und Einzelruf (TG/PC):** Art pro Kontakt mit einem Klick, Vorlagen für BrandMeister Deutschland

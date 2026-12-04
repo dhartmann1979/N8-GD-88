@@ -1573,6 +1573,11 @@ msgid "Talk target TG/PC"
 msgstr "Destinazione TG/PC"
 
 #: core/ui/ui_menus.c
+msgctxt "HUB_ROW_OPMODE"
+msgid "Operating mode"
+msgstr "Modo d'uso"
+
+#: core/ui/ui_menus.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " nuovi"
@@ -1583,9 +1588,29 @@ msgid "Scanning"
 msgstr "Scansione"
 
 #: core/ui/ui_menus.c
+msgctxt "OPMODE_VALUE_FREIFUNK"
+msgid "Freifunk"
+msgstr "Uso libero"
+
+#: core/ui/ui_menus.c
+msgctxt "OPMODE_VALUE_HAM"
+msgid "Amateur radio"
+msgstr "Radioamatore"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_CHANNELS_NOT_IN_BUILD"
 msgid "Channels: not in this build"
 msgstr "Canali: non in questa build"
+
+#: core/ui/ui_menus.c
+msgctxt "OPMODE_TOAST_FREIFUNK"
+msgid "Freifunk: PMR446 and Freenet only"
+msgstr "Uso libero: solo PMR446 e Freenet"
+
+#: core/ui/ui_menus.c
+msgctxt "OPMODE_TOAST_HAM"
+msgid "Amateur radio: all bands"
+msgstr "Radioamatore: tutte le bande"
 
 #: core/ui/ui_menus.c
 msgctxt "HINT_0_9_OPEN_BACK"
@@ -4796,6 +4821,16 @@ msgstr "IDLE"
 msgctxt "TOP_STATE_NO_TX"
 msgid "NO TX"
 msgstr "NO TX"
+
+#: core/ui/ui_screens.c
+msgctxt "TOP_CHIP_FREIFUNK"
+msgid "FREE"
+msgstr "LIBERO"
+
+#: core/ui/ui_screens.c
+msgctxt "TOP_CHIP_HAM"
+msgid "HAM"
+msgstr "HAM"
 
 #: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"

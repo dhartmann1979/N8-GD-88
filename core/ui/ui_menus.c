@@ -85,8 +85,9 @@ void item_num_set(ui_item_t *it, uint16_t n)
 // N8 (CONFIG_N8_MENU): GPS, dAPRS (the position in DMR calls) and the talk target (TG / PC) after Settings, on 8, 9
 // and 0, so the upstream entries keep their keys
 enum { HUB_LAST_CALLER, HUB_CONTACTS, HUB_MESSAGES, HUB_RECENT, HUB_ZONES, HUB_CHANNELS, HUB_TOOLS, HUB_SETTINGS,
-       HUB_GPS, HUB_DAPRS, HUB_TALK_TARGET };
-#define HUB_N8_ENTRIES	(CONFIG_N8_MENU ? 3 : 0)
+       HUB_GPS, HUB_DAPRS, HUB_TALK_TARGET, HUB_OPMODE };
+// The fourth, the operating mode (Freifunk mode or amateur radio, CONFIG_FREIFUNK), has no digit: OK switches it
+#define HUB_N8_ENTRIES	(CONFIG_N8_MENU ? 3 + (CONFIG_FREIFUNK ? 1 : 0) : 0)
 
 static bool hub_has_last(void)
 {
@@ -106,10 +107,10 @@ static void hub_item(uint16_t i, ui_item_t *it)
 		TRN(TITLE_MESSAGES, "Messages"), TRN(TITLE_RECENT, "Recent"), TRN(TITLE_ZONES, "Zones"),
 		TRN(TITLE_CHANNELS, "Channels"), TRN(TITLE_TOOLS, "Tools"), TRN(TITLE_SETTINGS, "Settings"),
 		TRN(HUB_ROW_GPS, "GPS & diagnostics"), TRN(HUB_ROW_DAPRS, "dAPRS in-band"),
-		TRN(HUB_ROW_TALK_TARGET, "Talk target TG/PC") };
+		TRN(HUB_ROW_TALK_TARGET, "Talk target TG/PC"), TRN(HUB_ROW_OPMODE, "Operating mode") };
 	static const uint8_t icons[] = { N8_ICON_LAST_CALLER, N8_ICON_CONTACTS, N8_ICON_MESSAGES, N8_ICON_RECENT,
 		N8_ICON_ZONES, N8_ICON_CHANNELS, N8_ICON_TOOLS, N8_ICON_SETTINGS, N8_ICON_SATELLITE, N8_ICON_APRS,
-		N8_ICON_PRIVATE_CALL };
+		N8_ICON_PRIVATE_CALL, N8_ICON_OPMODE };
 	uint8_t e = hub_entry(i);
 	str_copy(it->label, sizeof it->label, tr(names[e]));
 	item_num(it, e);
@@ -134,6 +135,16 @@ static void hub_item(uint16_t i, ui_item_t *it)
 	} else if (e == HUB_TALK_TARGET && (!CONFIG_DMR || ui_view()->ch.mode != RADIO_MODE_DMR)) {
 		it->flags |= UI_ITEM_DIM;	// DMR channels only: OK says so
 	}
+#if CONFIG_FREIFUNK
+	else if (e == HUB_OPMODE) {
+		it->icon = ui_svc_setting_get(UI_SET_FREIFUNK) ? N8_ICON_FREIFUNK : N8_ICON_OPMODE;
+		// Left out where it doesn't fit beside the label (an empty last alternate): the icon says it too
+		sb_str(&b, TEXT_ALT_OPEN);
+		sb_str(&b, ui_svc_setting_get(UI_SET_FREIFUNK) ? TR(OPMODE_VALUE_FREIFUNK, "Freifunk") :
+			TR(OPMODE_VALUE_HAM, "Amateur radio"));
+		sb_str(&b, TEXT_ALT_NEXT TEXT_ALT_CLOSE);
+	}
+#endif
 #endif
 }
 
@@ -178,6 +189,16 @@ static void hub_select(uint16_t i, bool hold)
 			ui_toast(TR(TALK_WHY_DMR_CHANNELS_ONLY, "Talk target: DMR channels only"));
 		return;
 	}
+#if CONFIG_FREIFUNK
+	if (e == HUB_OPMODE) {
+		// One press switches: Freifunk mode transmits on the licence-free channels only; receive is never limited
+		bool on = !ui_svc_setting_get(UI_SET_FREIFUNK);
+		if (ui_svc_setting_set(UI_SET_FREIFUNK, on))
+			ui_toast(on ? TR(OPMODE_TOAST_FREIFUNK, "Freifunk: PMR446 and Freenet only") :
+				TR(OPMODE_TOAST_HAM, "Amateur radio: all bands"));
+		return;
+	}
+#endif
 #endif
 	ui_push(scr[e], 0);
 }
