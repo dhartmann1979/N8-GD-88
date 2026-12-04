@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (fine power levels)
 // GD-88 factory calibration, the "TUNE" page: PA drive, RX front-end tuning, TX center
 // and modulation, TX switching delays, squelch thresholds. Each SoC has its own page, in the layout of
 // hardware-db25d.md 6.
@@ -205,12 +206,30 @@ static uint16_t drive_at(uint32_t hz, const int16_t *row)
 	return gd88_power_drive(permille_at(hz, row), gd88_cal_pa(hz, false), gd88_cal_pa(hz, true));
 }
 
+#include "power_steps_gd88.inc"
+_Static_assert(GD88_POWER_STEPS_N == GD88_POWER_LEVELS, "tools/gd88_power_steps.py and GD88_POWER_LEVELS agree");
+
+// N8: a level's place along the rows at hz: its two anchors' places there, mixed by the level's t (dB scale, the
+// generated table). An anchor's own level gives exactly the measured place
+static int32_t level_permille(uint32_t hz, uint8_t level)
+{
+	const gd88_power_band_t *b = power_band(hz);
+	uint8_t a = power_steps[level].anchor;
+	int32_t t = power_steps[level].t, lo = permille_at(hz, b->level[a]);
+	if (t == 0 || a + 1u >= GD88_POWER_ANCHORS) {
+		return lo;
+	}
+	int32_t hi = permille_at(hz, b->level[a + 1u]);
+	int32_t d = (hi - lo) * t;
+	return lo + (d >= 0 ? (d + 500) / 1000 : -((-d + 500) / 1000));
+}
+
 bool gd88_cal_tx_plan(uint32_t hz, uint8_t level, gd88_tx_plan_t *p)
 {
 	if (level >= GD88_POWER_LEVELS) {
 		return false;
 	}
-	uint16_t pa = drive_at(hz, power_band(hz)->level[level]);
+	uint16_t pa = gd88_power_drive(level_permille(hz, level), gd88_cal_pa(hz, false), gd88_cal_pa(hz, true));
 	if (pa == 0) {
 		return false;
 	}

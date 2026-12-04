@@ -1259,6 +1259,36 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 static void draw_chips_t3(const radio_view_t *v);
 #endif
 
+// The power on the chips rows, the temporary dot first. N8 (CONFIG_N8_HOME): a badge, four rising bars lit by the
+// level's place between the lowest and highest level, then the watts. Amber while changed from the channel's level,
+// the TX color at the top level. Returns x after it, with a gap
+static int chip_power(const font_t *f, int x, int y, const radio_view_t *v, bool temp)
+{
+	if (temp)
+		x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
+#if CONFIG_N8_HOME
+	uint8_t top = board.power_count > 1u ? (uint8_t)(board.power_count - 1u) : 1u;
+	int lit = 1 + (v->power * 3 + top / 2) / top;	// 1..4 bars
+	color_t c = temp ? ui_col.warn : v->power >= top ? ui_col.tx : ui_col.fg;
+	// A pill on the line color, so the level reads at a glance among the other chips
+	const char *name = ui_power_name(v->power, v->ch.tx_hz);
+	int h = f->h - 2, bw = h >= 12 ? 3 : 2, pad = f->w / 2 > 1 ? f->w / 2 : 1;
+	int pw = pad + 4 * (bw + 1) + 1 + gfx_text_width(f, name) + pad;
+	gfx_round_fill(x, y, pw, f->h, ui_col.line);
+	int bx = x + pad;
+	for (int i = 0; i < 4; i++) {
+		int bh = h * (i + 1) / 4;
+		if (bh < 2)
+			bh = 2;
+		gfx_fill(bx + i * (bw + 1), y + 1 + h - bh, bw, bh, i < lit ? c : ui_col.bg);
+	}
+	gfx_text(f, bx + 4 * (bw + 1) + 1, y, name, c);
+	return x + pw + f->w;
+#else
+	return gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), temp ? ui_col.warn : ui_col.fg) + f->w;
+#endif
+}
+
 static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -1296,9 +1326,7 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 	bool pw_temp = v->power != channel_power(v);
 	if (v->ch.mode == RADIO_MODE_P25) {
 		// No sub-audio tone, always 12.5 kHz, no FM squelch: the power, then the NAC heard (F7E: any)
-		if (pw_temp)
-			x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+		x = chip_power(f, x, y, v, pw_temp);
 #if CONFIG_P25
 		sb_init(&b, buf, sizeof buf);
 		sb_str(&b, "NAC ");
@@ -1310,9 +1338,7 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 	}
 	if (v->ch.mode == RADIO_MODE_NXDN) {
 		// The same for NXDN: the power, the RAN sent and the rate
-		if (pw_temp)
-			x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+		x = chip_power(f, x, y, v, pw_temp);
 #if CONFIG_NXDN
 		sb_init(&b, buf, sizeof buf);
 		sb_str(&b, "RAN ");
@@ -1348,9 +1374,7 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 	if (bw_temp)
 		x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
 	x = gfx_text(f, x, y, v->ch.bw == RADIO_BW_25K ? "25k" : "12.5k", bw_temp ? ui_col.warn : ui_col.fg) + f->w;
-	if (pw_temp)
-		x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
-	x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = chip_power(f, x, y, v, pw_temp);
 	sb_init(&b, buf, sizeof buf);
 	sb_str(&b, "SQ");
 	sb_u32(&b, v->squelch, 1);
@@ -1358,6 +1382,87 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		gfx_text(f, x, y, buf, ui_col.fg);
 }
 
+#if CONFIG_N8_HOME
+// N8: the S-meter (IARU Region 1 for VHF / UHF: S9 = -93 dBm, 6 dB a unit, so S1 = -141 dBm). Nine segments for S1 to
+// S9 in the RX green, then S9+10, +20 and +40 dB in amber, amber and red, after a gap
+#define S9_DBM		(-93)
+#define S_UNIT_DB	6
+
+// The reading as text: "S0" below S1, "S1" .. "S9", "S9+22" above
+static void sb_s_unit(sbuf_t *b, int16_t dbm)
+{
+	if (dbm >= S9_DBM) {
+		sb_str(b, "S9");
+		if (dbm > S9_DBM) {
+			sb_chr(b, '+');
+			sb_u32(b, (uint32_t)(dbm - S9_DBM), 1);
+		}
+		return;
+	}
+	int s = (dbm - (S9_DBM - 8 * S_UNIT_DB)) / S_UNIT_DB + 1;	// -141 .. -136: S1
+	if (dbm < S9_DBM - 8 * S_UNIT_DB)
+		s = 0;
+	sb_chr(b, 'S');
+	sb_u32(b, (uint32_t)(s < 0 ? 0 : s > 8 ? 8 : s), 1);
+}
+
+static void draw_meter(int x, int y, int w, int h, int16_t dbm)
+{
+	static const int8_t over[] = { 10, 20, 40 };
+	int seg = 9 + (int)sizeof over, gap = w >= 120 ? 3 : 1;
+	int pitch = (w - gap) / seg;
+	if (pitch < 2) {
+		return;
+	}
+	int lit;
+	if (dbm < S9_DBM) {
+		lit = dbm < S9_DBM - 8 * S_UNIT_DB ? 0 : (dbm - (S9_DBM - 8 * S_UNIT_DB)) / S_UNIT_DB + 1;
+		if (dbm > -150 && lit == 0)
+			lit = 1;	// anything heard shows
+	} else {
+		lit = 9;
+		for (unsigned k = 0; k < sizeof over; k++)
+			if (dbm - S9_DBM >= over[k])
+				lit++;
+	}
+	for (int i = 0; i < seg; i++) {
+		int sx = x + i * pitch + (i >= 9 ? gap : 0);
+		// The odd units a little taller: S1, S3, S5, S7, S9 read as the scale's marks
+		int sh = (i < 9 && (i % 2) == 1) ? h * 3 / 4 : h, sy = y + h - sh;
+		color_t on = i < 9 ? ui_col.rx : i == seg - 1 ? ui_col.tx : ui_col.warn;
+		if (i < lit)
+			gfx_fill(sx, sy, pitch - 1, sh, on);
+		else if (gfx_bpp() == 1)
+			gfx_rect(sx, sy, pitch - 1, sh, ui_col.line);
+		else
+			gfx_fill(sx, sy, pitch - 1, sh, ui_col.line);
+	}
+}
+
+// The meter's reading at the right: "S9+22 -71 dBm" where it fits in a third of the width, else "S9+22"
+static int meter_text(const font_t *f, int w, int y, int16_t dbm)
+{
+	char buf[24];
+	sbuf_t b;
+	sb_init(&b, buf, sizeof buf);
+	sb_s_unit(&b, dbm);
+	int sw = gfx_text_width(f, buf);
+	char d[12];
+	sbuf_t db;
+	sb_init(&db, d, sizeof d);
+	sb_i32(&db, dbm);
+	sb_str(&db, " dBm");
+	const font_t *df = ui_layout.tiny;
+	int dw = gfx_text_width(df, d);
+	int tw = sw;
+	if (sw + df->w + dw <= w / 3) {
+		tw = sw + df->w + dw;
+		gfx_text(df, w - dw, y + f->h - df->h, d, ui_col.dim);
+	}
+	gfx_text(f, w - tw, y, buf, dbm >= S9_DBM ? ui_col.warn : ui_col.fg);
+	return tw;
+}
+#else
 // RX signal meter: segments for -120 .. -60 dBm
 static void draw_meter(int x, int y, int w, int h, int16_t dbm)
 {
@@ -1377,6 +1482,7 @@ static void draw_meter(int x, int y, int w, int h, int16_t dbm)
 			gfx_fill(x + i * pitch, y, pitch - 1, h, ui_col.line);
 	}
 }
+#endif
 
 // A hardware option the radio still needs from a person (board_hwopt_pending, hal_hwopt.h): what to do, on the home
 // screen and when PTT is refused
@@ -1910,9 +2016,7 @@ static void draw_chips_dmr(const radio_view_t *v, const ui_state_t *s)
 	}
 #endif
 	bool pw_temp = v->power != channel_power(v);
-	if (pw_temp)
-		x = gfx_text(f, x, L->chips_y, GLYPH_DOT, ui_col.warn);
-	x = gfx_text(f, x, L->chips_y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;
+	x = chip_power(f, x, L->chips_y, v, pw_temp);
 	if (L->zone_y < 0 && v->vfo && !v->ch.rx_only && v->ch.tx_hz != v->ch.rx_hz) {
 		// A split VFO with no top row for its TX frequency: the offset here ("+600k")
 		sb_init(&b, buf, sizeof buf);
@@ -2171,12 +2275,17 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 	}
 	if (y + L->small->h <= L->hint_y) {
 		int16_t dbm = d->rssi_dbm != 0 ? d->rssi_dbm : v->rssi_dbm;
+#if CONFIG_N8_HOME
+		int tw = meter_text(L->small, w, y, dbm);
+		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
+#else
 		sb_init(&b, buf, sizeof buf);
 		sb_i32(&b, dbm);
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(L->small, buf);
 		gfx_text(L->small, w - tw, y, buf, ui_col.fg);
 		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
+#endif
 	}
 	ui_draw_hint(d->state == RDMR_RX_OTHER ? TR(CALL_HINT_MON_DMON, "MON: digital monitor") :
 		TR(HINT_PTT_REPLIES, "PTT replies"), false);
@@ -2282,10 +2391,14 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			break;
 		}
 #endif
+#if CONFIG_N8_HOME
+		int tw = meter_text(big, w, y, v->rssi_dbm);
+#else
 		sb_i32(&b, v->rssi_dbm);
 		sb_str(&b, " dBm");
 		int tw = gfx_text_width(big, buf);
 		gfx_text(big, w - tw, y, buf, ui_col.fg);
+#endif
 		draw_meter(0, y + big->h / 4, w - tw - big->w, big->h / 2, v->rssi_dbm);
 		if (!two)
 			break;

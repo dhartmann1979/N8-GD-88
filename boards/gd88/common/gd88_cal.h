@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (fine power levels)
 // GD-88 factory calibration (calibration_gd88.c), shared by both SoCs' builds. The page
 // has the layout of hardware-db25d.md 6: two halves (UHF, VHF at +0x400), 8 points a band.
 #ifndef GD88_CAL_H
@@ -36,10 +37,16 @@ uint8_t gd88_cal_tx_center(void);			// 128 without a page
 // interpolated between them; below the low row it is negative. The rows follow the PA across the band, and the PA's
 // low end moves with them: a fixed drive for a low level was off by up to 30 dB across UHF. zero is the drive where
 // the output reaches about 20 mW, the key-up's anchor for the dead zone (radio/pa_keyup.h), on the same scale
-#define GD88_POWER_LEVELS	5u
+// N8: the measured levels are the anchors (100 mW, 500 mW, 1 W, 2.5 W, 5 W); the radio's levels are 100 mW to 5 W in
+// 50 mW steps between them (gd88_cal_tx_plan, tools/gd88_power_steps.py)
+#define GD88_POWER_ANCHORS	5u
+#define GD88_POWER_LEVELS	99u
+#define GD88_POWER_MW(level)	(100u + 50u * (uint32_t)(level))
+// The level of an anchor's power (100 mW = 0, 500 mW = 8, 1 W = 18, 2.5 W = 48, 5 W = 98)
+#define GD88_POWER_LEVEL_OF_MW(mw)	(((mw) - 100u) / 50u)
 typedef struct {
 	int16_t zero[GD88_CAL_POINTS];
-	int16_t level[GD88_POWER_LEVELS][GD88_CAL_POINTS];
+	int16_t level[GD88_POWER_ANCHORS][GD88_CAL_POINTS];
 } gd88_power_band_t;
 extern const gd88_power_band_t gd88_tx_levels[2];	// [VHF, UHF]
 // A drive per mille along the rows (pure): low_row + (high_row - low_row) x permille / 1000, rounded. 0 for rows that

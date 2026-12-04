@@ -26,11 +26,21 @@ static const band_t bands[] = {
 #endif
 };
 
-// The power levels (common/calibration_gd88.c gd88_tx_levels), each a place along the page's two rows. The
-// radio refuses TX until the page can be read (radio_gd88.c), and altogether
-// with GD88_TX=0
-static const char *const power_names[] = { "100mW", "500mW", "1W", "2.5W", "5W" };
+// The power levels, 100 mW to 5 W in 50 mW steps (common/calibration_gd88.c gd88_cal_tx_plan): the measured ones
+// of gd88_tx_levels are the anchors, the rest lie between them. The radio refuses TX until the page can be read
+// (radio_gd88.c), and altogether with GD88_TX=0
+static const char *const power_names[] = {
+#include "power_names_gd88.inc"
+};
 _Static_assert(sizeof(power_names) / sizeof(power_names[0]) == GD88_POWER_LEVELS, "a name per level of gd88_tx_levels");
+// qdmr's 10 power steps on the anchors, as the 5-level table spread them: a codeplug written for it keeps its power
+#define MW(x)	GD88_POWER_LEVEL_OF_MW(x)
+static const uint8_t power_qdmr[10] = {
+	MW(100u), MW(100u), MW(500u), MW(500u), MW(1000u), MW(1000u), MW(2500u), MW(2500u), MW(5000u), MW(5000u),
+};
+// The power key steps between the measured levels; the channel editor offers every 50 mW
+static const uint8_t power_stops[] = { MW(100u), MW(500u), MW(1000u), MW(2500u), MW(5000u) };
+#undef MW
 
 // docs/ux/information-architecture.md 7.1. The left soft key opens the menu and accepts
 // (its screen label Menu or Ok), the right one is A/B, red goes back; green is its programmable key. The side
@@ -110,7 +120,10 @@ const board_t board = {
 	.band_count = sizeof(bands) / sizeof(bands[0]),
 	.power_count = sizeof(power_names) / sizeof(power_names[0]),
 	.power_names = power_names,
-	.power_default = 2,	// 1 W
+	.power_qdmr = power_qdmr,
+	.power_stops = power_stops,
+	.power_stop_count = sizeof(power_stops),
+	.power_default = GD88_POWER_LEVEL_OF_MW(1000u),	// 1 W
 	.display = &gd88_display,
 	.input = &gd88_input,
 	.keymap = keymap,

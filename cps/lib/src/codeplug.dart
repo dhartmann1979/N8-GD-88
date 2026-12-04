@@ -5,6 +5,7 @@
 // Format nach docs/spec/open-firmware-cps.md, Abschnitt 7 (STM32-/HR_C7000-Adressen). Unbekannte Bytes bleiben, wie
 // sie gelesen wurden.
 import 'dart:typed_data';
+import 'power.dart';
 
 /// Bereiche, die gelesen und geschrieben werden (Adressen auf der Leitung, Speicherbereich 1 „Flash“)
 class CpRange {
@@ -99,7 +100,7 @@ class Channel {
   String name;
   int rxHz, txHz;
   bool dmr;
-  int power; // 0 = Gerätestandard, sonst Stufe n-1
+  int power; // Leistungsbyte: 0 = Gerätestandard, sonst power.dart
   String rxTone, txTone;
   int colorCode, timeslot; // 1 oder 2
   int txContact, rxGroup; // 1-basiert, 0 keiner
@@ -134,7 +135,7 @@ class Channel {
         rxHz: _freq(b, 0x10),
         txHz: _freq(b, 0x14),
         dmr: b[0x18] == 1,
-        power: b[0x19] > 10 ? 0 : b[0x19],
+        power: powerByteToMw(b[0x19]) == null ? 0 : b[0x19],
         rxTone: toneText(rxt),
         txTone: toneText(txt),
         colorCode: b[0x2C] & 15,

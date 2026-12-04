@@ -3,8 +3,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../src/codeplug.dart';
+import '../src/power.dart';
 import '../src/state.dart';
 import 'pages_device.dart';
+import 'pages_dmrdata.dart';
 import 'theme.dart';
 
 String mhz(int hz) => hz == 0 ? '' : (hz / 1e6).toStringAsFixed(5);
@@ -71,6 +73,33 @@ Widget _field(String label, String value, void Function(String) onChanged, {int?
   onChanged: onChanged,
 );
 
+/// Leiste über einer Liste mit Mehrfachauswahl: Anzahl, alle wählen, Auswahl aufheben, Ausgewählte löschen
+class SelectionBar extends StatelessWidget {
+  final int selected, total;
+  final String noun;
+  final VoidCallback onAll, onNone, onDelete;
+  final List<Widget> extra;
+  const SelectionBar({super.key, required this.selected, required this.total, required this.noun, required this.onAll,
+      required this.onNone, required this.onDelete, this.extra = const []});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text(selected == 0 ? 'Zum Auswählen die Kästchen anklicken.' : '$selected von $total $noun ausgewählt'),
+      TextButton.icon(onPressed: selected == total ? null : onAll, icon: const Icon(Icons.select_all, size: 18), label: const Text('Alle')),
+      if (selected > 0) TextButton.icon(onPressed: onNone, icon: const Icon(Icons.deselect, size: 18), label: const Text('Keine')),
+      ...extra,
+      if (selected > 0)
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: n8Bad),
+          onPressed: onDelete,
+          icon: const Icon(Icons.delete_outline, size: 18),
+          label: Text('$selected löschen'),
+        ),
+    ]),
+  );
+}
+
 class ChannelsPage extends StatefulWidget {
   final AppState state;
   final void Function(String) go;
@@ -81,12 +110,31 @@ class ChannelsPage extends StatefulWidget {
 
 class _ChannelsPageState extends State<ChannelsPage> {
   String filter = '';
+  final Set<int> picked = {}; // Kanalnummern
+
+  /// Kanäle löschen, auch aus allen Zonen
+  Future<void> _delete(Iterable<Channel> list) async {
+    final cp = widget.state.codeplug!;
+    final del = list.toList();
+    if (del.isEmpty) return;
+    final what = del.length == 1 ? 'Kanal „${del.first.name}“' : '${del.length} Kanäle';
+    if (!await confirm(context, '$what löschen? Sie werden auch aus allen Zonen entfernt.')) return;
+    final nums = {for (final c in del) c.number};
+    cp.channels.removeWhere((c) => nums.contains(c.number));
+    for (final z in cp.zones) {
+      z.channels.removeWhere(nums.contains);
+    }
+    setState(() => picked.removeAll(nums));
+    widget.state.changed();
+    if (mounted) toast(context, del.length == 1 ? 'Kanal gelöscht.' : '${del.length} Kanäle gelöscht.');
+  }
 
   Future<void> _edit(Channel? c) async {
     final cp = widget.state.codeplug!;
     final ch = c ?? Channel.blank(cp.freeChannelNumber());
     if (ch.number < 0) return toast(context, 'Kein freier Kanalplatz mehr.', error: true);
-    final ok = await showDialog<bool>(context: context, builder: (_) => ChannelDialog(channel: ch, codeplug: cp));
+    final ok = await showDialog<bool>(context: context, builder: (_) => ChannelDialog(channel: ch, codeplug: cp, canDelete: c != null));
+    if (ok == null && c != null) return _delete([c]); // „Löschen“ im Dialog
     if (ok == true) {
       if (c == null) cp.channels.add(ch);
       cp.channels.sort((a, b) => a.number.compareTo(b.number));
@@ -99,22 +147,49 @@ class _ChannelsPageState extends State<ChannelsPage> {
     final cp = widget.state.codeplug;
     if (cp == null) return needCodeplug(widget.go);
     final list = cp.channels.where((c) => filter.isEmpty || c.name.toLowerCase().contains(filter.toLowerCase())).toList();
+    picked.removeWhere((n) => !cp.channels.any((c) => c.number == n));
     return PageFrame(title: 'Kanäle (${cp.channels.length} / $maxChannels)', actions: [
       SizedBox(width: 220, child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Suchen'), onChanged: (v) => setState(() => filter = v))),
       const SizedBox(width: 12),
       FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('Neuer Kanal')),
     ], children: [
+      SelectionBar(
+        selected: picked.length,
+        total: cp.channels.length,
+        noun: 'Kanälen',
+        onAll: () => setState(() => picked.addAll(list.map((c) => c.number))),
+        onNone: () => setState(picked.clear),
+        onDelete: () => _delete(cp.channels.where((c) => picked.contains(c.number))),
+        extra: [
+          if (picked.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () async {
+                final mw = await showDialog<int>(context: context, builder: (_) => const _PowerPick());
+                if (mw == null) return;
+                for (final c in cp.channels.where((c) => picked.contains(c.number))) {
+                  c.power = mw == 0 ? 0 : powerMwToByte(mw);
+                }
+                widget.state.changed();
+              },
+              icon: const Icon(Icons.signal_cellular_alt, size: 18),
+              label: const Text('Leistung setzen'),
+            ),
+        ],
+      ),
       Card(
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
-            showCheckboxColumn: false,
+            showCheckboxColumn: true,
+            onSelectAll: (v) => setState(() => v == true ? picked.addAll(list.map((c) => c.number)) : picked.clear()),
             columns: const [
+              DataColumn(label: Text('')),
               DataColumn(label: Text('Nr.'), numeric: true),
               DataColumn(label: Text('Name')),
               DataColumn(label: Text('Art')),
               DataColumn(label: Text('RX MHz')),
               DataColumn(label: Text('TX MHz')),
+              DataColumn(label: Text('Leistung')),
               DataColumn(label: Text('Ton / CC')),
               DataColumn(label: Text('TS')),
               DataColumn(label: Text('Kontakt')),
@@ -123,12 +198,17 @@ class _ChannelsPageState extends State<ChannelsPage> {
             ],
             rows: [
               for (final c in list)
-                DataRow(onSelectChanged: (_) => _edit(c), cells: [
+                DataRow(
+                    selected: picked.contains(c.number),
+                    onSelectChanged: (v) => setState(() => v == true ? picked.add(c.number) : picked.remove(c.number)),
+                    cells: [
+                  DataCell(IconButton(tooltip: 'Bearbeiten', icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(c))),
                   DataCell(Text('${c.number}')),
-                  DataCell(Text(c.name)),
+                  DataCell(Text(c.name), onTap: () => _edit(c)),
                   DataCell(Text(c.dmr ? 'DMR' : (c.wide ? 'FM 25' : 'FM 12,5'))),
                   DataCell(Text(mhz(c.rxHz))),
                   DataCell(Text(c.rxOnly ? 'nur RX' : mhz(c.txHz))),
+                  DataCell(Text(powerByteToMw(c.power) == null ? 'Standard' : powerLabel(powerByteToMw(c.power)!))),
                   DataCell(Text(c.dmr ? 'CC ${c.colorCode}' : [c.rxTone, c.txTone].where((t) => t.isNotEmpty).toSet().join(' / '))),
                   DataCell(Text(c.dmr ? '${c.timeslot}' : '')),
                   DataCell(Text(c.dmr && c.txContact > 0
@@ -146,16 +226,9 @@ class _ChannelsPageState extends State<ChannelsPage> {
                     ],
                   ])),
                   DataCell(IconButton(
+                    tooltip: 'Löschen',
                     icon: const Icon(Icons.delete_outline, size: 18),
-                    onPressed: () async {
-                      if (await confirm(context, 'Kanal „${c.name}“ löschen? Er wird auch aus allen Zonen entfernt.')) {
-                        cp.channels.remove(c);
-                        for (final z in cp.zones) {
-                          z.channels.remove(c.number);
-                        }
-                        widget.state.changed();
-                      }
-                    },
+                    onPressed: () => _delete([c]),
                   )),
                 ]),
             ],
@@ -169,7 +242,8 @@ class _ChannelsPageState extends State<ChannelsPage> {
 class ChannelDialog extends StatefulWidget {
   final Channel channel;
   final Codeplug codeplug;
-  const ChannelDialog({super.key, required this.channel, required this.codeplug});
+  final bool canDelete; // „Löschen“ zeigen; der Dialog gibt dann null zurück
+  const ChannelDialog({super.key, required this.channel, required this.codeplug, this.canDelete = false});
   @override
   State<ChannelDialog> createState() => _ChannelDialogState();
 }
@@ -187,7 +261,6 @@ class _ChannelDialogState extends State<ChannelDialog> {
   late int aprsCfg = c.aprsConfig;
   String? error;
 
-  static const powers = {0: 'Gerätestandard', 1: '100 mW', 3: '500 mW', 5: '1 W', 7: '2,5 W', 9: '5 W'};
 
   void _save() {
     final r = parseMhz(rx.text), t = tx.text.trim().isEmpty ? r : parseMhz(tx.text);
@@ -319,10 +392,15 @@ class _ChannelDialogState extends State<ChannelDialog> {
             Row(children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
-                  initialValue: powers.containsKey(power) ? power : 0,
-                  decoration: const InputDecoration(labelText: 'Leistung'),
-                  items: [for (final e in powers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                  onChanged: (v) => power = v ?? 0,
+                  // In mW, 0 = Gerätestandard; gespeichert als Leistungsbyte (power.dart)
+                  initialValue: powerByteToMw(power) ?? 0,
+                  menuMaxHeight: 360,
+                  decoration: const InputDecoration(labelText: 'Leistung', helperText: '100 mW bis 5 W in 50-mW-Schritten'),
+                  items: [
+                    const DropdownMenuItem(value: 0, child: Text('Gerätestandard')),
+                    for (final mw in powerSteps) DropdownMenuItem(value: mw, child: Text(powerLabel(mw))),
+                  ],
+                  onChanged: (v) => power = v == null || v == 0 ? 0 : powerMwToByte(v),
                 ),
               ),
               const SizedBox(width: 12),
@@ -340,8 +418,53 @@ class _ChannelDialogState extends State<ChannelDialog> {
         ),
       ),
       actions: [
+        if (widget.canDelete)
+          TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: n8Bad),
+            onPressed: () => Navigator.pop(context, null),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text('Kanal löschen'),
+          ),
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
         FilledButton(onPressed: _save, child: const Text('Übernehmen')),
+      ],
+    );
+  }
+}
+
+/// Leistung für mehrere Kanäle wählen: mW, 0 = Gerätestandard
+class _PowerPick extends StatefulWidget {
+  const _PowerPick();
+  @override
+  State<_PowerPick> createState() => _PowerPickState();
+}
+
+class _PowerPickState extends State<_PowerPick> {
+  double i = 18; // 1 W
+  bool std = false;
+  @override
+  Widget build(BuildContext context) {
+    final mw = powerSteps[i.round()];
+    return AlertDialog(
+      title: const Text('Leistung für die ausgewählten Kanäle'),
+      content: SizedBox(
+        width: 420,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(std ? 'Gerätestandard' : powerLabel(mw), style: Theme.of(context).textTheme.headlineSmall),
+          Slider(
+            value: i,
+            min: 0,
+            max: (powerSteps.length - 1).toDouble(),
+            divisions: powerSteps.length - 1,
+            label: powerLabel(mw),
+            onChanged: std ? null : (v) => setState(() => i = v),
+          ),
+          CheckboxListTile(value: std, title: const Text('Gerätestandard verwenden'), onChanged: (v) => setState(() => std = v ?? false)),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
+        FilledButton(onPressed: () => Navigator.pop(context, std ? 0 : mw), child: const Text('Übernehmen')),
       ],
     );
   }
@@ -357,6 +480,8 @@ class ZonesPage extends StatefulWidget {
 
 class _ZonesPageState extends State<ZonesPage> {
   Zone? sel;
+  final Set<int> pickedZones = {}; // Zonen-Slots
+  final Set<int> pickedRows = {}; // Positionen in der gewählten Zone
 
   @override
   Widget build(BuildContext context) {
@@ -385,14 +510,35 @@ class _ZonesPageState extends State<ZonesPage> {
           title: 'Zonen',
           icon: Icons.layers_outlined,
           child: Column(children: [
+            SelectionBar(
+              selected: pickedZones.length,
+              total: cp.zones.length,
+              noun: 'Zonen',
+              onAll: () => setState(() => pickedZones.addAll(cp.zones.map((x) => x.slot))),
+              onNone: () => setState(pickedZones.clear),
+              onDelete: () async {
+                final n = pickedZones.length;
+                if (!await confirm(context, '$n Zonen löschen? Die Kanäle bleiben.')) return;
+                cp.zones.removeWhere((x) => pickedZones.contains(x.slot));
+                setState(pickedZones.clear);
+                widget.state.changed();
+              },
+            ),
             for (final x in cp.zones)
               ListTile(
                 dense: true,
                 selected: x == z,
                 selectedColor: n8Blue,
+                leading: Checkbox(
+                  value: pickedZones.contains(x.slot),
+                  onChanged: (v) => setState(() => v == true ? pickedZones.add(x.slot) : pickedZones.remove(x.slot)),
+                ),
                 title: Text(x.name),
                 subtitle: Text('${x.channels.length} Kanäle'),
-                onTap: () => setState(() => sel = x),
+                onTap: () => setState(() {
+                  sel = x;
+                  pickedRows.clear();
+                }),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, size: 18),
                   onPressed: () async {
@@ -426,15 +572,37 @@ class _ZonesPageState extends State<ZonesPage> {
           child: z == null
               ? const Text('Keine Zone gewählt.')
               : Column(children: [
+                  if (z.channels.isNotEmpty)
+                    SelectionBar(
+                      selected: pickedRows.where((i) => i < z.channels.length).length,
+                      total: z.channels.length,
+                      noun: 'Kanälen',
+                      onAll: () => setState(() => pickedRows.addAll(List.generate(z.channels.length, (i) => i))),
+                      onNone: () => setState(pickedRows.clear),
+                      onDelete: () => setState(() {
+                        // Nur aus der Zone, die Kanäle selbst bleiben
+                        final keep = [for (var i = 0; i < z.channels.length; i++) if (!pickedRows.contains(i)) z.channels[i]];
+                        z.channels
+                          ..clear()
+                          ..addAll(keep);
+                        pickedRows.clear();
+                        widget.state.changed();
+                      }),
+                    ),
                   for (var i = 0; i < z.channels.length; i++)
                     ListTile(
                       dense: true,
+                      leading: Checkbox(
+                        value: pickedRows.contains(i),
+                        onChanged: (v) => setState(() => v == true ? pickedRows.add(i) : pickedRows.remove(i)),
+                      ),
                       title: Text('${i + 1}. ${chName(z.channels[i])}'),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(
                           tooltip: 'Nach oben',
                           icon: const Icon(Icons.arrow_upward, size: 18),
                           onPressed: i == 0 ? null : () => setState(() {
+                            pickedRows.clear();
                             final v = z.channels.removeAt(i);
                             z.channels.insert(i - 1, v);
                             widget.state.changed();
@@ -444,6 +612,7 @@ class _ZonesPageState extends State<ZonesPage> {
                           tooltip: 'Nach unten',
                           icon: const Icon(Icons.arrow_downward, size: 18),
                           onPressed: i == z.channels.length - 1 ? null : () => setState(() {
+                            pickedRows.clear();
                             final v = z.channels.removeAt(i);
                             z.channels.insert(i + 1, v);
                             widget.state.changed();
@@ -453,6 +622,7 @@ class _ZonesPageState extends State<ZonesPage> {
                           tooltip: 'Aus der Zone entfernen',
                           icon: const Icon(Icons.remove_circle_outline, size: 18),
                           onPressed: () => setState(() {
+                            pickedRows.clear();
                             z.channels.removeAt(i);
                             widget.state.changed();
                           }),
@@ -476,14 +646,26 @@ class _PickChannels extends StatefulWidget {
 
 class _PickChannelsState extends State<_PickChannels> {
   final Set<int> pick = {};
+  String f = '';
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) {
+    final list = widget.cp.channels
+        .where((c) => !widget.already.contains(c.number))
+        .where((c) => f.isEmpty || c.name.toLowerCase().contains(f) || mhz(c.rxHz).contains(f))
+        .toList();
+    return AlertDialog(
     title: const Text('Kanäle hinzufügen'),
     content: SizedBox(
       width: 420,
-      height: 460,
-      child: ListView(children: [
-        for (final c in widget.cp.channels.where((c) => !widget.already.contains(c.number)))
+      height: 500,
+      child: Column(children: [
+        TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Name oder MHz'), onChanged: (v) => setState(() => f = v.toLowerCase())),
+        Row(children: [
+          TextButton(onPressed: () => setState(() => pick.addAll(list.map((c) => c.number))), child: const Text('Alle sichtbaren')),
+          TextButton(onPressed: () => setState(pick.clear), child: const Text('Keine')),
+        ]),
+        Expanded(child: ListView(children: [
+        for (final c in list)
           CheckboxListTile(
             dense: true,
             value: pick.contains(c.number),
@@ -491,6 +673,7 @@ class _PickChannelsState extends State<_PickChannels> {
             subtitle: Text('${mhz(c.rxHz)} MHz ${c.dmr ? 'DMR' : 'FM'}'),
             onChanged: (v) => setState(() => v == true ? pick.add(c.number) : pick.remove(c.number)),
           ),
+        ])),
       ]),
     ),
     actions: [
@@ -498,6 +681,7 @@ class _PickChannelsState extends State<_PickChannels> {
       FilledButton(onPressed: () => Navigator.pop(context, pick.toList()..sort()), child: Text('${pick.length} hinzufügen')),
     ],
   );
+  }
 }
 
 class ContactsPage extends StatefulWidget {
@@ -510,6 +694,36 @@ class ContactsPage extends StatefulWidget {
 
 class _ContactsPageState extends State<ContactsPage> {
   static const types = {0: 'Sprechgruppe', 1: 'Einzelruf', 2: 'Alle'};
+  final Set<int> picked = {}; // Kontaktnummern
+  String filter = '';
+
+  Future<void> _delete(Iterable<Contact> list) async {
+    final cp = widget.state.codeplug!;
+    final del = list.toList();
+    if (del.isEmpty) return;
+    final what = del.length == 1 ? 'Kontakt „${del.first.name}“' : '${del.length} Kontakte';
+    if (!await confirm(context, '$what löschen? Kanäle und RX-Gruppen verlieren den Verweis.')) return;
+    final nums = {for (final k in del) k.number};
+    cp.contacts.removeWhere((k) => nums.contains(k.number));
+    for (final c in cp.channels) {
+      if (nums.contains(c.txContact)) c.txContact = 0;
+    }
+    for (final g in cp.groups) {
+      g.contacts.removeWhere(nums.contains);
+    }
+    setState(() => picked.removeAll(nums));
+    widget.state.changed();
+  }
+
+  /// Sprechgruppen aus der N8schicht-Liste (talkgroup_ids.json) übernehmen
+  Future<void> _talkgroups() async {
+    final cp = widget.state.codeplug!;
+    final added = await showDialog<int>(context: context, builder: (_) => TalkgroupImport(codeplug: cp));
+    if (added == null || added == 0) return;
+    cp.contacts.sort((a, b) => a.number.compareTo(b.number));
+    widget.state.changed();
+    if (mounted) toast(context, '$added Sprechgruppen hinzugefügt.');
+  }
 
   /// Häufige BrandMeister-Ziele in Deutschland: (Name, ID, Art)
   static const bmDe = [
@@ -626,7 +840,14 @@ class _ContactsPageState extends State<ContactsPage> {
   Widget build(BuildContext context) {
     final cp = widget.state.codeplug;
     if (cp == null) return needCodeplug(widget.go);
+    final f = filter.toLowerCase();
+    final list = cp.contacts.where((k) => f.isEmpty || k.name.toLowerCase().contains(f) || '${k.id}'.contains(f)).toList();
+    picked.removeWhere((n) => !cp.contacts.any((k) => k.number == n));
     return PageFrame(title: 'Kontakte (${cp.contacts.length} / $maxContacts)', actions: [
+      SizedBox(width: 200, child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Name oder ID'), onChanged: (v) => setState(() => filter = v))),
+      const SizedBox(width: 8),
+      OutlinedButton.icon(onPressed: _talkgroups, icon: const Icon(Icons.travel_explore), label: const Text('Sprechgruppen-Liste')),
+      const SizedBox(width: 8),
       OutlinedButton.icon(onPressed: _templates, icon: const Icon(Icons.playlist_add), label: const Text('BrandMeister DE')),
       const SizedBox(width: 8),
       FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: const Text('Neuer Kontakt')),
@@ -634,10 +855,20 @@ class _ContactsPageState extends State<ContactsPage> {
       const N8Note('Sprechgruppe (TG) ruft alle, die die Gruppe hören. Einzelruf (PC) geht an eine DMR-ID, zum Beispiel '
           'den Echotest 262997. Am Funkgerät wählst du das Ziel im DMR-Kanal aus der Kontaktliste oder gibst eine '
           'Nummer direkt ein.'),
+      SelectionBar(
+        selected: picked.length,
+        total: cp.contacts.length,
+        noun: 'Kontakten',
+        onAll: () => setState(() => picked.addAll(list.map((k) => k.number))),
+        onNone: () => setState(picked.clear),
+        onDelete: () => _delete(cp.contacts.where((k) => picked.contains(k.number))),
+      ),
       Card(
         child: DataTable(
-          showCheckboxColumn: false,
+          showCheckboxColumn: true,
+          onSelectAll: (v) => setState(() => v == true ? picked.addAll(list.map((k) => k.number)) : picked.clear()),
           columns: const [
+            DataColumn(label: Text('')),
             DataColumn(label: Text('Nr.'), numeric: true),
             DataColumn(label: Text('Name')),
             DataColumn(label: Text('ID'), numeric: true),
@@ -646,27 +877,21 @@ class _ContactsPageState extends State<ContactsPage> {
             DataColumn(label: Text('')),
           ],
           rows: [
-            for (final k in cp.contacts)
-              DataRow(onSelectChanged: (_) => _edit(k), cells: [
+            for (final k in list)
+              DataRow(
+                  selected: picked.contains(k.number),
+                  onSelectChanged: (v) => setState(() => v == true ? picked.add(k.number) : picked.remove(k.number)),
+                  cells: [
+                DataCell(IconButton(tooltip: 'Bearbeiten', icon: const Icon(Icons.edit_outlined, size: 18), onPressed: () => _edit(k))),
                 DataCell(Text('${k.number}')),
-                DataCell(Text(k.name)),
+                DataCell(Text(k.name), onTap: () => _edit(k)),
                 DataCell(Text('${k.id}')),
                 DataCell(Text(types[k.callType] ?? '')),
                 DataCell(Text(k.timeslot == 0 ? 'Kanal' : '${k.timeslot}')),
                 DataCell(IconButton(
+                  tooltip: 'Löschen',
                   icon: const Icon(Icons.delete_outline, size: 18),
-                  onPressed: () async {
-                    if (await confirm(context, 'Kontakt „${k.name}“ löschen?')) {
-                      cp.contacts.remove(k);
-                      for (final c in cp.channels) {
-                        if (c.txContact == k.number) c.txContact = 0;
-                      }
-                      for (final g in cp.groups) {
-                        g.contacts.remove(k.number);
-                      }
-                      widget.state.changed();
-                    }
-                  },
+                  onPressed: () => _delete([k]),
                 )),
               ]),
           ],
@@ -685,6 +910,7 @@ class GroupsPage extends StatefulWidget {
 }
 
 class _GroupsPageState extends State<GroupsPage> {
+  final Set<int> picked = {}; // Gruppennummern
   @override
   Widget build(BuildContext context) {
     final cp = widget.state.codeplug;
@@ -704,11 +930,46 @@ class _GroupsPageState extends State<GroupsPage> {
         label: const Text('Neue RX-Gruppe'),
       ),
     ], children: [
+      if (cp.groups.isNotEmpty)
+        SelectionBar(
+          selected: picked.length,
+          total: cp.groups.length,
+          noun: 'RX-Gruppen',
+          onAll: () => setState(() => picked.addAll(cp.groups.map((g) => g.number))),
+          onNone: () => setState(picked.clear),
+          onDelete: () async {
+            if (!await confirm(context, '${picked.length} RX-Gruppen löschen?')) return;
+            for (final c in cp.channels) {
+              if (picked.contains(c.rxGroup)) c.rxGroup = 0;
+            }
+            cp.groups.removeWhere((g) => picked.contains(g.number));
+            setState(picked.clear);
+            widget.state.changed();
+          },
+        ),
       for (final g in cp.groups)
         N8Block(
           title: '${g.name}  (${g.contacts.length} / $groupSize)',
           icon: Icons.groups_outlined,
           actions: [
+            Checkbox(
+              value: picked.contains(g.number),
+              onChanged: (v) => setState(() => v == true ? picked.add(g.number) : picked.remove(g.number)),
+            ),
+            IconButton(
+              tooltip: 'Mehrere Sprechgruppen hinzufügen',
+              icon: const Icon(Icons.playlist_add),
+              onPressed: () async {
+                final have = g.contacts.toSet();
+                final pick = await showDialog<List<int>>(
+                  context: context,
+                  builder: (_) => _PickContacts(cp: cp, already: have, room: groupSize - g.contacts.length),
+                );
+                if (pick == null) return;
+                g.contacts.addAll(pick.take(groupSize - g.contacts.length));
+                widget.state.changed();
+              },
+            ),
             PopupMenuButton<int>(
               tooltip: 'Kontakt hinzufügen',
               icon: const Icon(Icons.person_add_alt),
@@ -747,6 +1008,61 @@ class _GroupsPageState extends State<GroupsPage> {
           ]),
         ),
     ]);
+  }
+}
+
+/// Sprechgruppen (Kontakte) für eine RX-Gruppe wählen, mit Suche und Mehrfachauswahl
+class _PickContacts extends StatefulWidget {
+  final Codeplug cp;
+  final Set<int> already;
+  final int room;
+  const _PickContacts({required this.cp, required this.already, required this.room});
+  @override
+  State<_PickContacts> createState() => _PickContactsState();
+}
+
+class _PickContactsState extends State<_PickContacts> {
+  final Set<int> pick = {};
+  String f = '';
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.cp.contacts
+        .where((k) => k.callType == 0 && !widget.already.contains(k.number))
+        .where((k) => f.isEmpty || k.name.toLowerCase().contains(f) || '${k.id}'.contains(f))
+        .toList();
+    return AlertDialog(
+      title: Text('Sprechgruppen hinzufügen (noch ${widget.room} frei)'),
+      content: SizedBox(
+        width: 440,
+        height: 480,
+        child: Column(children: [
+          TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Name oder TG'), onChanged: (v) => setState(() => f = v.toLowerCase())),
+          Row(children: [
+            TextButton(onPressed: () => setState(() => pick.addAll(list.take(widget.room).map((k) => k.number))), child: const Text('Alle sichtbaren')),
+            TextButton(onPressed: () => setState(pick.clear), child: const Text('Keine')),
+          ]),
+          Expanded(
+            child: ListView(children: [
+              for (final k in list)
+                CheckboxListTile(
+                  dense: true,
+                  value: pick.contains(k.number),
+                  title: Text(k.name),
+                  subtitle: Text('TG ${k.id}'),
+                  onChanged: (v) => setState(() => v == true ? pick.add(k.number) : pick.remove(k.number)),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
+        FilledButton(
+          onPressed: pick.isEmpty || pick.length > widget.room ? null : () => Navigator.pop(context, pick.toList()),
+          child: Text(pick.length > widget.room ? 'Höchstens ${widget.room}' : '${pick.length} hinzufügen'),
+        ),
+      ],
+    );
   }
 }
 

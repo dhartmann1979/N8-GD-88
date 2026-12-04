@@ -1565,8 +1565,12 @@ static void quick_activate(int tile)
 		// (information-architecture.md 5). Other levels come from the channel
 		uint8_t hi = board.power_count ? (uint8_t)(board.power_count - 1u) : 0;
 		uint8_t next = view->power < board.power_default ? board.power_default : view->power < hi ? hi : 0;
-		for (int n = next - view->power; n != 0; n += n > 0 ? -1 : 1)
-			radio_req_power(n > 0 ? 1 : -1);
+		// The requests step as the radio does (board_power_step), so count them in its steps
+		int steps = 0;
+		for (uint8_t at = view->power, k = 0; at != next && k < board.power_count; k++, steps++)
+			at = board_power_step(at, next > view->power ? 1 : -1);
+		for (int n = 0; n < steps; n++)
+			radio_req_power(next > view->power ? 1 : -1);
 		static char msg[16];
 		sbuf_t b;
 		sb_init(&b, msg, sizeof msg);

@@ -14,6 +14,7 @@ import 'src/db.dart';
 import 'src/state.dart';
 import 'ui/pages_aprs.dart';
 import 'ui/pages_codeplug.dart';
+import 'ui/pages_dmrdata.dart';
 import 'ui/pages_device.dart';
 import 'ui/pages_firmware.dart';
 import 'ui/pages_system.dart';
@@ -286,6 +287,7 @@ const navTree = [
     NavItem('zones', 'Zonen', Icons.layers_outlined),
     NavItem('contacts', 'Kontakte', Icons.contacts_outlined),
     NavItem('groups', 'RX-Gruppen', Icons.groups_outlined),
+    NavItem('iddb', 'DMR-ID-Datenbank', Icons.badge),
     NavItem('aprs', 'GPS & APRS', Icons.location_on_outlined),
     NavItem('freifunk', 'Freifunk-Kanäle', Icons.wifi_tethering),
   ]),
@@ -333,6 +335,8 @@ class _ShellState extends State<Shell> {
         return ContactsPage(state: s, go: go);
       case 'groups':
         return GroupsPage(state: s, go: go);
+      case 'iddb':
+        return IdDbPage(state: s);
       case 'aprs':
         return AprsPage(state: s, go: go);
       case 'freifunk':

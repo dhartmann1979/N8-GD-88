@@ -222,6 +222,34 @@ class Cps {
     }
   }
 
+  /// Die DMR-ID-Datenbank schreiben (open-firmware-cps.md 7.5): Bereich 1 ab [a1Addr], Bereich 2 ab [a2Addr],
+  /// je auf 4-KB-Sektoren verteilt. Beim Schließen liest das Funkgerät die Datenbank neu.
+  Future<void> writeBlobs(String line, List<({int addr, Uint8List data})> blobs, {void Function(int, int)? progress}) async {
+    final sectors = <int, List<({int addr, Uint8List data})>>{};
+    for (final b in blobs) {
+      var a = b.addr;
+      final endAddr = b.addr + b.data.length;
+      while (a < endAddr) {
+        final sec = a ~/ 4096, secEnd = (sec + 1) * 4096;
+        final e = secEnd < endAddr ? secEnd : endAddr;
+        sectors.putIfAbsent(sec, () => []).add((addr: a, data: Uint8List.sublistView(b.data, a - b.addr, e - b.addr)));
+        a = e;
+      }
+    }
+    final keys = sectors.keys.toList()..sort();
+    await begin(line, writing: true);
+    var ok = false;
+    try {
+      for (var i = 0; i < keys.length; i++) {
+        await writeSector(keys[i], sectors[keys[i]]!);
+        progress?.call(i + 1, keys.length);
+      }
+      ok = true;
+    } finally {
+      await end(reboot: ok);
+    }
+  }
+
   /// Den Codeplug schreiben, Sektor für Sektor, dann speichern und neu starten
   /// [onlyChanged]: nur Sektoren schreiben, die sich seit dem Lesen geändert haben (Standard über Bluetooth).
   /// Vorher wird die Gerätekennung zurückgelesen; passt sie nicht, wird alles geschrieben.

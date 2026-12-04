@@ -33,6 +33,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/codec_gd88.json
+    - assets/talkgroup_ids.json
+    - assets/freeradioid_local.json
     - assets/n8_logo.png
 
 hooks:

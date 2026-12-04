@@ -663,11 +663,16 @@ static bool builtin_channel(uint16_t number, channel_t *out)
 
 // The power byte is qdmr's 10-step scale (1 min ... 10 max, 7.x). A radio with fewer levels gets the scale spread over
 // them, so a 2-level radio runs Min and Low at its low level and Mid and above at its high one. Radios with 9 or more
-// levels read it as level n - 1, clamped to the top level
+// levels read it as level n - 1, clamped to the top level. A radio with a power_qdmr table reads 1-10 through it and
+// 11 and up as level n - 11, so its finer levels sit above qdmr's range
 static uint8_t power_from_byte(uint8_t n)
 {
 	uint8_t count = board.power_count;
 	uint8_t step = (uint8_t)(n - 1u);
+	if (board.power_qdmr != NULL && count != 0) {
+		uint8_t level = n <= 10u ? board.power_qdmr[step] : (uint8_t)(n - 11u);
+		return level < count ? level : (uint8_t)(count - 1u);
+	}
 	if (count == 0 || count >= 9u) {
 		return count != 0 && step >= count ? (uint8_t)(count - 1u) : step;
 	}
@@ -680,6 +685,15 @@ static uint8_t power_from_byte(uint8_t n)
 static uint8_t power_to_byte(uint8_t level)
 {
 	uint8_t count = board.power_count;
+	if (board.power_qdmr != NULL) {
+		// A level on qdmr's scale keeps its byte there (the first step naming it); the others take 11 and up
+		for (uint8_t i = 0; i < 10u; i++) {
+			if (board.power_qdmr[i] == level) {
+				return (uint8_t)(i + 1u);
+			}
+		}
+		return level <= 244u ? (uint8_t)(level + 11u) : 255u;
+	}
 	if (count < 2u || count >= 9u) {
 		return (uint8_t)(level + 1u);
 	}

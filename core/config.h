@@ -213,6 +213,10 @@
 #ifndef CONFIG_N8_MENU
 #define CONFIG_N8_MENU			1
 #endif
+// N8: the home screen's S-meter in S units and its power badge (ui_screens.c). On everywhere, as CONFIG_N8_MENU
+#ifndef CONFIG_N8_HOME
+#define CONFIG_N8_HOME			1
+#endif
 #ifndef CONFIG_FREIFUNK
 #define CONFIG_FREIFUNK			0	// the firmware: config/features.mk (on); host tests: off, but freifunkTest and uiSim
 #endif

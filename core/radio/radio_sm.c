@@ -9008,7 +9008,11 @@ static void power_request(radio_sm_t *sm, const radio_req_t *req)
 	if (n == 0 || req_steps(req) == 0) {
 		return;
 	}
-	int p = ((sm->view.power + req->arg) % n + n) % n;
+	// One step per request, over the board's stops where it has them (board_power_step)
+	int p = sm->view.power;
+	for (int k = req->arg; k != 0; k += k > 0 ? -1 : 1) {
+		p = board_power_step((uint8_t)p, k > 0 ? 1 : -1);
+	}
 	sm->view.power = (uint8_t)p;
 	if (sm->view.vfo) {	// the VFO's own power, kept like its other settings (#486)
 		sm->view.ch.power = sm->vfo_ch.power = (uint8_t)p;
