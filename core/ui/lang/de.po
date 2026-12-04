@@ -3488,6 +3488,41 @@ msgid "Ask"
 msgstr "Fragen"
 
 #: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_POWER"
+msgid "Last start: switched on"
+msgstr "Letzter Start: eingeschaltet"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_SOFTWARE"
+msgid "Last start: restarted by the radio"
+msgstr "Letzter Start: Neustart durch das Gerät"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_WATCHDOG"
+msgid "Last start: watchdog reset"
+msgstr "Letzter Start: Watchdog-Reset"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_BROWNOUT"
+msgid "Last start: supply voltage dropped"
+msgstr "Letzter Start: Versorgungsspannung eingebrochen"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_PIN"
+msgid "Last start: reset line"
+msgstr "Letzter Start: Reset-Leitung"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_WARM"
+msgid "Last start: watchdog reset or supply dip"
+msgstr "Letzter Start: Watchdog-Reset oder Spannungseinbruch"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_AFTER"
+msgid ", after "
+msgstr ", nach "
+
+#: core/ui/ui_menus.c
 msgctxt "CRASH_BODY_NONE"
 msgid "No crash recorded."
 msgstr "Kein Absturz aufgezeichnet."

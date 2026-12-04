@@ -6258,14 +6258,40 @@ static void crash_target(char *out, size_t len)
 // UI_CRASH_SEND_*
 static const tr_id_t crash_modes[] = { TRN(VALUE_OFF, "Off"), TRN(CRASH_VALUE_ASK, "Ask"), TRN(VALUE_AUTO, "Auto") };
 
+// Why the radio last started, as a line of its own. A restart that left no record (the watchdog with interrupts off,
+// a supply dip) shows here and nowhere else. `have` a record: its own restart is not said again
+static void crash_restart_line(sbuf_t *b, bool have)
+{
+	static const tr_id_t names[] = {
+		[UI_RESTART_POWER] = TRN(CRASH_RESTART_POWER, "Last start: switched on"),
+		[UI_RESTART_SOFTWARE] = TRN(CRASH_RESTART_SOFTWARE, "Last start: restarted by the radio"),
+		[UI_RESTART_WATCHDOG] = TRN(CRASH_RESTART_WATCHDOG, "Last start: watchdog reset"),
+		[UI_RESTART_BROWNOUT] = TRN(CRASH_RESTART_BROWNOUT, "Last start: supply voltage dropped"),
+		[UI_RESTART_PIN] = TRN(CRASH_RESTART_PIN, "Last start: reset line"),
+		[UI_RESTART_WARM] = TRN(CRASH_RESTART_WARM, "Last start: watchdog reset or supply dip"),
+	};
+	uint32_t ran_ms;
+	uint8_t cause = ui_svc_restart_cause(&ran_ms);
+	if (cause == UI_RESTART_UNKNOWN || cause >= sizeof names / sizeof names[0] ||
+	    (have && cause == UI_RESTART_SOFTWARE))
+		return;
+	sb_chr(b, '\n');
+	sb_str(b, tr(names[cause]));
+	if (ran_ms != 0 && cause != UI_RESTART_POWER) {
+		sb_str(b, TR(CRASH_RESTART_AFTER, ", after "));
+		sb_mmss(b, ran_ms / 1000u);
+	}
+}
+
 static const char *crash_body(void)
 {
-	static char t[160];
+	static char t[224];
 	sbuf_t b;
 	sb_init(&b, t, sizeof t);
 	ui_crash_t c;
 	if (!ui_svc_crash_get(&c)) {
 		sb_str(&b, TR(CRASH_BODY_NONE, "No crash recorded."));
+		crash_restart_line(&b, false);
 		return t;
 	}
 	if (crash_prompt()) {
@@ -6295,6 +6321,7 @@ static const char *crash_body(void)
 		for (int k = 28; k >= 0; k -= 4)
 			sb_chr(&b, "0123456789abcdef"[(c.build >> k) & 0xFu]);
 	}
+	crash_restart_line(&b, true);
 	return t;
 }
 

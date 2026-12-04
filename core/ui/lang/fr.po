@@ -3488,6 +3488,41 @@ msgid "Ask"
 msgstr "Demander"
 
 #: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_POWER"
+msgid "Last start: switched on"
+msgstr "Dernier démarrage : mise sous tension"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_SOFTWARE"
+msgid "Last start: restarted by the radio"
+msgstr "Dernier démarrage : redémarrage par la radio"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_WATCHDOG"
+msgid "Last start: watchdog reset"
+msgstr "Dernier démarrage : reset du watchdog"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_BROWNOUT"
+msgid "Last start: supply voltage dropped"
+msgstr "Dernier démarrage : chute de la tension"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_PIN"
+msgid "Last start: reset line"
+msgstr "Dernier démarrage : ligne de reset"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_WARM"
+msgid "Last start: watchdog reset or supply dip"
+msgstr "Dernier démarrage : watchdog ou chute de tension"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_AFTER"
+msgid ", after "
+msgstr ", après "
+
+#: core/ui/ui_menus.c
 msgctxt "CRASH_BODY_NONE"
 msgid "No crash recorded."
 msgstr "Aucun plantage."

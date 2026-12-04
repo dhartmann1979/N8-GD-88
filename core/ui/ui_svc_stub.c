@@ -190,6 +190,7 @@ WEAK bool ui_svc_factory_reset(void) { return false; }
 WEAK bool ui_svc_codeplug_answer(uint8_t answer) { (void)answer; return false; }
 
 WEAK bool ui_svc_crash_get(ui_crash_t *out) { (void)out; return false; }
+WEAK uint8_t ui_svc_restart_cause(uint32_t *ran_ms) { *ran_ms = 0; return UI_RESTART_UNKNOWN; }
 WEAK void ui_svc_crash_seen(void) { }
 WEAK void ui_svc_crash_clear(void) { }
 WEAK bool ui_svc_crash_send(void) { return false; }

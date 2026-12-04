@@ -2523,6 +2523,13 @@ bool ui_svc_crash_get(ui_crash_t *out)
 	strcpy(out->summary, "Fault 3 at 0802C4A9 in radio");
 	return true;
 }
+// "restart:<cause>" (power, software, watchdog, brownout, pin, warm): why the radio last started, after a 12:34 run
+static uint8_t restart_sim = UI_RESTART_POWER;
+uint8_t ui_svc_restart_cause(uint32_t *ran_ms)
+{
+	*ran_ms = restart_sim == UI_RESTART_POWER ? 0 : 754000;
+	return restart_sim;
+}
 void ui_svc_crash_seen(void) { crash_sim.seen = true; }
 void ui_svc_crash_clear(void) { crash_sim.have = false; }
 bool ui_svc_crash_send(void)
@@ -2828,6 +2835,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	sim_keep_ok[0] = sim_keep_ok[1] = false;
 #endif
 	memset(&crash_sim, 0, sizeof crash_sim);
+	restart_sim = UI_RESTART_POWER;
 	memset(&zs_sim, 0, sizeof zs_sim);
 	ptt_blocked = false;
 	ui_app_init();
@@ -3687,6 +3695,16 @@ static bool run_token(char *t, char *err, size_t len)
 		if (strcmp(arg, "custom") == 0)
 			aprs_sim.cfg.freq_hz = 144930000;
 		return true;
+	}
+	if (strcmp(t, "restart") == 0 && arg != NULL) {
+		static const char *const names[] = { "unknown", "power", "software", "watchdog", "brownout", "pin", "warm" };
+		for (uint8_t k = 0; k < sizeof names / sizeof names[0]; k++) {
+			if (strcmp(arg, names[k]) == 0) {
+				restart_sim = k;
+				return true;
+			}
+		}
+		return false;
 	}
 	if (strcmp(t, "crash") == 0 && arg != NULL) {	// crash:on, crash:ask, crash:auto (see crash_sim)
 		crash_sim.have = true;

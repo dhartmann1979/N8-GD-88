@@ -1162,6 +1162,13 @@ static const flow_t flows[] = {
 	// The crash log and its report (docs/spec/crash-log.md): Settings > Advanced > Crash log, after the restart
 	{ "C crash log from Advanced", "crash:on", "ok 7 up ok down down down " ADV_BELOW_DIAG "down ok", "screen=crash shows=Fault_3 shows=Crash_Log crash_seen=1",
 	  9 + ADV_BELOW_DIAG_N, false },
+	// Why the radio last started: a restart that left no record still says so, and how long the run before it lasted
+	{ "C crash log: a restart without a record", "restart:warm", "ok 7 up ok down down down " ADV_BELOW_DIAG "down ok",
+	  "screen=crash shows=No_crash_recorded shows=Last_start:_watchdog", 9 + ADV_BELOW_DIAG_N, false },
+	{ "C crash log: switched on says no run time", "restart:power", "ok 7 up ok down down down " ADV_BELOW_DIAG "down ok",
+	  "screen=crash shows=switched_on hides=after", 9 + ADV_BELOW_DIAG_N, false },
+	{ "C crash log: a record's own restart isn't said again", "crash:on restart:software",
+	  "ok 7 up ok down down down " ADV_BELOW_DIAG "down ok", "screen=crash shows=Fault_3 hides=Last_start", 9 + ADV_BELOW_DIAG_N, false },
 	{ "C crash: Off neither asks nor sends", "crash:on wait:2500", "", "screen=home crash_sends=0 crash_seen=0", 0, false },
 	{ "C crash: Ask prompts after the restart", "crash:ask wait:2500", "", "screen=crash shows=USA?",
 	  0, false },

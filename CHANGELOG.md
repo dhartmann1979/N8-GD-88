@@ -2,7 +2,40 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
-## v26.12b10 – 04.12.2026
+## v26.12b11 – 04.12.2026
+
+Diagnose für Neustarts im DMR-Betrieb. Diese Version behebt die Neustarts noch nicht: Sie zeigt am Gerät, warum es neu
+gestartet ist, damit sich die Ursache finden lässt.
+
+### Neu
+
+- **Absturzprotokoll nennt den Grund für den letzten Start.** *Einstellungen › Erweitert › Absturzprotokoll* zeigt in
+  der letzten Zeile, warum das Gerät zuletzt gestartet ist und wie lange es davor lief: eingeschaltet, Neustart durch
+  das Gerät oder „Watchdog-Reset oder Spannungseinbruch“. Bisher stand bei einem Reset ohne Eintrag nur „Kein Absturz
+  aufgezeichnet“, und ein Fehler in der Firmware war nicht von einem Spannungseinbruch beim Senden zu unterscheiden.
+- **Symbole zu jedem Release.** `N8-GD-88-<Version>-symbols.zip` enthält die gelinkten Programme und Link-Maps beider
+  Chips (ohne Codec). Damit lässt sich die Adresse aus dem Absturzprotokoll einer Stelle im Programm zuordnen.
+
+### Geprüft
+
+- **Stack-Prüfung in der CI.** Die CI rechnet jetzt für beide Chips nach, ob die tiefste Aufrufkette jeder Task in
+  ihren Stack passt. Ergebnis für diese Version: alle Tasks passen (A: am knappsten die Anzeige mit 52 Byte über der
+  Reserve von 128 Byte; B: 164 Byte). Ein Stack-Überlauf durch die neuen N8-Bildschirme ist damit als Ursache der
+  Neustarts unwahrscheinlich.
+
+### PTT im DMR-Betrieb
+
+- Nichts geändert. Die größte bekannte Wartezeit zwischen PTT und Aussendung ist der **Sprecherlaubnis-Ton**: Das
+  Gerät spielt ihn vor dem Senden und tastet erst danach (bis zu 0,4 s), weil der Ton bei diesem Chip sonst mit auf
+  die Aussendung käme. Unter *Einstellungen › Ton › Sprecherlaubnis-Ton* lässt er sich abschalten. Am Gerät gemessen
+  ist das nicht.
+
+### So hilfst du bei der Fehlersuche
+
+- Nach dem nächsten Neustart, ohne auszuschalten, das Absturzprotokoll öffnen und fotografieren (Handbuch, Abschnitt
+  11). Dazu: Kanal (Simplex oder Relais), Empfang oder Senden, Zweikanal-Anzeige an oder aus.
+
+
 
 Fehlerbehebung: Die Kachel „Betriebsart“ schaltet jetzt wirklich zwischen Amateurfunk und Freifunk um.
 

@@ -481,4 +481,19 @@ Der Radioddity-Updater aus dem Firmware-Paket geht ebenso: Update-Modus mit P2 (
 | Rauschen nach einiger Zeit im Leerlauf, ein anderes Funkgerät hört nichts | kam vom Energiesparen des Empfängers: beim Ein- und Ausschalten des Empfangsteils öffnete kurz die Rauschsperre. Ab v26.12b7 hält die Firmware den Lautsprecher dabei stumm. Hörst du es weiter, *Einstellungen › Energiesparen › Akkusparen* aus und melde es mit Zweikanal an/aus |
 | Kanal lässt sich im CPS nicht löschen | ab v26.12b7: Kästchen anklicken und „löschen“ über der Liste, oder im Kanal-Dialog „Kanal löschen“. Vorher lag der Papierkorb rechts außerhalb des Fensters |
 | Am Gerät „Kein Codec: Sprache aus“ | erneut mit dem CPS flashen und die richtige A-Datei wählen |
+| Das Gerät startet von selbst neu | Gleich danach, **ohne auszuschalten**, *Einstellungen › Erweitert › Absturzprotokoll* öffnen und den Bildschirm fotografieren. Dort steht, was passiert ist (z. B. „Fault … at … in radio“, Laufzeit, Build) und in der letzten Zeile, warum das Gerät zuletzt gestartet ist. „Kein Absturz aufgezeichnet“ zusammen mit „Watchdog-Reset oder Spannungseinbruch“ heißt: Reset von außerhalb der Firmware, oft ein kurzer Spannungseinbruch beim Senden mit schwachem Akku. Das Foto bitte mit der Versionsnummer melden |
+| PTT reagiert im DMR-Betrieb verzögert | Vor dem Senden spielt das Gerät den Sprecherlaubnis-Ton und sendet erst danach (bis zu 0,4 s), weil der Ton sonst mit auf die Aussendung käme. Unter *Einstellungen › Ton › Sprecherlaubnis-Ton* abschalten: dann sendet das Gerät ohne diese Wartezeit. Über ein Relais kommt in jedem Fall die Zeit dazu, bis das Relais aufgetastet ist |
 | PTT zeigt „Freifunk: nur PMR446/Freenet-Kanäle“ | Freifunk-Modus ist an, oder die Frequenz liegt zwischen den PMR/Freenet-Kanälen |
+
+### Wenn das Gerät von selbst neu startet
+
+Öffne gleich nach dem Neustart, ohne das Gerät auszuschalten, *Einstellungen › Erweitert › Absturzprotokoll* und
+fotografiere den Bildschirm. Die letzte Zeile nennt den Grund für den letzten Start und die Laufzeit davor.
+
+![Absturzprotokoll ohne Eintrag, mit dem Grund für den letzten Start](../../screenshots/firmware/absturzprotokoll.png)
+
+| Anzeige | Bedeutung |
+|---|---|
+| „Fault … at … in …“, „Hang …“, „Stack …“ | Fehler in der Firmware. Mit dem Foto und der Versionsnummer lässt sich die Stelle im Programm finden |
+| „Kein Absturz aufgezeichnet“ und „Watchdog-Reset oder Spannungseinbruch“ | Reset von außerhalb der Firmware: das Programm stand mit gesperrten Unterbrechungen, oder die Akkuspannung ist kurz eingebrochen (z. B. beim Senden mit schwachem Akku) |
+| „Letzter Start: eingeschaltet“ | das Gerät war ganz ohne Spannung: ausgeschaltet oder Akku ab |

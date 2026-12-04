@@ -315,6 +315,12 @@ enum { UI_CRASH_SEND_OFF, UI_CRASH_SEND_ASK, UI_CRASH_SEND_AUTO };
 enum { UI_CRASH_TX_IDLE, UI_CRASH_TX_QUEUED, UI_CRASH_TX_SENDING, UI_CRASH_TX_OK, UI_CRASH_TX_FAILED };
 // The record kept from before this start; false when there is none
 bool ui_svc_crash_get(ui_crash_t *out);
+// Why the radio last started (crash-log.md 1.3). A restart nothing recorded still has a cause: with no record, it
+// tells a reset by the watchdog or a supply dip from a power-on
+enum { UI_RESTART_UNKNOWN, UI_RESTART_POWER, UI_RESTART_SOFTWARE, UI_RESTART_WATCHDOG, UI_RESTART_BROWNOUT,
+	UI_RESTART_PIN, UI_RESTART_WARM };
+// The cause (UI_RESTART_*); *ran_ms how long the run before it lasted (0 unknown)
+uint8_t ui_svc_restart_cause(uint32_t *ran_ms);
 // Shown or answered: no prompt for it after the next restart, and the next crash counts from 1 again
 void ui_svc_crash_seen(void);
 // Forget it

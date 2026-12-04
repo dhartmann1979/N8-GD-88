@@ -57,7 +57,7 @@ jobs:
       - name: Dateien sammeln
         run: |
           mkdir -p upload
-          find artifacts -type f \( -name 'N8-GD-88-*-nocodec.bin' -o -name 'N8-GD-88-CPS-*' \) -exec cp {} upload/ \;
+          find artifacts -type f \( -name 'N8-GD-88-*-nocodec.bin' -o -name 'N8-GD-88-*-symbols.zip' -o -name 'N8-GD-88-CPS-*' \) -exec cp {} upload/ \;
           cp LICENSE upload/LICENSE.txt
           cd upload && sha256sum * > SHA256SUMS && ls -la
       - name: Release-Notizen

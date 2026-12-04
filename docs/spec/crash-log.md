@@ -306,7 +306,9 @@ Ask and Auto act once per record, 1.5 s after the start, on the Home screen, and
 seen nor sent and with a target set. Showing the Crash log screen or the prompt marks the record seen.
 
 **Settings > Advanced > Crash log** shows the summary line (`crash_summary`), "Report sent", the count in a row, the
-uptime and the build. Its rows: Send report, Send to (the contacts list, type to find), After a crash (Off, Ask, Auto
+uptime and the build, then the restart cause (1.3) with the last run's uptime: "Last start: ..." (`crash_restart_line`,
+`ui_svc_restart_cause`). Without a record the cause follows "No crash recorded."; with one, a software restart is the
+record's own and is left out. A power-on shows no uptime. Its rows: Send report, Send to (the contacts list, type to find), After a crash (Off, Ask, Auto
 in turn) and Clear. Without `CONFIG_CRASH_REPORT` only Clear is there. The screen is `CONFIG_CRASH_SCREEN` (on with the
 crash log); without it the debug link still shows the record.
 

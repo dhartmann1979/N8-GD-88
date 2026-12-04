@@ -67,6 +67,12 @@ jobs:
           # the codec from the stock A file into them on the user's computer (the codec is never distributed)
           cp build/gd88/rfoundry_gd88_install.bin   "dist/N8-GD-88-A-$v-nocodec.bin"
           cp build/gd88b/rfoundry_gd88b_install.bin "dist/N8-GD-88-B-$v-nocodec.bin"
+          # The linked programs with their symbols and the link maps: an address from the radio's crash log
+          # (Settings > Advanced > Crash log) names its function only against the build it came from
+          # (tools/crash_decode.py). They hold no codec: these are the images before the merge
+          mkdir -p symbols
+          for b in gd88 gd88b; do cp build/$b/*.elf build/$b/*.map symbols/; done
+          ( cd symbols && zip -q -9 "../dist/N8-GD-88-$v-symbols.zip" * )
           ls -la build/gd88 build/gd88b dist
           ( cd dist && sha256sum *.bin )  >> "$GITHUB_STEP_SUMMARY"
       # The static stack check (docs/dev/stack-check.md): every task's deepest call chain must fit its stack. The
@@ -93,5 +99,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: firmware-gd88
-          path: dist/*.bin
+          path: |
+            dist/*.bin
+            dist/*-symbols.zip
           if-no-files-found: error

@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b10).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b11).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
 > über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.

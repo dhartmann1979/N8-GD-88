@@ -3490,6 +3490,41 @@ msgid "Ask"
 msgstr "询问"
 
 #: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_POWER"
+msgid "Last start: switched on"
+msgstr "上次启动：开机"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_SOFTWARE"
+msgid "Last start: restarted by the radio"
+msgstr "上次启动：电台重启"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_WATCHDOG"
+msgid "Last start: watchdog reset"
+msgstr "上次启动：Watchdog"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_BROWNOUT"
+msgid "Last start: supply voltage dropped"
+msgstr "上次启动：电量不足"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_PIN"
+msgid "Last start: reset line"
+msgstr "上次启动：Reset"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_WARM"
+msgid "Last start: watchdog reset or supply dip"
+msgstr "上次启动：Watchdog 或电量不足"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_RESTART_AFTER"
+msgid ", after "
+msgstr "，运行 "
+
+#: core/ui/ui_menus.c
 msgctxt "CRASH_BODY_NONE"
 msgid "No crash recorded."
 msgstr "无崩溃记录。"

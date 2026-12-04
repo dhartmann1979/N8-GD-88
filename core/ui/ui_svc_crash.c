@@ -27,6 +27,18 @@ bool ui_svc_crash_get(ui_crash_t *out)
 	return true;
 }
 
+// UI_RESTART_* are the crash log's CRASH_RESET_*, value for value
+_Static_assert(UI_RESTART_POWER == CRASH_RESET_POWER && UI_RESTART_SOFTWARE == CRASH_RESET_SOFTWARE &&
+	UI_RESTART_WATCHDOG == CRASH_RESET_WATCHDOG && UI_RESTART_BROWNOUT == CRASH_RESET_BROWNOUT &&
+	UI_RESTART_PIN == CRASH_RESET_PIN && UI_RESTART_WARM == CRASH_RESET_WARM, "UI_RESTART_* follow CRASH_RESET_*");
+
+uint8_t ui_svc_restart_cause(uint32_t *ran_ms)
+{
+	const crash_reset_t *x = crash_reset();
+	*ran_ms = x->uptime_ms;
+	return x->cause;
+}
+
 void ui_svc_crash_seen(void)
 {
 	crash_mark(CRASH_F_SEEN);

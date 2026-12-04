@@ -268,6 +268,11 @@ Crash log** shows the record: what happened, how many crashes in a row, how long
 build. Without a record it says "No crash recorded." Switching the radio off may lose the record: look before you
 turn it off.
 
+The last line says why the radio last started and how long it had run before: switched on, restarted by the radio,
+or a reset that left no record. "Watchdog reset or supply dip" with no crash recorded means the radio was reset from
+outside the firmware: it stopped with its interrupts off, or the battery voltage dropped for a moment, as it can under
+transmit current on a weak battery.
+
 <img src="../ux/screens/160x120i5/crash_log.png" width="200" alt="Settings > Advanced > Crash log">
 
 | Item | What it does |
