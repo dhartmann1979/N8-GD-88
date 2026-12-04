@@ -274,6 +274,7 @@ Betriebsart „Nur hören“ legst du Relais und Simplex-Kanäle als reine Empfa
 - **Sprache:** Deutsch ist eingestellt. Wechseln unter *Einstellungen › Anzeige › Sprache*.
 - **Theme:** „N8“ ist eingestellt. Hell, Hoher Kontrast und Nacht (rot) unter *Einstellungen › Anzeige › Theme*.
 - **Zweikanal:** SK1 (über PTT) wechselt zwischen A und B, lang gedrückt schaltet Zweikanal-Betrieb ein und aus.
+  Die Anzeige dazu steht unter „Zweikanal-Anzeige“.
 - **Über:** *Einstellungen › Erweitert › Über* zeigt Version, Build und Lizenz.
 
 ### Startbildschirm
@@ -312,6 +313,30 @@ BER- und MIC-Anzeige sind im Simulator geprüft, am Gerät noch nicht.
 | Leistung, vorübergehend auf 5 W | GPS mit Satellitenzahl |
 |---|---|
 | ![Leistung](../../screenshots/firmware/home_leistung.png) | ![GPS](../../screenshots/firmware/home_gps.png) |
+
+### Zweikanal-Anzeige
+
+Im Zweikanal-Betrieb zeigt das Gerät beide Empfänger, jeden mit eigenem Messfeld:
+
+| Bereich | Was er zeigt |
+|---|---|
+| Oben, groß: der gewählte Kanal | Kennung A oder B auf N8-Blau, Kanalnummer und Name, rechts **PTT** (hier sendest du). Darunter die **Frequenz in der größten Schrift**, rechts Zone und Leistung. Dann das Sprechziel oder der Anrufer und rechts Zeitschlitz und Color Code oder „Gehört vor …“. Darunter das große Messfeld mit Skala: S, bei einem DMR-Ruf BER, beim Senden MIC |
+| Darunter, klein: der andere Empfänger | Kennung, Kanalnummer und Name, rechts die Frequenz. Darunter Sprechziel oder Anrufer. Dann ein kompaktes S-Meter mit Messwert |
+| Unten | die letzten Rufe mit ihrem Kanal |
+
+Farben wie überall: Kennung und Frequenz werden **grün**, wenn dort ein Ruf ankommt (dazu **RX**), und **rot** beim
+Senden (**TX**). SK1 tauscht die beiden: Der gewählte Kanal ist immer der große.
+
+Ein eigener Entwurf der N8schicht nach dem Vorbild der Anzeigen von Zweiband-Handfunkgeräten; kein Nachbau einer
+bestimmten Anzeige.
+
+| Ruhe | Ruf auf dem gewählten Kanal | Ruf auf dem zweiten Empfänger |
+|---|---|---|
+| ![Zweikanal](../../screenshots/firmware/home_dual.png) | ![Zweikanal RX](../../screenshots/firmware/dual_rx_a.png) | ![Zweikanal RX B](../../screenshots/firmware/dual_rx_b.png) |
+
+| Senden mit Mikrofonpegel | |
+|---|---|
+| ![Zweikanal TX](../../screenshots/firmware/dual_tx.png) | |
 
 ### Display-Variante von Hand wählen
 
@@ -425,6 +450,15 @@ Im CPS unter *Firmware* steht unten der Block **Zurück zur Original-Firmware (v
 Original-Datei beschrieben, der Rest mit 0xFF. Von der N8-Firmware bleibt nichts stehen, auch nicht der Codec-Bereich.
 Der Loader des Herstellers, die Kalibrierung und der Display-Eintrag liegen außerhalb und bleiben unverändert. Darum
 kommst du jederzeit wieder in den Update-Modus, auch wenn ein Vorgang abbricht.
+
+**Symbole und Schriften der Original-Firmware:** Sie liegen im Datenspeicher des Geräts (SPI-NAND), nicht in der
+Firmware-Datei. Die N8-Firmware beschreibt und löscht dort nur ihren eigenen Bereich, 32 Blöcke (4 MB) ab Block 1920
+von 2048. Die Werksdaten liegen alle weit darunter und werden nie angefasst. Nach dem Zurücksetzen hat die
+Original-Firmware ihre Symbole, Schriften und ihr Startbild deshalb unverändert. Die Daten der N8-Firmware (Codeplug,
+Einstellungen, DMR-ID-Datenbank) bleiben in ihrem Bereich stehen; die Original-Firmware nutzt ihn nicht.
+
+Sollte die Original-Firmware nach dem Zurücksetzen doch falsche oder fehlende Symbole zeigen, melde das bitte mit
+einem Foto: Dann stimmt etwas anderes nicht, etwa die Datei für den falschen Gerätestand.
 
 Der Radioddity-Updater aus dem Firmware-Paket geht ebenso: Update-Modus mit P2 (IAP_A), A-Datei schreiben, P2 lang
 (IAP_B), B-Datei schreiben.

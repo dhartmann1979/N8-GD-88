@@ -1549,49 +1549,43 @@ static int n8_scale(int x, int y, int lo, int hi, const char *t)
 	return tx + tw + f->w / 2;
 }
 
-static void n8_meter_panel(int y, const radio_view_t *v)
+// One meter: full (the scale row over the bar, n8_panel_h high) or compact (the bar alone, one text row high), across
+// x .. x + w. dbm, e4 or mic is read by kind; live says a call or the user's voice is there (else the bar is gray)
+static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t dbm, uint16_t e4, uint8_t mic, bool live)
 {
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->small, *tf = L->tiny;
-	int w = gfx_width(), h = n8_panel_h();
-	uint8_t kind = n8_meter_kind(v);
-	bool live = v->state == RS_RX || v->state == RS_TX || v->monitor;
+	int h = compact ? f->h : n8_panel_h();
 	char val[16];
 	sbuf_t b;
 	sb_init(&b, val, sizeof val);
 
-	gfx_round_fill(0, y, w, h, ui_col.banner);
-	gfx_hline(1, y, w - 2, ui_col.focus);	// the N8 blue rule, as under the title banner
+	if (!compact) {
+		gfx_round_fill(x, y, w, h, ui_col.banner);
+		gfx_hline(x + 1, y, w - 2, ui_col.focus);	// the N8 blue rule, as under the title banner
+	}
 
 	// What each meter shows: its segments, how many are lit, where they turn amber and red
 	int seg, lit, amber, red, gap_at = -1;
 	const char *label;
 	color_t on = ui_col.rx;
-	int16_t dbm = v->rssi_dbm;
-#if CONFIG_DMR
-	if (v->ch.mode == RADIO_MODE_DMR && v->dmr.rssi_dbm != 0 && v->state == RS_RX)
-		dbm = v->dmr.rssi_dbm;
-#endif
 	if (kind == N8_METER_MIC) {
 		// 0..100 in steps of about 0.7 dB, 100 full scale: a segment per 4 from 44 (-39 dB)
 		label = "MIC";
 		seg = 14;
-		lit = v->mic_level <= 44 ? 0 : (v->mic_level - 44 + 3) / 4;
+		lit = mic <= 44 ? 0 : (mic - 44 + 3) / 4;
 		amber = 11;
 		red = 13;
 		on = ui_col.focus;
-		int db10 = (100 - (int)v->mic_level) * 7;
-		if (v->mic_level == 0) {
+		if (mic == 0) {
 			sb_str(&b, "--");
 		} else {
 			sb_chr(&b, '-');
-			sb_u32(&b, (uint32_t)(db10 / 10), 1);
+			sb_u32(&b, (uint32_t)((100 - (int)mic) * 7 / 10), 1);
 			sb_str(&b, " dB");
 		}
-#if CONFIG_DMR
 	} else if (kind == N8_METER_BER) {
 		// The quality from the error rate, 10 % and worse empty, each segment a third of a decade better
-		uint16_t e4 = v->dmr.ber_e4;
 		uint8_t q = 0;
 		static const uint16_t step[] = { 1000, 464, 215, 100, 46, 22, 10, 5, 2, 1 };
 		for (unsigned i = 0; i < sizeof step / sizeof step[0]; i++)
@@ -1609,12 +1603,13 @@ static void n8_meter_panel(int y, const radio_view_t *v)
 			sb_u32(&b, e4 % 100u / 10u, 1);
 			sb_chr(&b, '%');
 		}
-#endif
 	} else {
 		label = "S";
 		seg = 12;
 		gap_at = 9;
-		if (dbm < S9_DBM) {
+		if (dbm == 0) {
+			lit = 0;
+		} else if (dbm < S9_DBM) {
 			lit = dbm < S9_DBM - 8 * S_UNIT_DB ? 0 : (dbm - (S9_DBM - 8 * S_UNIT_DB)) / S_UNIT_DB + 1;
 		} else {
 			lit = 9 + (dbm - S9_DBM >= 10) + (dbm - S9_DBM >= 20) + (dbm - S9_DBM >= 40);
@@ -1628,22 +1623,23 @@ static void n8_meter_panel(int y, const radio_view_t *v)
 	}
 
 	// The label, a tag on the N8 blue at the left; the reading at the right
-	int pad = f->w / 2, ly = y + 1 + (h - 1 - f->h) / 2;
+	int pad = f->w / 2, ly = compact ? y : y + 1 + (h - 1 - f->h) / 2;
+	int in = compact ? 0 : 3;
 	int lw = gfx_text_width(f, "MIC") + 2 * pad;	// one width for all three, so the bar doesn't jump
-	gfx_round_fill(3, ly, lw, f->h, ui_col.focus);
-	gfx_text(f, 3 + (lw - gfx_text_width(f, label)) / 2, ly, label, ui_col.focus_fg);
+	gfx_round_fill(x + in, ly, lw, f->h, ui_col.focus);
+	gfx_text(f, x + in + (lw - gfx_text_width(f, label)) / 2, ly, label, ui_col.focus_fg);
 	int vw = gfx_text_width(f, "S9+60") + pad;
 	color_t vc = !live ? ui_col.dim : kind == N8_METER_S && dbm >= S9_DBM ? ui_col.warn :
 		kind == N8_METER_MIC && lit >= red ? ui_col.tx : ui_col.fg;
-	gfx_text(f, w - 3 - gfx_text_width(f, val), ly, val, vc);
+	gfx_text(f, x + w - in - gfx_text_width(f, val), ly, val, vc);
 
 	// The bar between them, its scale over it
-	int bx = 3 + lw + f->w, bw = w - 3 - vw - bx;
+	int bx = x + in + lw + f->w, bw = x + w - in - vw - bx;
 	int gap = gap_at >= 0 ? 3 : 0;
 	int pitch = (bw - gap) / seg;
 	if (pitch < 3)
 		return;
-	int sy = y + 3, by = sy + tf->h, bh = h - 3 - tf->h - 3;
+	int sy = y + 3, by = compact ? y + 3 : sy + tf->h, bh = compact ? f->h - 6 : h - 3 - tf->h - 3;
 	for (int i = 0; i < seg; i++) {
 		int sx = bx + i * pitch + (gap_at >= 0 && i >= gap_at ? gap : 0);
 		color_t c = i >= red ? ui_col.tx : i >= amber ? ui_col.warn : on;
@@ -1655,6 +1651,8 @@ static void n8_meter_panel(int y, const radio_view_t *v)
 			c = ui_col.dim;	// the level on a quiet channel: there, but not a call
 		gfx_fill(sx, by, pitch - 1, bh, c);
 	}
+	if (compact)
+		return;
 	// The scale: the mark at the end first, right aligned, then the others up to it
 	int end = bx + seg * pitch + gap;
 	const char *last = kind == N8_METER_S ? "+40" : kind == N8_METER_BER ? "0.01%" : "0";
@@ -1674,6 +1672,20 @@ static void n8_meter_panel(int y, const radio_view_t *v)
 		lo = n8_scale(bx + 7 * pitch, sy, lo, hi, "-20");	// -19.6 dB: level 72
 		(void)n8_scale(bx + 11 * pitch, sy, lo, hi, "-10");	// -8.4 dB: level 88
 	}
+}
+
+// The view's own meter, full width at y (Home, the DMR call screen)
+static void n8_meter_panel(int y, const radio_view_t *v)
+{
+	int16_t dbm = v->rssi_dbm;
+	uint16_t e4 = 0xFFFFu;
+#if CONFIG_DMR
+	if (v->ch.mode == RADIO_MODE_DMR && v->dmr.rssi_dbm != 0 && v->state == RS_RX)
+		dbm = v->dmr.rssi_dbm;
+	e4 = v->dmr.ber_e4;
+#endif
+	n8_meter(0, y, gfx_width(), false, n8_meter_kind(v), dbm, e4, v->mic_level,
+		 v->state == RS_RX || v->state == RS_TX || v->monitor);
 }
 #else
 // RX signal meter: segments for -120 .. -60 dBm
@@ -3410,6 +3422,213 @@ static void __attribute__((noinline)) dual_choose(int avail, int gap, dual_fit_t
 	*out = *ft;
 }
 
+#if CONFIG_N8_HOME
+// --- N8 dual watch Home ---
+// The selected channel large, the other one small under it, each with all it needs and a meter of its own. The large
+// pane: its tag and name, the frequency in the largest font, what PTT talks to or who calls, and the full meter (the
+// microphone while the user talks, the voice's bit error rate in a DMR call, else the signal). The small pane: name
+// and frequency on one row, target or caller on the next, a compact signal meter. Color displays of 300 px and more
+// with the height for it; elsewhere the two equal panes above
+
+// The word a pane's state has, in a pill at x_end (right aligned): TX, RX, PTT on the selected pane, Busy. Returns its
+// left edge, x_end for none
+static int n8_dual_pill(const ui_state_t *s, int i, bool tx, int x_end, int y, int row_h)
+{
+	const font_t *sm = ui_layout.small;
+	const ui_dual_pane_t *p = &s->dual.pane[i];
+	const char *word = NULL;
+	color_t fg = ui_col.bg, bg = ui_col.fg;
+	if (tx) {
+		word = "TX";
+		fg = ui_col.pill_fg;
+		bg = ui_col.tx;
+	} else if (p->rx) {
+		word = "RX";
+		fg = ui_col.pill_dark_fg;
+		bg = ui_col.rx;
+	} else if (s->dual.sel == i) {
+		word = "PTT";
+	} else if (p->busy) {
+		word = TR(DUAL_STATE_BUSY, "Busy");
+		fg = ui_col.pill_dark_fg;
+		bg = ui_col.rx;
+	}
+	if (word == NULL)
+		return x_end;
+	int pw = dual_pill_w(word);
+	gfx_pill(sm, x_end - pw, y + (row_h - sm->h + 1) / 2, sm->h, word, fg, bg);
+	return x_end - pw - sm->w / 2;
+}
+
+// The pane's letter in a box of height h at 0, y: red while it transmits, green while a call comes in, the N8 blue on
+// the selected pane, an outline on the other. Returns x after it
+static int n8_dual_tag(const font_t *f, int i, int y, int h, bool tx, bool rx, bool sel)
+{
+	int tw = f->w + f->w / 2 + 2;
+	color_t bg = tx ? ui_col.tx : rx ? ui_col.rx : ui_col.focus;
+	color_t fg = tx ? ui_col.pill_fg : rx ? ui_col.pill_dark_fg : ui_col.focus_fg;
+	if (tx || rx || sel) {
+		gfx_round_fill(0, y, tw, h, bg);
+	} else {
+		gfx_rect(0, y, tw, h, ui_col.line);
+		fg = ui_col.dim;
+	}
+	const char *letter = i ? "B" : "A";
+	gfx_text(f, (tw - gfx_text_width(f, letter) + 1) / 2, y + (h - f->h + 1) / 2, letter, fg);
+	return tw + f->w / 2;
+}
+
+// Row text of a pane under its name: the caller while a call comes in, else what PTT talks to (DMR) or the chips (FM),
+// and at the right how long ago a call last came in here, or the chips beside a DMR target
+static void n8_dual_info(const ui_state_t *s, int i, int x, int y, bool tx)
+{
+	const font_t *sm = ui_layout.small;
+	const ui_dual_t *d = &s->dual;
+	const ui_dual_pane_t *p = &d->pane[i];
+	int w = gfx_width(), end = w;
+	char buf[48], fit[48];
+	sbuf_t b;
+	bool rx = !tx && p->rx;
+	if (d->ended[i] && !rx && !tx) {
+		uint32_t ago = s->now_ms - d->ended_ms[i];
+		sb_init(&b, buf, sizeof buf);
+		sb_str(&b, TEXT_ALT_OPEN);
+		sb_str(&b, TR(DUAL_BODY_HEARD, "Heard "));
+		sb_age_long(&b, ago);
+		sb_str(&b, TEXT_ALT_NEXT);
+		sb_age_long(&b, ago);
+		sb_str(&b, TEXT_ALT_CLOSE);
+		end = dual_right(sm, end, y, sm->h, x + 10 * sm->w, buf, d->last == i ? ui_col.warn : ui_col.dim);
+	} else if (!rx && p->target[0] != '\0' && p->detail[0] != '\0') {
+		end = dual_right(sm, end, y, sm->h, x + 10 * sm->w, p->detail, ui_col.dim);
+	}
+	const char *t = rx ? (p->caller[0] ? p->caller : TR(STATE_RECEIVING, "Receiving")) :
+		p->target[0] != '\0' ? p->target : p->detail;
+	// A caller with a shorter alternate: the longest that fits
+	bool more = true;
+	for (int level = 0; more; level++) {
+		gfx_text_alt(t, level, buf, sizeof buf, &more);
+		if (gfx_text_width(sm, buf) <= end - sm->w / 2 - x)
+			break;
+	}
+	gfx_text_fit(sm, buf, end - (end < w ? sm->w / 2 : 0) - x, fit, sizeof fit);
+	gfx_text(sm, x, y, fit, rx ? ui_col.rx : tx ? ui_col.tx : ui_col.fg);
+}
+
+static bool n8_home_dual(const radio_view_t *v, const ui_state_t *s)
+{
+	const ui_layout_t *L = &ui_layout;
+	const font_t *sm = L->small, *md = L->medium, *lg = L->large;
+	const ui_dual_t *d = &s->dual;
+	int w = gfx_width(), top = L->strip_h + 1;
+	int main_h = md->h + lg->h + sm->h + 2 + n8_panel_h();
+	int sub_h = 2 * sm->h + 2 + sm->h;
+	if (gfx_bpp() == 1 || w < 300 || s->large_text || top + main_h + 5 + sub_h + 2 > L->hint_y)
+		return false;
+	char buf[48], fit[48];
+	sbuf_t b;
+
+	// --- The selected channel, large ---
+	int i = d->sel < 2 ? d->sel : 0;
+	const ui_dual_pane_t *p = &d->pane[i];
+	bool tx = v->state == RS_TX, rx = !tx && p->rx;
+	int y = top;
+	int x = n8_dual_tag(md, i, y, md->h, tx, rx, true);
+	int end = n8_dual_pill(s, i, tx, w, y, md->h);
+	// A VFO pane says "VFO <mode>"; a channel's mode is the strip's (it names the selected channel's)
+	if (!p->vfo) {
+		sb_init(&b, buf, sizeof buf);
+		sb_u32(&b, p->number, 1);
+		x = gfx_text(sm, x, y + md->ascent - sm->ascent, buf, ui_col.chnum) + sm->w / 2;
+		gfx_text_fit(md, p->name, end - x, fit, sizeof fit);
+	} else {
+		sb_init(&b, buf, sizeof buf);
+		sb_str(&b, "VFO ");
+		sb_str(&b, dual_mode_word(p));
+		gfx_text_fit(md, buf, end - x, fit, sizeof fit);
+	}
+	gfx_text(md, x, y, fit, rx ? ui_col.rx : ui_col.fg);
+	y += md->h;
+	// The frequency: the transmit one while it transmits, the typed digits while the VFO is being tuned
+	bool entry = s->entry && p->vfo;
+	if (entry) {
+		dual_name(s, i, buf, sizeof buf);
+	} else {
+		sb_init(&b, buf, sizeof buf);
+		sb_freq(&b, tx ? v->ch.tx_hz : p->rx_hz);
+	}
+	gfx_text_fit(lg, buf, w, fit, sizeof fit);
+	x = gfx_text(lg, 0, y, fit, entry ? ui_col.warn : tx ? ui_col.tx : rx ? ui_col.rx : ui_col.fg);
+	if (x + sm->w / 2 + gfx_text_width(sm, "MHz") <= w)
+		x = gfx_text(sm, x + sm->w / 2, y + lg->ascent - sm->ascent, "MHz", ui_col.dim);
+	// Right of it, on the frequency's baseline: the power, and left of that the zone, where they fit
+	int re = w, ry = y + lg->ascent - sm->ascent;
+	if (d->both || tx)	// the view is on this channel: its power is the view's
+		re = dual_right(sm, re, ry, sm->h, x + sm->w, ui_power_name(v->power, v->ch.tx_hz),
+				v->power != channel_power(v) ? ui_col.warn : ui_col.fg) - sm->w;
+	if (!p->vfo)
+		(void)dual_right(sm, re, ry, sm->h, x + sm->w, p->zone, ui_col.dim);
+	y += lg->h;
+	n8_dual_info(s, i, 0, y, tx);
+	y += sm->h + 2;
+	// Its meter: the microphone, the bit error rate of the DMR voice heard here, else the signal
+	uint8_t kind = N8_METER_S;
+	uint16_t e4 = 0xFFFFu;
+#if CONFIG_DMR
+	e4 = v->dmr.ber_e4;
+	if (rx && p->mode == RADIO_MODE_DMR && d->rx == i && e4 != 0xFFFFu && v->state == RS_RX)
+		kind = N8_METER_BER;
+#endif
+	if (tx && n8_meter_kind(v) == N8_METER_MIC)
+		kind = N8_METER_MIC;
+	int16_t dbm = rx && p->rssi_dbm != 0 ? p->rssi_dbm : (d->both || rx) ? v->rssi_dbm : 0;
+	n8_meter(0, y, w, false, kind, dbm, e4, v->mic_level, tx || rx);
+	y += n8_panel_h() + 2;
+	gfx_hline(0, y, w, ui_col.line);
+	y += 3;
+
+	// --- The other channel, small ---
+	int j = !i;
+	const ui_dual_pane_t *q = &d->pane[j];
+	bool qrx = q->rx;
+	x = n8_dual_tag(sm, j, y, sm->h, false, qrx, false);
+	end = n8_dual_pill(s, j, false, w, y, sm->h);
+	sb_init(&b, buf, sizeof buf);
+	sb_freq(&b, q->rx_hz);
+	if (!q->vfo) {	// the VFO's name is its frequency: once is enough
+		sb_str(&b, " MHz");
+		end = dual_right(sm, end, y, sm->h, x + 8 * sm->w, buf, ui_col.dim) - sm->w / 2;
+		sb_init(&b, buf, sizeof buf);
+		sb_u32(&b, q->number, 1);
+		x = gfx_text(sm, x, y, buf, ui_col.chnum) + sm->w / 2;
+		gfx_text_fit(sm, q->name, end - x, fit, sizeof fit);
+	} else {
+		char vm[16];
+		sbuf_t vb;
+		sb_init(&vb, vm, sizeof vm);
+		sb_str(&vb, "VFO ");
+		sb_str(&vb, dual_mode_word(q));
+		end = dual_right(sm, end, y, sm->h, x + 12 * sm->w, vm, ui_col.dim) - sm->w / 2;
+		sb_str(&b, " MHz");
+		gfx_text_fit(sm, buf, end - x, fit, sizeof fit);
+	}
+	gfx_text(sm, x, y, fit, qrx ? ui_col.rx : ui_col.fg);
+	y += sm->h;
+	n8_dual_info(s, j, sm->w + sm->w / 2 + 2 + sm->w / 2, y, false);
+	y += sm->h + 2;
+	// Its signal: the call's level, or with two receivers the second one's own
+	n8_meter(0, y, w, true, N8_METER_S, qrx ? q->rssi_dbm : 0, 0xFFFFu, 0, qrx);
+	y += sm->h + 2;
+
+	// What is left: the last calls
+	if (L->hint_y - y >= sm->h) {
+		gfx_hline(0, y - 1, w, ui_col.line);
+		dual_activity(v, s, y + 1, (L->hint_y - y - 1) / sm->h);
+	}
+	return true;
+}
+#endif
+
 void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3418,6 +3637,10 @@ void ui_draw_home_dual(const radio_view_t *v, const ui_state_t *s)
 	ui_draw_top(v, s, NULL, NULL);
 	if (s->large_text) {
 		dual_large(v, s);
+#if CONFIG_N8_HOME
+	} else if (n8_home_dual(v, s)) {
+		// N8: the selected channel large, the other small, a meter each
+#endif
 	} else {
 		int top = L->strip_h, gap = gfx_height() >= UI_TALL_PX ? 6 : 2, pad;
 		dual_fit_t fit;

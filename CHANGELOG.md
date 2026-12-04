@@ -2,6 +2,42 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b9 – 04.12.2026
+
+Die neue Zweikanal-Anzeige: der gewählte Kanal groß mit Frequenz und Messfeld, der zweite Empfänger klein darunter mit
+eigenem Messfeld.
+
+### Zweikanal-Anzeige im N8-Stil
+
+- **Oben, groß: der gewählte Kanal.** Kennung A oder B auf N8-Blau, Kanalnummer und Name, rechts PTT. Darunter die
+  **Frequenz in der größten Schrift**, rechts Zone und Leistung. Dann Sprechziel oder Anrufer, rechts Zeitschlitz und
+  Color Code oder „Gehört vor …“. Darunter das große **Messfeld mit Skala**: S-Meter, bei einem DMR-Ruf die
+  Bitfehlerrate (BER), beim Senden der Mikrofonpegel (MIC).
+- **Darunter, klein: der andere Empfänger.** Kennung, Kanalnummer und Name, rechts die Frequenz, darunter Sprechziel
+  oder Anrufer und ein **kompaktes S-Meter** mit Messwert.
+- Kennung und Frequenz werden grün, wenn dort ein Ruf ankommt (mit RX), und rot beim Senden (mit TX). SK1 tauscht die
+  beiden Kanäle; der gewählte ist immer der große. Unten stehen wie bisher die letzten Rufe.
+- Ein eigener Entwurf der N8schicht nach dem Vorbild der Anzeigen von Zweiband-Handfunkgeräten, kein Nachbau einer
+  bestimmten Anzeige. Auf Displays ab 300 Pixel Breite in Farbe; auf kleineren bleibt die bisherige Anzeige mit zwei
+  gleich großen Feldern.
+- Das Messfeld ist jetzt ein Baustein (`n8_meter`), der groß mit Skala oder kompakt in einer Zeile gezeichnet wird.
+- Geprüft im Simulator: alle bisherigen Zweikanal-Abläufe (`uiFlowTest`) und die Layout-Prüfung über alle
+  Displaygrößen, Themes und Sprachen laufen ohne Fehler. Am Gerät noch nicht geprüft.
+
+### Zurück zur Original-Firmware: Symbole im Datenspeicher
+
+- Symbole, Schriften und Startbild der Original-Firmware liegen im Datenspeicher des Geräts (SPI-NAND), nicht in der
+  Firmware-Datei. Die N8-Firmware beschreibt und löscht dort nur ihren eigenen Bereich (32 Blöcke, 4 MB, ab Block 1920
+  von 2048); die Werksdaten liegen alle darunter und werden nie angefasst. Nach dem Zurücksetzen sind die Symbole der
+  Original-Firmware deshalb unverändert da.
+- Das CPS sagt das jetzt im Block „Zurück zur Original-Firmware“, das Handbuch in Abschnitt 10. Ein Sichern und
+  Zurückspielen der Symbole braucht es deshalb nicht; das CPS kann den Werksbereich auch nicht schreiben.
+
+### Doku
+
+- Handbuch: neuer Abschnitt „Zweikanal-Anzeige“ mit vier Screenshots, Abschnitt 10 ergänzt. Spezifikation `ui.md` 2.6.
+  UI-Galerie neu erzeugt.
+
 ## v26.12b8 – 04.12.2026
 
 Der Startbildschirm im Stil eines Funkgeräts mit Messfeld (S-Meter, BER bei DMR, Mikrofonpegel beim Senden), die

@@ -303,6 +303,11 @@ class _FlashPageState extends State<FlashPage> {
                 'Display-Eintrag bleiben erhalten. Die Dateien stammen aus dem Firmware-Paket von radioddity.com: '
                 'B49E.D64.… für Chip A, B49C.D64.… für Chip B. Das CPS erkennt sie an der Prüfsumme. Danach den '
                 'gesicherten Codeplug mit der Radioddity-CPS zurückschreiben.'),
+            const SizedBox(height: 8),
+            const N8Note('Symbole, Schriften und Startbild der Original-Firmware liegen im Datenspeicher des Geräts, '
+                'nicht in der Firmware-Datei. Die N8-Firmware schreibt dort nur in ihren eigenen Bereich (4 MB am oberen '
+                'Ende) und lässt die Werksdaten unberührt. Nach dem Zurücksetzen findet die Original-Firmware ihre Symbole '
+                'deshalb so vor, wie sie waren; neu aufspielen musst du sie nicht.'),
             const SizedBox(height: 12),
             Text('Chip A: ${origNameA ?? '–'}\nChip B: ${origNameB ?? '–'}'),
             const SizedBox(height: 12),

@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b8).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b9).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
 > über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.
@@ -45,6 +45,8 @@
   auf dem Startbildschirm. Auf PMR446 und Freenet frei wählbar bis zur Grenze (500 mW, 1 W).
 - **Messfeld auf dem Startbildschirm:** S-Meter in S-Stufen, bei DMR die Bitfehlerrate (BER), beim Senden der
   Mikrofonpegel. Am GPS-Symbol die Zahl der Satelliten.
+- **Zweikanal-Anzeige:** der gewählte Kanal groß mit Frequenz und Messfeld, der zweite Empfänger klein darunter mit
+  eigenem S-Meter.
 - **Betriebsart** Amateurfunk oder Freifunk als Kachel im Menü, in der Statuszeile als AFU oder FREI.
 - **Freifunk-Sperre:** Auf PMR446 (16 Kanäle, FM und DMR446) und Freenet (6 Kanäle, nur FM) wird nur auf den Kanälen,
   mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet) gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt

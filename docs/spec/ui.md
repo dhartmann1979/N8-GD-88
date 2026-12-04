@@ -422,6 +422,13 @@ On a display 300 px wide and more the chips are tags on the line color. The stat
 after the mode word where it fits, `FREE` with Freifunk mode on and `HAM` with it off (`CONFIG_FREIFUNK`), and the
 satellite count right of the GPS icon: the satellites of the fix, or in amber those in view while it searches.
 
+**Dual watch** (`n8_home_dual`, displays 300 px wide and more with the height for it): the selected channel large,
+the other small under it. The large pane has its tag, number and name, the frequency in the largest font with the
+power and zone at its right, the talk target or the caller, and the full meter (MIC, BER or S as above). The small
+pane has name and frequency on one row, the target or caller on the next, and a compact S meter of its own. A VFO pane
+says `VFO <mode>`. The words PTT, TX, RX and Busy, the colors and the lines under the panes are those of
+[dual-watch.md](../ux/dual-watch.md).
+
 The menu's last N8 entry, Operating mode, switches Freifunk mode with OK ([freifunk.md](freifunk.md)).
 
 ## 3. Key meanings
