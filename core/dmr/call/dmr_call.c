@@ -12,9 +12,11 @@
 #if CONFIG_SFR
 #include "dmr/sfr.h"
 #endif
+#if CONFIG_DMR_BER
+#include "dmr/call/dmr_ber.h"
+#endif
 #if CONFIG_SFR && CONFIG_SFR_DUALPATH_RX
 #include "dmr/ambe/ambeFec.h"
-#include "dmr/call/dmr_ber.h"
 #define SFR_DUALPATH_DEPTH	3	// bursts held: the repeat of the first comes 90 ms later, after the talker's next
 #endif
 

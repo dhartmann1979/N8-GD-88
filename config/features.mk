@@ -199,7 +199,7 @@ CONFIG_N8_MENU ?= y
 CONFIG_N8_HOME ?= y
 # N8: the bit error rate of the DMR voice heard, from the voice frames' error correction (core/dmr/call/dmr_ber.c):
 # Home's quality meter in a DMR call. Needs DMR. Under 1 KB
-CONFIG_DMR_BER ?= y
+CONFIG_DMR_BER ?= $(CONFIG_DMR)
 # N8: the microphone level while transmitting, for Home's mic meter (radio_view_t.mic_level), on a radio that measures
 # it (hal_power_t.mic_level). Some hundred bytes
 CONFIG_MIC_METER ?= y
