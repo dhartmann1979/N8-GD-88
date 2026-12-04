@@ -33,3 +33,21 @@ uint8_t gd88_panel_pick(uint16_t id, const volatile uint8_t *rec, const char **s
 	*src = "rec";
 	return t;
 }
+
+uint8_t gd88_panel_boot_pick(uint8_t stored, uint8_t automatic, bool star, bool hash, uint8_t *variant)
+{
+	static const uint8_t order[ILI9341_VARIANTS] = { ILI9341_VARIANT_3, ILI9341_VARIANT_0, ILI9341_VARIANT_2,
+							 ILI9341_VARIANT_REG };
+	uint8_t pick = stored <= ILI9341_VARIANTS ? stored : 0;
+	if (hash) {
+		pick = 0;
+	} else if (star) {
+		uint8_t now = pick ? (uint8_t)(pick - 1u) : automatic, k = 0;
+		while (k < ILI9341_VARIANTS && order[k] != now) {
+			k++;
+		}
+		pick = (uint8_t)(order[(k + 1u) % ILI9341_VARIANTS] + 1u);
+	}
+	*variant = pick ? (uint8_t)(pick - 1u) : automatic;
+	return pick;
+}

@@ -842,7 +842,11 @@ ID 0xC505 gets the register-style setup, one that answers 0x1193 the full 320x24
 the factory record in program flash names. Tools > Diagnostics shows the choice on the `lcd` line: the setup's
 number, what decided it (`read`, `rec` or `dflt`) and the ID. On a unit whose record says type 0 but whose panel is
 the 320x240 one (ID 0x1193), the record's setup showed a small picture in the top left corner, upside down and with
-inverted colors. If a picture looks like that on another ID, send a photo of the `lcd` line.
+inverted colors. If a picture looks like that on another ID, pick the setup by hand: hold `*` while turning the
+radio on to step to the next setup (3, 0, 2, 1, then 3 again), and let go after about two seconds. The radio keeps the
+pick (`lcd` shows `user`); hold `#` while turning it on to go back to automatic. Please send a photo of the `lcd` line,
+so a later release picks it by itself. The update mode's screen (`IAP_A`, `IAP_B`) is the vendor loader's: it reads
+the same factory record and shows what it showed before, whatever setup RadioFoundry uses.
 
 ### GD-88 keys
 

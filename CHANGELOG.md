@@ -2,6 +2,35 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b6 – 04.12.2026
+
+Display-Variante von Hand wählen, ohne Rechner.
+
+### Display-Notschalter
+
+- **`*` beim Einschalten gedrückt halten** schaltet zur nächsten Display-Variante: 3 (320×240) → 0 → 2 → 1
+  (Register-Panel) → 3. Nach etwa 2 Sekunden loslassen; jedes weitere Einschalten mit `*` geht eine weiter.
+- **`#` beim Einschalten** stellt zurück auf automatische Erkennung.
+- Die Wahl bleibt in den Einstellungen gespeichert (`panel_pick`, das frühere Reservebyte `reserved11[0]`, ältere
+  Einstellungen lesen „automatisch“). Werkseinstellungen stellen wieder auf automatisch.
+- *Werkzeuge › Diagnose* zeigt in der Zeile `lcd` die Quelle `user`, wenn von Hand gewählt.
+- Die Firmware wartet nach der Wahl, bis die Taste losgelassen ist (höchstens 5 s), damit `*` nicht zusätzlich das
+  Schnellmenü öffnet.
+- Umsetzung: neue optionale Display-Funktion `hal_display_t.boot_pick`, aufgerufen nach dem Laden der Einstellungen
+  und vor dem Start der Oberfläche; beim GD-88 in `display_gd88.c`, die Entscheidung in `panel_pick_gd88.c` mit
+  Host-Test (Reihenfolge, `#` vor `*`, gespeicherte Wahl, ungültige Werte).
+
+### Update-Modus-Bildschirm
+
+- Der Bildschirm im Update-Modus (IAP_A/IAP_B) gehört dem Loader des Herstellers. Die N8-Firmware ändert ihn nicht und
+  schreibt nie in seinen Bereich. Er liest den Display-Eintrag im Flash und sieht auf einem Gerät mit falschem Eintrag
+  aus wie vorher. Flashen geht trotzdem, das CPS führt durch jeden Schritt. Handbuch und Fehlerbehebung sagen das jetzt.
+
+### Doku
+
+- Handbuch: *Display-Variante von Hand wählen*, zwei Zeilen in der Fehlerbehebung.
+- Geräte-Referenz: der Notschalter im Abschnitt *GD-88 display*; `docs/spec/settings-store.md`: `panel_pick`.
+
 ## v26.12b5 – 04.12.2026
 
 Das Hauptmenü als Icon-Menü wie beim Original.

@@ -119,6 +119,14 @@ static void init(void)
 	hrc_irq_enable(IRQ_GPIOB, true);
 }
 
+// The keys held now, from two matrix scans 20 ms apart that agree (at start-up, before the scan task runs)
+uint32_t gd88_input_held(void)
+{
+	uint32_t a = scan_matrix();
+	hal_delay_ms(20);
+	return a & scan_matrix();
+}
+
 uint32_t gd88_input_raw(void)
 {
 	return last_raw;

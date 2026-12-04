@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (panel pick at start-up)
 // The application: the start-up task brings up the board and starts the core tasks, then stays on as housekeeping
 // (power switch watch).
 //
@@ -115,6 +116,9 @@ static void startup_task(void *arg)
 	}
 	codeplug_accept((cp->cp_flags & SETTINGS_CP_ACCEPTED) != 0);
 	board_rx_ext_set((cp->cp_flags & SETTINGS_CP_RX_EXT) != 0);	// before the radio core checks the stored VFO against the bands
+	if (board.display->boot_pick != NULL) {
+		cp->panel_pick = board.display->boot_pick(cp->panel_pick);	// before the UI lays out for the panel
+	}
 	settings_end(hal_millis());
 	codeplug_init();
 	board.radio->init();

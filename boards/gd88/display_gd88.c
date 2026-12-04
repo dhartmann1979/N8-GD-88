@@ -83,24 +83,55 @@ static void lcdc_init(void)
 	hrc_lcdc_start();
 }
 
-static void init(void)
+// The setup for variant v: the glass's size and offsets, the insets for it, the controller's init set
+static void setup(uint8_t v)
 {
-	lcdc_init();
-	panel.bus = &bus;
-	panel.variant = panel_variant();
+	panel.variant = v;
 	// Before the UI starts (app.c: displays first), so the UI lays out for the glass this variant has
 	ili9341_glass_t g = ili9341_glass(panel.variant);
 	panel.width = gd88_display.width = g.width;
 	panel.height = gd88_display.height = g.height;
 	panel.x_off = g.x_off;
 	panel.y_off = g.y_off;
-	if (panel.variant != ILI9341_VARIANT_3) {
-		// The bezel insets were set on the full 320x240 panel; the small glass's window already sits on what shows
-		gd88_display.inset_right = 0;
-	}
-	hrc_pin_out(PIN_KEY_LIGHT, false);
+	// The bezel insets were set on the full 320x240 panel; the small glass's window already sits on what shows
+	gd88_display.inset_right = panel.variant == ILI9341_VARIANT_3 ? CONFIG_DISPLAY_INSET_RIGHT : 0;
 	ili9341_init(&panel);
+}
+
+static uint8_t automatic;	// the variant gd88_panel_pick chose at init
+
+static void init(void)
+{
+	lcdc_init();
+	panel.bus = &bus;
+	automatic = panel_variant();
+	hrc_pin_out(PIN_KEY_LIGHT, false);
+	setup(automatic);
 	ready = true;
+}
+
+// N8: the user's pick at start-up (hal_display_t.boot_pick): * held steps to the next setup, # held goes back to the
+// automatic one; the choice is kept in the settings. For a panel its ID and record don't name right, and so the picture
+// can be made readable without a computer
+static uint8_t boot_pick(uint8_t stored)
+{
+	uint32_t held = gd88_input_held();
+	uint8_t v;
+	uint8_t pick = gd88_panel_boot_pick(stored, automatic, (held & (1u << KEY_STAR)) != 0,
+					    (held & (1u << KEY_HASH)) != 0, &v);
+	if (pick != 0) {
+		source = "user";
+	}
+	if (v != panel.variant) {
+		setup(v);
+	}
+	// Until * and # are let go (at most 5 s), so the key held for the pick doesn't reach the UI as a press (* opens
+	// Quick)
+	uint32_t t0 = hal_millis();
+	while ((held & ((1u << KEY_STAR) | (1u << KEY_HASH))) != 0 && hal_millis() - t0 < 5000u) {
+		held = gd88_input_held();
+	}
+	return pick;
 }
 
 static void flush(const void *fb, const uint16_t *palette, uint16_t y0, uint16_t y1)
@@ -131,4 +162,5 @@ hal_display_t gd88_display = {	// not const: the panel found at init sets the si
 	.flush_indexed = flush,
 	.set_backlight = set_backlight,
 	.set_key_light = set_key_light,
+	.boot_pick = boot_pick,
 };

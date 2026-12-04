@@ -12,7 +12,7 @@ Dieses Handbuch beschreibt die N8-Firmware für das Radioddity GD-88 (baugleich 
 6. [Bluetooth: TIDRADIO TD-BL-1](#6-bluetooth-tidradio-td-bl-1)
 7. [GPS, APRS und TG/PC](#7-gps-aprs-und-tgpc)
 8. [Freifunk: PMR446 und Freenet](#8-freifunk-pmr446-und-freenet)
-9. [Am Funkgerät](#9-am-funkgerät) – [Das N8-Menü](#91-das-n8-menü), [GPS, dAPRS und Sprechziel](#92-gps-daprs-und-sprechziel-am-gerät)
+9. [Am Funkgerät](#9-am-funkgerät) – [Display-Variante wählen](#display-variante-von-hand-wählen), [Das N8-Menü](#91-das-n8-menü), [GPS, dAPRS und Sprechziel](#92-gps-daprs-und-sprechziel-am-gerät)
 10. [Zurück zur Original-Firmware](#10-zurück-zur-original-firmware)
 11. [Fehlerbehebung](#11-fehlerbehebung)
 
@@ -187,6 +187,28 @@ Empfangen geht immer überall.
 - **Zweikanal:** SK1 (über PTT) wechselt zwischen A und B, lang gedrückt schaltet Zweikanal-Betrieb ein und aus.
 - **Über:** *Einstellungen › Erweitert › Über* zeigt Version, Build und Lizenz.
 
+### Display-Variante von Hand wählen
+
+Das GD-88 gibt es mit verschiedenen Displays. Die Firmware erkennt das eingebaute normalerweise selbst. Steht das Bild
+trotzdem falsch (klein in einer Ecke, auf dem Kopf, Farben verkehrt), wählst du die Variante beim Einschalten:
+
+| Beim Einschalten gedrückt halten | Wirkung |
+|---|---|
+| `*` | nächste Display-Variante (3 → 0 → 2 → 1 → 3 …). Taste nach etwa 2 Sekunden loslassen |
+| `#` | zurück zur automatischen Erkennung |
+
+1. Funkgerät aus.
+2. `*` gedrückt halten und mit dem Lautstärkeknopf einschalten. Nach etwa 2 Sekunden loslassen.
+3. Steht das Bild noch nicht richtig, ausschalten und Schritt 2 wiederholen. Nach höchstens vier Durchgängen bist du
+   wieder bei der ersten Variante.
+
+Das Gerät merkt sich die Wahl. *Werkzeuge › Diagnose* zeigt sie in der Zeile `lcd` mit `user`. Ein Zurücksetzen auf
+Werkseinstellungen stellt wieder auf automatisch.
+
+Der Bildschirm im Update-Modus (IAP_A/IAP_B) kommt nicht von der N8-Firmware, sondern vom Loader des Herstellers.
+Den ändert die N8-Firmware nie. Er liest den Display-Eintrag im Flash und zeigt auf einem Gerät mit falschem Eintrag
+dasselbe falsche Bild wie vorher. Zum Flashen musst du ihn nicht lesen können: Das CPS sagt dir jeden Schritt.
+
 ### 9.1 Das N8-Menü
 
 Die linke Softtaste (**Menü/OK**) öffnet das Menü. Es ist ein **Icon-Menü** wie beim Original: zehn Kacheln in vier
@@ -289,6 +311,7 @@ Der Radioddity-Updater aus dem Firmware-Paket geht ebenso: Update-Modus mit P2 (
 | Bluetooth: viele Wiederholungen oder Abbrüche | Stückgröße auf 20 Byte stellen, Rechner näher ans Funkgerät |
 | Bluetooth: Firmware flashen gesperrt | gewollt: zum Flashen das Kabel wählen (Abschnitt 4) |
 | Prüfsumme passt nicht | erneut flashen; Kabel nicht bewegen |
-| Bild klein in einer Ecke, auf dem Kopf, Farben invertiert | falsche Display-Variante erkannt. Ab v26.12b4 behoben für das 320×240-Panel mit Kennung 0x1193. Bei einem anderen Gerät: *Werkzeuge › Diagnose*, Zeile `lcd v… … id …` fotografieren und melden |
+| Bild klein in einer Ecke, auf dem Kopf, Farben invertiert | falsche Display-Variante erkannt. Beim Einschalten `*` halten, bis es stimmt (Abschnitt 9, *Display-Variante von Hand wählen*); `#` stellt zurück auf automatisch. Bitte die Zeile `lcd` aus *Werkzeuge › Diagnose* melden, dann erkennt die nächste Version das Display selbst |
+| Update-Modus (IAP_A/IAP_B) zeigt ein falsches Bild | kommt vom Loader des Herstellers, nicht von N8. Flashen geht trotzdem: einfach den Schritten im CPS folgen |
 | Am Gerät „Kein Codec: Sprache aus“ | erneut mit dem CPS flashen und die richtige A-Datei wählen |
 | PTT zeigt „Freifunk: nur PMR446/Freenet-Kanäle“ | Freifunk-Modus ist an, oder die Frequenz liegt zwischen den PMR/Freenet-Kanälen |

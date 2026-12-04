@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Die N8schicht (boot_pick)
 // Display: the core draws into a frame buffer it owns and hands rows to the board to show
 #ifndef HAL_DISPLAY_H
 #define HAL_DISPLAY_H
@@ -57,6 +58,11 @@ typedef struct {
 	// Optional, for the debug link and the support info. Fills only what the board knows: the caller clears the
 	// struct first (factory -1)
 	void (*panel)(hal_display_panel_t *p);
+	// Optional: a board whose panel setup the user can pick at start-up (a radio built with panels that its own data
+	// can't tell apart). Called once after the settings are loaded and before the UI starts, with the stored pick
+	// (settings_t.panel_pick: 0 automatic, n the board's setup n - 1). Reads the keys held at start-up, sets the panel up
+	// again if its setup changes (width and height may change with it) and returns the pick to store
+	uint8_t (*boot_pick)(uint8_t stored);
 } hal_display_t;
 
 #endif

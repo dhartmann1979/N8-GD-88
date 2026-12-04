@@ -12,11 +12,13 @@
 #include "platform.h"
 
 extern hal_display_t gd88_display;
-// The panel variant in use (ili9341.h), what chose it ("read": the ID the panel answered, "rec": the panel record in program flash,
-// "dflt") and the ID the panel answered (the debug page)
+// The panel variant in use (ili9341.h), what chose it ("read": the ID the panel answered, "rec": the panel record in
+// program flash, "user": * held at start-up, "dflt") and the ID the panel answered (the debug page)
 uint8_t gd88_panel_variant(void);
 const char *gd88_panel_source(void);
 uint16_t gd88_panel_id(void);
+// The keys held now (bits 1 << KEY_*), read directly from the matrix: for start-up, before the input task
+uint32_t gd88_input_held(void);
 extern const hal_input_t gd88_input;
 extern const hal_power_t gd88_power;
 
