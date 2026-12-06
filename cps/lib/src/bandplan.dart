@@ -263,6 +263,8 @@ List<Repeater> parseRepeatermapSearch(String html) {
     final input = _hz(cells[1]), output = _hz(cells[2]);
     final mode = cells[3].toUpperCase();
     if (output <= 0 || (mode != 'FM' && mode != 'DMR')) continue;
+    // Nur was das Funkgerät empfangen kann (136–174 und 400–480 MHz): die Suche nennt auch 23 cm, 6 m und 10 m
+    if (!((output >= 136000000 && output <= 174000000) || (output >= 400000000 && output <= 480000000))) continue;
     out.add(Repeater(
       call: cells[0],
       city: cells[4],
@@ -292,7 +294,17 @@ List<Repeater> parseRepeaterFile(String text) {
 List<int> addPlanChannels(Codeplug cp, Iterable<PlanChannel> list, {required bool listenOnly, String? zone}) {
   final added = <int>[];
   for (final p in list) {
-    if (cp.channels.any((c) => c.name == p.name)) continue;
+    var name = p.name;
+    final same = cp.channels.where((c) => c.name == name).firstOrNull;
+    if (same != null) {
+      // Derselbe Kanal ist schon da: bleibt. Ein anderer mit demselben Namen (ein Rufzeichen mit mehreren Relais am
+      // selben Ort) bekommt die Frequenz in den Namen, statt stillschweigend wegzufallen
+      if (same.rxHz == p.rxHz && same.dmr == p.dmr && (!p.dmr || same.timeslot == p.timeslot)) continue;
+      final call = name.split(' ').first;
+      final mhz = (p.rxHz / 1e6).toStringAsFixed(4).replaceFirst(RegExp(r'0+$'), '');
+      name = _fit(p.dmr ? '$call ${(p.rxHz / 1e6).toStringAsFixed(2)} T${p.timeslot}' : '$call $mhz');
+      if (cp.channels.any((c) => c.name == name)) continue;
+    }
     final n = cp.freeChannelNumber();
     if (n < 0) break;
     final rxOnly = p.txHz == 0 || (listenOnly && p.amateur);
@@ -314,7 +326,7 @@ List<int> addPlanChannels(Codeplug cp, Iterable<PlanChannel> list, {required boo
       }
     }
     cp.channels.add(Channel.blank(n)
-      ..name = p.name
+      ..name = name
       ..rxHz = p.rxHz
       ..txHz = rxOnly ? p.rxHz : p.txHz
       ..rxOnly = rxOnly

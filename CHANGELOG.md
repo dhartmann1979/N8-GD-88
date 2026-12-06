@@ -2,7 +2,62 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
-## v26.12b13 – 06.12.2026
+## v26.12 – 06.12.2026
+
+Die erste Version ohne Vorschau-Kennzeichen. Gegenüber v26.12b13 neu: eine Prüfrunde über alle Funktionen, zwei
+Korrekturen beim Relais-Import, ein neu geschriebenes Handbuch und eine Kurzanleitung.
+
+### Geprüft
+
+- **Speicher- und Laufzeitprüfung.** Alle Host-Tests der Firmware laufen fehlerfrei unter AddressSanitizer und
+  UndefinedBehaviorSanitizer: rund 190 Testprogramme, kein Befund. Diese Prüfer finden Pufferüberläufe, Zugriffe auf
+  freigegebenen Speicher und undefiniertes Verhalten, also die typischen Ursachen für Abstürze.
+- **Die N8-Bildschirme unter Last.** Startbildschirm, Zweikanal-Anzeige, Messfeld (S, BER, MIC), Icon-Menü,
+  Betriebsart und Absturzprotokoll liefen zusätzlich mit denselben Prüfern in allen Displaygrößen des Simulators,
+  mit den längsten Namen, höchsten IDs, Rufen auf beiden Empfängern, Senden und Leistungswechsel: kein Befund.
+- **Stack.** Die tiefste Aufrufkette jeder Task passt bei beiden Chips in ihren Stack (statische Prüfung in der CI).
+- **CPS.** Statische Analyse ohne Befund, alle Tests bestanden, darunter die Tests gegen den Firmware-Code
+  (Codeplug lesen und schreiben, Betriebsart, Grundeinstellungen).
+
+Diese Prüfungen laufen auf dem Rechner, nicht auf dem Funkgerät. Was am Gerät noch nicht bestätigt ist, steht im
+Handbuch, Abschnitt 18.
+
+### Behoben
+
+- **Relais-Import: kein Relais geht mehr verloren.** Hatte ein Rufzeichen mehrere Relais am selben Ort (etwa FM auf
+  2 m und 70 cm), bekamen sie denselben Kanalnamen, und das zweite fiel beim Import stillschweigend weg. Jetzt bekommt
+  es die Frequenz in den Namen (`DB0XX 145.675`, bei DMR `DB0XX 438.84 T1`). Derselbe Kanal kommt weiterhin nicht
+  doppelt.
+- **RepeaterMap: nur Bänder, die das Funkgerät kann.** Die Suche nennt auch Relais auf 23 cm, 6 m und 10 m. Der CPS
+  ließ sie durch und ordnete sie als 2 m oder 70 cm ein; jetzt lässt er sie weg.
+
+### Dokumentation
+
+- **Handbuch neu geschrieben** ([docs/anleitung/de](docs/anleitung/de/README.md)), in drei Teilen: das Funkgerät, der
+  CPS, Pflege. Neu ist das Kapitel **„Das Display erklärt“** mit nummerierten Bildschirmfotos von Startbildschirm,
+  DMR-Ruf und Zweikanal-Anzeige und einer Tabelle zu jeder Nummer, dazu das Messfeld (S, BER, MIC), die Farben, eine
+  Tastentabelle und der Abschnitt „Stand der Erprobung“.
+- **Kurzanleitung** ([kurzanleitung.md](docs/anleitung/de/kurzanleitung.md)): in sechs Schritten vom Original-GD-88
+  zum Funkbetrieb.
+- `tools/n8_annotate.py` erzeugt die nummerierten Bildschirmfotos aus den Simulator-Bildern.
+
+### Bekannt und offen
+
+- **Neustarts im DMR-Betrieb** wurden gemeldet. Die Prüfrunde hat keine Ursache gefunden. Nach einem Neustart bitte
+  *Einstellungen › Erweitert › Absturzprotokoll* fotografieren, ohne das Gerät vorher auszuschalten.
+- **PTT im DMR-Betrieb** fühlt sich träge an. Die bekannte Wartezeit ist der Sprecherlaubnis-Ton (bis zu 0,4 s);
+  er lässt sich unter *Einstellungen › Ton* abschalten.
+- Am Gerät noch nicht bestätigt: BER-Anzeige, MIC-Pegel, Zweikanal-Anzeige, Betriebsart und Grenzstreifen aus dem CPS.
+
+### Seit der ersten Vorschau (v26.12b1 bis b13)
+
+Zweikanal-Anzeige mit eigenem Messfeld je Empfänger · S-Meter in S-Stufen, BER bei DMR, MIC beim Senden · Betriebsart
+Amateurfunk/Freifunk am Gerät und im CPS · PMR446 und Freenet in FM und DMR mit Leistungsgrenzen, Grenzstreifen BE/PL ·
+fünf Leistungsstufen · GPS-Satelliten in der Statuszeile · Icon-Menü im N8-Design · Absturzprotokoll mit Grund des
+letzten Starts · CPS: Mehrfachauswahl, Grundeinstellungen mit Vorlagen, Bandplan, Relais nach Locator, Sprechgruppen-
+und DMR-ID-Listen, Bluetooth, zurück zur Original-Firmware.
+
+
 
 Grenzstreifen für Freenet und Relais im Umkreis direkt von repeatermap.de.
 

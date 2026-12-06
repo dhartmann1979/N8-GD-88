@@ -5,7 +5,7 @@ description: "N8-GD-88 – CPS und Flasher für das Radioddity GD-88 mit N8-Firm
 publish_to: 'none'
 
 # Die App-Version folgt der Firmware (VERSION im Repo): 26.12b1 -> 26.12.0-b1
-version: 26.12.0-b13+13
+version: 26.12.0+14
 
 environment:
   sdk: ^3.9.0

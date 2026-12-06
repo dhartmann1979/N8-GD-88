@@ -130,5 +130,24 @@ void main() {
     expect(r[2].band, '2 m');
     expect(repeatermapSearchUrl(' jo41or'), 'https://repeatermap.de/search.php?q=JO41OR');
     expect(validLocator('JO41OR') && validLocator('jo41') && !validLocator('JO4') && !validLocator('ZZ41AA'), isTrue);
+    // Bänder, die das Funkgerät nicht empfängt, fallen weg
+    final other = '<table><tbody>${row('DB0CC', '1270.00000', '1298.00000', 'FM', 'x', 'JO41AA', '30.0')}'
+        '${row('DB0CC', '29.59000', '29.69000', 'FM', 'x', 'JO41AA', '30.0')}</tbody></table>';
+    expect(parseRepeaterFile(other), isEmpty);
+  });
+
+  test('Relais mit gleichem Namen: das zweite bekommt die Frequenz in den Namen', () {
+    final cp = empty();
+    const a = Repeater(call: 'DB0AA', city: 'Berg', rxHz: 439287500, txHz: 431687500);
+    const b = Repeater(call: 'DB0AA', city: 'Berg', rxHz: 145675000, txHz: 145075000);
+    const d1 = Repeater(call: 'DB0AA', city: 'Berg', rxHz: 439812500, txHz: 430412500, dmr: true);
+    const d2 = Repeater(call: 'DB0AA', city: 'Berg', rxHz: 438837500, txHz: 431237500, dmr: true);
+    final all = [...a.channels(), ...b.channels(), ...d1.channels(), ...d2.channels()];
+    expect(addPlanChannels(cp, all, listenOnly: false).length, 6);
+    expect(cp.channels.map((c) => c.name),
+        ['DB0AA Berg', 'DB0AA 145.675', 'DB0AA TS1', 'DB0AA TS2', 'DB0AA 438.84 T1', 'DB0AA 438.84 T2']);
+    // Noch einmal dieselben: nichts kommt doppelt
+    expect(addPlanChannels(cp, all, listenOnly: false), isEmpty);
+    expect(cp.channels.length, 6);
   });
 }
