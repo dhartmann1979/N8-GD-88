@@ -5,6 +5,7 @@
 // Format nach docs/spec/open-firmware-cps.md, Abschnitt 7 (STM32-/HR_C7000-Adressen). Unbekannte Bytes bleiben, wie
 // sie gelesen wurden.
 import 'dart:typed_data';
+import 'kv.dart';
 import 'power.dart';
 
 /// Bereiche, die gelesen und geschrieben werden (Adressen auf der Leitung, Speicherbereich 1 „Flash“)
@@ -19,6 +20,8 @@ const int flashOffset = 0x20000; // „128-KB-Versatz“ der STM32-Familie
 const List<CpRange> cpRanges = [
   CpRange('Allgemein, Kanäle 1-128', 0x0080, 0x6060),
   CpRange('Startbild, VFO, Zonen', 0x7500, 0xB000),
+  // Der Einstellungsbereich (kv.dart): ein eigener Sektor. Ein ungültiger oder leerer überschreibt im Funkgerät nichts
+  CpRange('Grundeinstellungen', kvAddr, kvAddr + kvSize),
   CpRange('Kanäle 129-1024, Kontakte, RX-Gruppen', 0x7B000 + flashOffset, 0x8EE60 + flashOffset),
 ];
 
@@ -341,6 +344,9 @@ class Codeplug {
   final List<RxGroup> groups = [];
   final List<AprsConfig> aprs = [];
 
+  /// Grundeinstellungen aus dem Einstellungsbereich (Betriebsart, Hinweistöne)
+  KvArea kv = KvArea();
+
   // Stand beim Lesen, um beim Schreiben unveränderte Sektoren zu überspringen
   Uint8List? _snapEeprom, _snapFlash;
 
@@ -454,9 +460,12 @@ class Codeplug {
       final a = AprsConfig.decode(n, get(aprsBase + aprsSize * (n - 1), aprsSize));
       if (a != null) aprs.add(a);
     }
+    kv = KvArea.parse(Uint8List.sublistView(eeprom, kvAddr, kvAddr + kvSize));
   }
 
   void encode() {
+    final area = kv.encode();
+    if (area != null) eeprom.setRange(kvAddr, kvAddr + kvSize, area);
     _putName(eeprom, 0xE0, 8, callsign);
     eeprom.setRange(0xE8, 0xEC, _intToBcd(dmrId, 4));
     _putName(eeprom, 0x7540, 16, bootLine1);
@@ -575,7 +584,7 @@ class Codeplug {
 }
 
 /// Die Freifunk-Kanäle (wie die Firmware-Sperre sie kennt, docs/spec/freifunk.md)
-List<({String name, int hz, bool dmr})> freifunkChannels({bool dmr446 = false}) {
+List<({String name, int hz, bool dmr})> freifunkChannels({bool dmr446 = false, bool dmrFreenet = false}) {
   final out = <({String name, int hz, bool dmr})>[];
   for (var i = 0; i < 16; i++) {
     out.add((name: 'PMR ${i + 1}', hz: 446006250 + 12500 * i, dmr: false));
@@ -588,6 +597,12 @@ List<({String name, int hz, bool dmr})> freifunkChannels({bool dmr446 = false}) 
   const fn = [149025000, 149037500, 149050000, 149087500, 149100000, 149112500];
   for (var i = 0; i < fn.length; i++) {
     out.add((name: 'Freenet ${i + 1}', hz: fn[i], dmr: false));
+  }
+  if (dmrFreenet) {
+    // Die sechs 12,5-kHz-Kanäle dürfen analog und digital genutzt werden
+    for (var i = 0; i < fn.length; i++) {
+      out.add((name: 'Freenet D${i + 1}', hz: fn[i], dmr: true));
+    }
   }
   return out;
 }

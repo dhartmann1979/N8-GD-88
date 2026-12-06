@@ -1077,12 +1077,12 @@ class FreifunkPage extends StatefulWidget {
 }
 
 class _FreifunkPageState extends State<FreifunkPage> {
-  bool dmr446 = false, zone = true;
+  bool dmr446 = false, dmrFreenet = false, zone = true;
 
   void _add() {
     final cp = widget.state.codeplug!;
     final added = <int>[];
-    for (final f in freifunkChannels(dmr446: dmr446)) {
+    for (final f in freifunkChannels(dmr446: dmr446, dmrFreenet: dmrFreenet)) {
       if (cp.channels.any((c) => c.name == f.name)) continue;
       final n = cp.freeChannelNumber();
       if (n < 0) break;
@@ -1110,19 +1110,22 @@ class _FreifunkPageState extends State<FreifunkPage> {
   Widget build(BuildContext context) {
     final cp = widget.state.codeplug;
     if (cp == null) return needCodeplug(widget.go);
-    final list = freifunkChannels(dmr446: dmr446);
+    final list = freifunkChannels(dmr446: dmr446, dmrFreenet: dmrFreenet);
     return PageFrame(title: 'Freifunk-Kanäle', children: [
       const N8Note(
           'PMR446 (16 Kanäle, 446,00625-446,19375 MHz) und Freenet (6 Kanäle bei 149 MHz) sind anmeldefrei. Die N8-'
-          'Firmware sendet dort nur auf diesen Kanälen, mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet, nur '
-          'FM). Kleinere Stufen (100 mW, bei Freenet auch 500 mW) wählst du im Kanal oder am Gerät. Mit dem '
-          'Freifunk-Modus (am Gerät: Einstellungen › Sprechen & Hören) sendet sie nirgends sonst.',
+          'Firmware sendet dort nur auf diesen Kanälen, mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet), '
+          'analog (FM) oder DMR. Kleinere Stufen (100 mW, bei Freenet auch 500 mW) wählst du im Kanal oder am Gerät. In '
+          'der Betriebsart Freifunk (Codeplug › Grundeinstellungen, oder am Gerät die Kachel Betriebsart) sendet sie '
+          'nirgends sonst.',
           icon: Icons.wifi_tethering),
       N8Block(
         title: 'Kanäle',
         icon: Icons.list,
         actions: [
           FilterChip(label: const Text('DMR446 dazu'), selected: dmr446, onSelected: (v) => setState(() => dmr446 = v)),
+          const SizedBox(width: 8),
+          FilterChip(label: const Text('Freenet DMR dazu'), selected: dmrFreenet, onSelected: (v) => setState(() => dmrFreenet = v)),
           const SizedBox(width: 8),
           FilterChip(label: const Text('Zone anlegen'), selected: zone, onSelected: (v) => setState(() => zone = v)),
           const SizedBox(width: 12),

@@ -359,6 +359,18 @@ static bool tones_apply(radio_settings_t *s)
 	return true;
 }
 
+// The operating mode's key over s->freifunk, the radio's own copy (docs/spec/codeplug-settings.md 5.2): true if it
+// changed it. A build without Freifunk mode has no row for it (the row's `built`), so nothing is applied
+static bool opmode_apply(radio_settings_t *s)
+{
+	radio_opmode_t m = { .freifunk = s->freifunk };
+	if (!codeplug_keys_apply(radio_opmode_rows, RADIO_OPMODE_ROWS_N, &m)) {
+		return false;
+	}
+	s->freifunk = m.freifunk;
+	return true;
+}
+
 #if CONFIG_SIG_TONES
 // The signaling tones' records over s->sig_*, the radio's own copy: one walk over their keys. A record the setting can't
 // take reads as absent (sig_rec_decode). True if one changed
@@ -397,7 +409,9 @@ static void kv_load(radio_sm_t *sm, uint32_t now_ms)
 #if CONFIG_SIG_TONES
 	sig = sig_apply(&sm->set);
 #endif
-	if (tones_apply(&sm->set) || sig) {
+	bool tones = tones_apply(&sm->set);
+	bool opmode = opmode_apply(&sm->set);
+	if (tones || opmode || sig) {
 		changed(sm);	// published with the settings (radio_get_settings): the menu shows it
 		radio_to_settings(&sm->set, now_ms);	// the radio's own copy follows the key
 	}
@@ -8202,6 +8216,7 @@ void radio_sm_set_settings(radio_sm_t *sm, const radio_settings_t *s, uint32_t n
 {
 	use_settings(sm, s, now_ms);
 	tones_apply(&sm->set);	// a tone's key that is present holds against the change (codeplug-settings.md 5.2)
+	opmode_apply(&sm->set);	// and so does the operating mode's
 	radio_to_settings(&sm->set, now_ms);
 }
 

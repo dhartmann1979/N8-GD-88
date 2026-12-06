@@ -9,7 +9,7 @@
 #define PMR_LO_HZ	446000000u
 #define PMR_HI_HZ	446200000u
 
-// Freenet (Germany): six channels between 149.025 and 149.1125 MHz, FM only
+// Freenet (Germany): six 12.5 kHz channels between 149.025 and 149.1125 MHz, FM or DMR
 static const uint32_t freenet_hz[FREIFUNK_FREENET_CHANNELS] = {
 	149025000u, 149037500u, 149050000u, 149087500u, 149100000u, 149112500u,
 };
@@ -60,9 +60,12 @@ freifunk_tx_t freifunk_tx_check(uint32_t hz, bool digital, bool only)
 {
 	switch (freifunk_band(hz)) {
 	case FREIFUNK_PMR446:
-		return FREIFUNK_TX_OK;			// FM and DMR (DMR446) on all 16
 	case FREIFUNK_FREENET:
-		return digital ? FREIFUNK_TX_MODE : FREIFUNK_TX_OK;
+		// FM and DMR on every channel: DMR446 on PMR446's 16, and Freenet's six 12.5 kHz channels carry analog
+		// and digital alike (its general assignment; only its 6.25 kHz channels are digital only, and they aren't
+		// channels here)
+		(void)digital;
+		return FREIFUNK_TX_OK;
 	case FREIFUNK_OFF_GRID:
 		return FREIFUNK_TX_OFF_GRID;
 	default:

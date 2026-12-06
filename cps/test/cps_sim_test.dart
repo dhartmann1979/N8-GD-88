@@ -9,6 +9,7 @@ import 'package:n8_gd88_cps/src/codeplug.dart';
 import 'package:n8_gd88_cps/src/cps.dart';
 import 'package:n8_gd88_cps/src/dmrdata.dart';
 import 'package:n8_gd88_cps/src/link.dart';
+import 'package:n8_gd88_cps/src/kv.dart';
 import 'package:n8_gd88_cps/src/power.dart';
 
 class ProcessLink extends ByteLink {
@@ -77,6 +78,42 @@ void main() {
   }, skip: have ? false : 'cpsSim not built', timeout: const Timeout(Duration(minutes: 3)));
 
   // N8: Kanäle mehrfach löschen, Leistung, DMR-ID-Datenbank (Format N) – die Firmware liest es zurück
+  // Grundeinstellungen (kv.dart): die Firmware nimmt den Einstellungsbereich des CPS an, und ein Abbild ohne Bereich
+  // (0xFF, wie von einem älteren CPS) löscht ihn nicht (docs/spec/codeplug-settings.md 6)
+  test('basic settings: the operating mode key goes in, and an image without the area keeps it', () async {
+    final img = '${Directory.systemTemp.path}/n8cps_kv_$pid.bin';
+    var link = ProcessLink(await Process.start(sim, ['--populate', '--dump', img]));
+    var cps = Cps(link);
+    final cp = await cps.readCodeplug();
+    expect(cp.kv.getBool(KvKey.freifunk), isNull);
+    cp.kv.setBool(KvKey.freifunk, true);
+    cp.kv.setBool(KvKey.batteryTone, false);
+    await cps.writeCodeplug(cp);
+    await link.close();
+
+    link = ProcessLink(await Process.start(sim, ['--image', img, '--dump', img]));
+    cps = Cps(link);
+    final back = await cps.readCodeplug();
+    expect(back.kv.state, KvState.valid);
+    expect(back.kv.getBool(KvKey.freifunk), isTrue);
+    expect(back.kv.getBool(KvKey.batteryTone), isFalse);
+    // Ein Abbild, dessen Bereich leer ist: der Sektor wird geschrieben, das Funkgerät behält seinen
+    back.put(kvAddr, List<int>.filled(kvSize, 0xFF));
+    back.decode();
+    expect(back.kv.state, KvState.empty);
+    back.callsign = 'DN8KV';
+    await cps.writeCodeplug(back, onlyChanged: false);
+    await link.close();
+
+    link = ProcessLink(await Process.start(sim, ['--image', img]));
+    cps = Cps(link);
+    final kept = await cps.readCodeplug();
+    await link.close();
+    expect(kept.callsign, 'DN8KV');
+    expect(kept.kv.getBool(KvKey.freifunk), isTrue);
+    File(img).deleteSync();
+  }, skip: have ? false : 'cpsSim not built', timeout: const Timeout(Duration(minutes: 3)));
+
   test('delete several channels, power, ID database through the firmware shim', () async {
     final img = '${Directory.systemTemp.path}/n8cps_ids_$pid.bin';
     var link = ProcessLink(await Process.start(sim, ['--populate', '--dump', img]));

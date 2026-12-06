@@ -139,6 +139,9 @@ static uint16_t tone_row_key(uint8_t id)
 		id == UI_SET_BATTERY_TONE ? CODEPLUG_KEY_BATTERY_TONE : CODEPLUG_KEY_TX_DENY_TONE;
 }
 static bool tone_post(uint16_t key, bool on);
+#if CONFIG_FREIFUNK
+static bool opmode_post(bool freifunk);
+#endif
 #if CONFIG_SIG_TONES
 static bool sig_post(uint8_t id, int32_t value);	// a job: the record's write is the housekeeping task's
 #endif
@@ -450,9 +453,6 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_REPLY_S:
 	case UI_SET_TALK_PERMIT:
 	case UI_SET_SCAN_TONE:
-#if CONFIG_FREIFUNK
-	case UI_SET_FREIFUNK:
-#endif
 #if !CONFIG_SIG_TONES
 	case UI_SET_SIG_DMR ... UI_SET_SIG_STEP:	// nothing to set in this build (the menu has no row)
 #endif
@@ -690,6 +690,10 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_BATTERY_TONE:
 	case UI_SET_TX_DENY_TONE:
 		return tone_post(tone_row_key(id), value != 0);
+#if CONFIG_FREIFUNK
+	case UI_SET_FREIFUNK:
+		return opmode_post(value != 0);
+#endif
 	case UI_SET_EMERGENCY_TONE: {
 		dmr_emergency_settings_t es;
 		dmr_emergency_get_settings(&es);
@@ -1027,6 +1031,34 @@ static void tone_job(void *ctx)
 	rs.tones_off = (uint8_t)(job.temp != 0 ? rs.tones_off & ~bit : rs.tones_off | bit);
 	radio_set_settings(&rs);
 }
+
+#if CONFIG_FREIFUNK
+// Freifunk mode on or off, set as every keyed setting is (tone_job): the key is written when the settings area can
+// be, so a CPS read shows the radio's mode and a key the CPS wrote doesn't put the old one back; then the radio core
+// takes it and saves it as the radio's own. On or off in job.temp
+static void opmode_job(void *ctx)
+{
+	(void)ctx;
+	radio_opmode_t now = { .freifunk = job.temp != 0 };
+	radio_opmode_t was = { .freifunk = !now.freifunk };	// written whatever the radio has: the key may differ from it
+	if (!codeplug_keys_store(radio_opmode_rows, RADIO_OPMODE_ROWS_N, &was, &now)) {
+		save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
+		return;
+	}
+	radio_settings_t rs;
+	radio_get_settings(&rs);
+	rs.freifunk = now.freifunk;
+	radio_set_settings(&rs);
+}
+
+static bool opmode_post(bool freifunk)
+{
+	if (job_busy())
+		return false;
+	job.temp = freifunk ? 1u : 0u;
+	return storage_job_post(opmode_job, NULL);
+}
+#endif
 
 static bool tone_post(uint16_t key, bool on)
 {

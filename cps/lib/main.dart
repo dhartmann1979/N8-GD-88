@@ -14,6 +14,7 @@ import 'src/db.dart';
 import 'src/state.dart';
 import 'ui/pages_aprs.dart';
 import 'ui/pages_bandplan.dart';
+import 'ui/pages_basics.dart';
 import 'ui/pages_codeplug.dart';
 import 'ui/pages_dmrdata.dart';
 import 'ui/pages_device.dart';
@@ -21,7 +22,7 @@ import 'ui/pages_firmware.dart';
 import 'ui/pages_system.dart';
 import 'ui/theme.dart';
 
-const appVersion = '26.12b11';
+const appVersion = '26.12b12';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -284,6 +285,7 @@ const navTree = [
   ]),
   NavGroup('Codeplug', Icons.list_alt, [
     NavItem('general', 'Allgemein', Icons.badge_outlined),
+    NavItem('basics', 'Grundeinstellungen', Icons.tune),
     NavItem('channels', 'Kanäle', Icons.radio),
     NavItem('zones', 'Zonen', Icons.layers_outlined),
     NavItem('contacts', 'Kontakte', Icons.contacts_outlined),
@@ -337,6 +339,8 @@ class _ShellState extends State<Shell> {
         return ContactsPage(state: s, go: go);
       case 'groups':
         return GroupsPage(state: s, go: go);
+      case 'basics':
+        return BasicsPage(state: s, go: go);
       case 'iddb':
         return IdDbPage(state: s);
       case 'bandplan':

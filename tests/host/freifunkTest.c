@@ -26,7 +26,9 @@ int main(void)
 	// Transmit rules
 	CHECK(freifunk_tx_check(446006250u, false, false) == FREIFUNK_TX_OK);
 	CHECK(freifunk_tx_check(446006250u, true, true) == FREIFUNK_TX_OK);		// DMR446
-	CHECK(freifunk_tx_check(149050000u, true, false) == FREIFUNK_TX_MODE);	// Freenet is FM only
+	CHECK(freifunk_tx_check(149050000u, true, false) == FREIFUNK_TX_OK);	// DMR on Freenet's 12.5 kHz channels
+	CHECK(freifunk_tx_check(149050000u, true, true) == FREIFUNK_TX_OK);
+	CHECK(freifunk_tx_check(149021875u, true, true) == FREIFUNK_TX_OFF_GRID);	// a 6.25 kHz channel: not ours
 	CHECK(freifunk_tx_check(149050000u, false, true) == FREIFUNK_TX_OK);
 	CHECK(freifunk_tx_check(446012500u, false, false) == FREIFUNK_TX_OFF_GRID);
 	CHECK(freifunk_tx_check(145500000u, false, false) == FREIFUNK_TX_OK);	// a ham band, Freifunk mode off

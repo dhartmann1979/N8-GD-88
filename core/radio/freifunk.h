@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Die N8schicht
 // The Freifunk lock of N8 firmware (docs/spec/freifunk.md). Receive works everywhere. On the licence-free bands
-// (PMR446: 16 channels, 446.00625-446.19375 MHz; Freenet: 6 channels at 149 MHz, FM only) the radio transmits only on
+// (PMR446: 16 channels, 446.00625-446.19375 MHz; Freenet: 6 channels at 149 MHz, FM or DMR) the radio transmits only on
 // the channels themselves, at 12.5 kHz and at most 500 mW (PMR446) or 1 W (Freenet). With Freifunk mode on (Settings > Talk & listen) it
 // transmits nowhere else. The rules are pure functions so the host tests check them.
 #ifndef FREIFUNK_H
@@ -25,7 +25,6 @@ typedef enum {
 typedef enum {
 	FREIFUNK_TX_OK,
 	FREIFUNK_TX_OFF_GRID,	// in PMR446 or Freenet, but between the channels
-	FREIFUNK_TX_MODE,	// Freenet carries FM only
 	FREIFUNK_TX_ONLY_FREE,	// Freifunk mode: only the licence-free channels
 } freifunk_tx_t;
 

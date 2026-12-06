@@ -2,7 +2,57 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
-## v26.12b11 – 04.12.2026
+## v26.12b12 – 06.12.2026
+
+Betriebsart Amateurfunk/Freifunk jetzt auch im CPS, Grundeinstellungen zum Voreinstellen und Sichern, DMR auf Freenet.
+
+### Neu
+
+- **Betriebsart im CPS umstellbar.** *Codeplug › Grundeinstellungen › Betriebsart*: Amateurfunk (AFU), Freifunk oder
+  „Gerät entscheidet“. Nach „Codeplug schreiben“ gilt sie im Funkgerät. Am Gerät schaltet weiterhin die Kachel
+  **Betriebsart** um; das steht beim nächsten Lesen auch im CPS.
+- **Grundeinstellungen voreinstellen.** Dieselbe Seite stellt die Hinweistöne ein: Ton am Ende eines DMR-Rufs, Warnton
+  vor der Sendezeitbegrenzung, Akku-Warntöne, Ton bei abgelehntem Senden. Jede Einstellung kennt An, Aus und „Gerät
+  entscheidet“ (der Codeplug sagt nichts, das Funkgerät behält seine Einstellung).
+- **Grundeinstellungen sichern.** „Als Vorlage sichern“ schreibt sie in eine Datei (`.n8set`), auf Wunsch mit
+  Rufzeichen, DMR-ID und Startbild; „Vorlage laden“ übernimmt sie in einen anderen Codeplug. Projekte und
+  Abbild-Dateien (`.n8cp`) enthalten die Grundeinstellungen jetzt ebenfalls.
+- **DMR auf Freenet.** Die sechs Freenet-Kanäle (12,5 kHz) senden jetzt FM **und DMR**, bis 1 W. Bisher war dort nur FM
+  erlaubt. Grundlage: Die Allgemeinzuteilung der Bundesnetzagentur (Vfg. 45/2025) erlaubt auf den 12,5-kHz-Kanälen
+  analogen und digitalen Betrieb. *Codeplug › Freifunk-Kanäle* legt sie mit „Freenet DMR dazu“ an.
+
+### Betriebsarten im Überblick
+
+| Betriebsart | Senden |
+|---|---|
+| Amateurfunk (AFU) | auf allen Bändern frei |
+| Freifunk | nur PMR446: 16 Kanäle, FM und DMR, 100 mW oder 500 mW |
+| | nur Freenet: 6 Kanäle, FM und DMR, 100 mW, 500 mW oder 1 W |
+
+Die Grenzen von PMR446 und Freenet (Kanalraster, 12,5 kHz, Höchstleistung) gelten in beiden Betriebsarten. Hören geht
+immer überall.
+
+### Geändert
+
+- **Die Betriebsart steht jetzt im Codeplug** (Einstellungsbereich, Schlüssel 0x000A). Kachel und Menü am Gerät
+  schreiben sie dorthin und in die Einstellungen des Geräts. Ein Codeplug ohne diese Angabe (ältere Dateien, „Gerät
+  entscheidet“) ändert die Betriebsart nicht.
+- Der CPS liest und schreibt einen weiteren Bereich (4 KB, „Grundeinstellungen“).
+
+### Schon vorhanden: Band- und Frequenzpläne, Relaislisten
+
+- *Codeplug › Bandplan & Relais* (seit v26.12b8): Bandplan für 2 m, 70 cm, PMR446 und Freenet, Kanalvorlagen, DMR-Relais
+  von RadioID.net und der N8schicht-Liste per Klick, FM- und DMR-Relais aus Dateien (CHIRP-CSV, Relais-JSON).
+- Ein direkter Abruf von repeatermap.de fehlt weiterhin: Die Schnittstelle dort gibt Daten nur mit einem persönlichen
+  Zugangsschlüssel heraus.
+
+### Hinweis
+
+- Am Gerät ungeprüft. Geprüft ist der Weg CPS ↔ Firmware im Simulator: Betriebsart schreiben, zurücklesen, und ein
+  Abbild ohne Grundeinstellungen löscht die des Geräts nicht.
+- Die Neustarts im DMR-Betrieb aus v26.12b11 sind weiter offen; dafür bitte das Absturzprotokoll fotografieren.
+
+
 
 Diagnose für Neustarts im DMR-Betrieb. Diese Version behebt die Neustarts noch nicht: Sie zeigt am Gerät, warum es neu
 gestartet ist, damit sich die Ursache finden lässt.

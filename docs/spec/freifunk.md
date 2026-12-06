@@ -9,7 +9,7 @@ the firmware), checked by `tests/host/freifunkTest.c`.
 | Band | Channels | Modes | Width | Power |
 |---|---|---|---|---|
 | PMR446 | 16, 446.00625-446.19375 MHz, 12.5 kHz apart | FM and DMR (DMR446) | 12.5 kHz | at most 500 mW |
-| Freenet | 6: 149.025, 149.0375, 149.050, 149.0875, 149.100, 149.1125 MHz | FM only | 12.5 kHz | at most 1 W |
+| Freenet | 6: 149.025, 149.0375, 149.050, 149.0875, 149.100, 149.1125 MHz | FM and DMR | 12.5 kHz | at most 1 W |
 
 - Receive is never limited.
 - Between the channels of a band (446.000-446.200 MHz, 149.01875-149.11875 MHz) the radio does not transmit.
@@ -20,6 +20,11 @@ the firmware), checked by `tests/host/freifunkTest.c`.
   at the limit. A channel set higher, or to the radio's default where that is higher, runs and shows the limit's level.
 - **Freifunk mode** (Settings > Talk & listen > Freifunk mode, `SETTINGS_RS_FREIFUNK` in `settings_t.rs_flags`): the
   radio transmits on these channels only.
+- The mode is a key of the codeplug's settings area, 0x000A ([codeplug-settings.md](codeplug-settings.md) 3,
+  `radio_opmode_rows` in `core/radio/radio_keys.h`), so a CPS can set it. A key that is present holds the mode
+  (`opmode_apply`), the menu and the hub's tile write the key and then the setting (`opmode_job` in
+  `core/ui/ui_svc_storage.c`), and an absent key leaves the radio's own mode alone. The N8 CPS shows it under
+  Codeplug > Grundeinstellungen (`cps/lib/src/kv.dart`), with a third position that removes the key.
 - PTT refused by the lock shows `TXDENY_FREIFUNK`: "Freifunk: PMR446/Freenet channels only".
 
 `tx_check` (`core/radio/radio_sm.c`) refuses PTT with the channel's mode; `key_tx` enforces width, power and the

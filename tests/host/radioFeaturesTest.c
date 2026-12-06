@@ -352,16 +352,26 @@ bool codeplug_zone(uint16_t i, zone_t *out)
 }
 static const contact_t contacts[] = { { "Local", 9, CONTACT_GROUP, 0 } };
 uint32_t codeplug_dmr_id(void) { return 9996543; }
-// The settings area holds only the Settings > Sound tone keys here: one-byte bools, -1 absent (kv_tone_set)
+// The settings area holds only the Settings > Sound tone keys and the operating mode's here: one-byte bools, -1 absent
+// (kv_tone_set, kv_opmode_set)
 static int16_t kv_tone[CODEPLUG_KEY_TX_DENY_TONE - CODEPLUG_KEY_CALL_END_TONE + 1] = { -1, -1, -1, -1 };
+static int16_t kv_opmode = -1;
 static uint8_t kv_serial;
+static int16_t kv_value(uint16_t key)
+{
+	if (key >= CODEPLUG_KEY_CALL_END_TONE && key <= CODEPLUG_KEY_TX_DENY_TONE) {
+		return kv_tone[key - CODEPLUG_KEY_CALL_END_TONE];
+	}
+	return key == CODEPLUG_KEY_FREIFUNK ? kv_opmode : -1;
+}
 int codeplug_kv_get(uint16_t key, void *buf, uint16_t max)
 {
-	if (key < CODEPLUG_KEY_CALL_END_TONE || key > CODEPLUG_KEY_TX_DENY_TONE || kv_tone[key - CODEPLUG_KEY_CALL_END_TONE] < 0) {
+	int16_t v = kv_value(key);
+	if (v < 0) {
 		return -1;
 	}
 	if (max > 0) {
-		*(uint8_t *)buf = (uint8_t)kv_tone[key - CODEPLUG_KEY_CALL_END_TONE];
+		*(uint8_t *)buf = (uint8_t)v;
 	}
 	return 1;
 }
@@ -371,10 +381,17 @@ static void kv_tone_set(uint16_t key, int16_t v)
 	kv_tone[key - CODEPLUG_KEY_CALL_END_TONE] = v;
 	kv_serial++;	// as codeplug_kv_write: the radio core reads the keys again
 }
+#if CONFIG_FREIFUNK
+static void kv_opmode_set(int16_t v)
+{
+	kv_opmode = v;
+	kv_serial++;
+}
+#endif
 void codeplug_kv_begin(codeplug_kv_cursor_t *c, uint16_t lo, uint16_t hi)
 {
 	c->at = lo < CODEPLUG_KEY_CALL_END_TONE ? CODEPLUG_KEY_CALL_END_TONE : lo;
-	c->hi = hi > CODEPLUG_KEY_TX_DENY_TONE ? CODEPLUG_KEY_TX_DENY_TONE : hi;
+	c->hi = hi > CODEPLUG_KEY_FREIFUNK ? CODEPLUG_KEY_FREIFUNK : hi;
 }
 // No settings area to write: the radio core writes no tag
 bool codeplug_kv_set(uint16_t key, const void *value, uint16_t len) { (void)key; (void)value; (void)len; return false; }
@@ -382,7 +399,7 @@ bool codeplug_kv_remove(uint16_t key) { (void)key; return false; }
 int codeplug_kv_next(codeplug_kv_cursor_t *c, uint16_t *key, void *buf, uint16_t max)
 {
 	for (; c->at <= c->hi; c->at++) {
-		int16_t v = kv_tone[c->at - CODEPLUG_KEY_CALL_END_TONE];
+		int16_t v = kv_value(c->at);
 		if (v >= 0) {
 			*key = c->at++;
 			if (max > 0) {
@@ -4992,6 +5009,45 @@ static void test_host_audio(void)
 	run(500);
 }
 
+// N8 (radioFeaturesN8Test): Freifunk mode as a key of the codeplug's settings area (docs/spec/codeplug-settings.md 5.2),
+// so a CPS can set it. A key that is present holds the mode, the radio's own copy follows it and is saved, and an
+// absent key leaves the radio's mode alone
+#if CONFIG_FREIFUNK
+static void set_freifunk_on(radio_settings_t *s) { s->freifunk = true; }
+static void set_freifunk_off(radio_settings_t *s) { s->freifunk = false; }
+#endif
+static void test_n8_opmode_key(void)
+{
+#if CONFIG_FREIFUNK
+	settings_t st;
+	start();
+	run(50);
+	settings(set_freifunk_off);
+	CHECK(!sm.set.freifunk);
+	kv_opmode_set(1);	// the CPS wrote "Freifunk"
+	run(50);
+	settings_read(&st);
+	CHECK(sm.set.freifunk && (st.rs_flags & SETTINGS_RS_FREIFUNK) != 0);	// the radio's own copy follows the key
+	// The key holds against a change made another way
+	settings(set_freifunk_off);
+	CHECK(sm.set.freifunk);
+	// The key gone: the radio keeps its last value, and the menu can change it again
+	kv_opmode_set(-1);
+	run(50);
+	CHECK(sm.set.freifunk);
+	settings(set_freifunk_off);
+	CHECK(!sm.set.freifunk);
+	// "Amateur radio" from the CPS over a radio in Freifunk mode
+	settings(set_freifunk_on);
+	CHECK(sm.set.freifunk);
+	kv_opmode_set(0);
+	run(50);
+	CHECK(!sm.set.freifunk);
+	kv_opmode_set(-1);
+	run(50);
+#endif
+}
+
 // N8 (radioFeaturesN8Test: CONFIG_FREIFUNK and CONFIG_MIC_METER on): on a licence-free channel the power is free up to
 // the band's limit, and the microphone level shows while the user talks
 static void test_n8_power_and_mic(void)
@@ -5042,6 +5098,7 @@ static void test_n8_power_and_mic(void)
 int main(void)
 {
 	test_n8_power_and_mic();
+	test_n8_opmode_key();
 	test_scan_engine();
 	test_battery_module();
 	test_beep_module();

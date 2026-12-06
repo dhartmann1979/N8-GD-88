@@ -193,11 +193,10 @@ static void hub_select(uint16_t i, bool hold)
 	if (e == HUB_OPMODE) {
 		// One press switches: Freifunk mode transmits on the licence-free channels only; receive is never limited
 		// The setting is the radio core's: set says it can be set, apply hands it over (and the core saves it)
-		// The core takes it a moment later, so the next press goes by what the screen shows (ui_st.freifunk, which
-		// the UI's tick keeps in step with the core)
+		// Setting it posts a job (the codeplug's key, then the radio core), so the core has it a moment later: the
+		// next press goes by what the screen shows (ui_st.freifunk, which the UI's tick keeps in step with the core)
 		bool on = !ui_st.freifunk;
 		if (ui_svc_setting_set(UI_SET_FREIFUNK, on)) {
-			ui_svc_apply(UI_SET_FREIFUNK, on);
 			ui_st.freifunk = on;
 			ui_toast(on ? TR(OPMODE_TOAST_FREIFUNK, "Freifunk: PMR446 and Freenet only") :
 				TR(OPMODE_TOAST_HAM, "Amateur radio: all bands"));

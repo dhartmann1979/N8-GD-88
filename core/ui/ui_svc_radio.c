@@ -445,9 +445,8 @@ void ui_svc_apply(uint8_t id, int32_t value)
 		rs.scan_beep = value != 0;
 		break;
 #if CONFIG_FREIFUNK
-	case UI_SET_FREIFUNK:
-		rs.freifunk = value != 0;
-		break;
+	case UI_SET_FREIFUNK:	// a job in ui_svc_storage.c (the settings area's key), which sets it
+		return;
 #endif
 	case UI_SET_SIG_DMR ... UI_SET_SIG_STEP:	// a job in ui_svc_storage.c (the settings area's record), which sets them
 		return;

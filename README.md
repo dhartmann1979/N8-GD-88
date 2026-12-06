@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b11).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b12).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
 > über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.
@@ -47,8 +47,9 @@
   Mikrofonpegel. Am GPS-Symbol die Zahl der Satelliten.
 - **Zweikanal-Anzeige:** der gewählte Kanal groß mit Frequenz und Messfeld, der zweite Empfänger klein darunter mit
   eigenem S-Meter.
-- **Betriebsart** Amateurfunk oder Freifunk als Kachel im Menü, in der Statuszeile als AFU oder FREI.
-- **Freifunk-Sperre:** Auf PMR446 (16 Kanäle, FM und DMR446) und Freenet (6 Kanäle, nur FM) wird nur auf den Kanälen,
+- **Betriebsart** Amateurfunk oder Freifunk als Kachel im Menü, in der Statuszeile als AFU oder FREI; auch im CPS
+  einstellbar (*Codeplug › Grundeinstellungen*).
+- **Freifunk-Sperre:** Auf PMR446 (16 Kanäle, FM und DMR) und Freenet (6 Kanäle, FM und DMR) wird nur auf den Kanälen,
   mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet) gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt
   das Senden nur noch dort. Empfangen geht immer überall. Details: [docs/spec/freifunk.md](docs/spec/freifunk.md).
 - **Alles von RadioFoundry:** FM, DMR (Sprache, SMS, Daten), Zweikanal-Betrieb mit dem zweiten Empfänger, Suchlauf,
@@ -69,7 +70,9 @@
 - **Zurück zur Original-Firmware** mit vollem Flash: A- und B-Datei des Herstellers wählen, das CPS prüft sie an der
   Prüfsumme und schreibt den ganzen 1-MB-Bereich jedes Chips neu. Nichts von N8 bleibt stehen.
 - **Codeplug lesen und schreiben:** Kanäle (bis 1024), Zonen (68 × 80 Kanäle), Kontakte (1024), RX-Gruppen,
-  Rufzeichen, DMR-ID und Startzeilen. Fertige **Freifunk-Kanäle** (PMR446, Freenet, optional DMR446) mit einem Klick.
+  Rufzeichen, DMR-ID und Startzeilen. Fertige **Freifunk-Kanäle** (PMR446, Freenet, optional in DMR) mit einem Klick.
+- **Grundeinstellungen:** Betriebsart (Amateurfunk/Freifunk) und Hinweistöne im Codeplug voreinstellen, als Vorlage
+  (`.n8set`) sichern und in andere Codeplugs laden.
 - **Bluetooth mit dem TIDRADIO TD-BL-1:** Codeplug ohne Kabel lesen und schreiben. Das CPS stellt den Adapter
   selbst auf 115200 Baud, passt Block- und Stückgröße der Verbindung an, filtert doppelte Meldungen und schreibt nur
   geänderte Sektoren. „Geschwindigkeit messen“ zeigt Durchsatz und Fehler. Firmware flashen bleibt aus Sicherheitsgründen

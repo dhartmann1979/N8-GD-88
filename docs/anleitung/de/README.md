@@ -247,21 +247,49 @@ Trennen 4000 als Einzelruf. Vorhandene Kontakte werden nicht doppelt angelegt. I
 
 ## 8. Freifunk: PMR446 und Freenet
 
-*Codeplug › Freifunk-Kanäle* legt die 16 PMR446-Kanäle und die 6 Freenet-Kanäle an (auf Wunsch auch 16 DMR446-Kanäle)
-und eine Zone „Freifunk“.
+*Codeplug › Freifunk-Kanäle* legt die 16 PMR446-Kanäle und die 6 Freenet-Kanäle an (auf Wunsch auch 16 DMR446-Kanäle
+und die 6 Freenet-Kanäle in DMR) und eine Zone „Freifunk“.
 
 Die Firmware schützt diese Bänder selbst, egal was im Codeplug steht:
 
 | Band | Senden |
 |---|---|
 | PMR446, 446,00625-446,19375 MHz | nur auf den 16 Kanälen, FM oder DMR, 12,5 kHz, 100 mW oder 500 mW |
-| Freenet, 149,025-149,1125 MHz | nur auf den 6 Kanälen, nur FM, 12,5 kHz, 100 mW, 500 mW oder 1 W (Standard) |
+| Freenet, 149,025-149,1125 MHz | nur auf den 6 Kanälen, FM oder DMR, 12,5 kHz, 100 mW, 500 mW oder 1 W (Standard) |
 | zwischen den Kanälen | gar nicht |
 | alles andere | wie gewohnt; mit **Freifunk-Modus** gar nicht |
 
-Den Freifunk-Modus schaltest du am Funkgerät ein: im Menü die Kachel **Betriebsart** (oder *Einstellungen › Sprechen &
-Hören › Freifunk-Modus*). Dann sendet das GD-88 nur noch auf PMR446 und Freenet – praktisch für Geräte, die ohne
-Amateurfunk-Zulassung genutzt werden. Die Statuszeile zeigt dann FREI.
+Zwischen **Amateurfunk (AFU)** und **Freifunk** schaltest du an zwei Stellen um:
+
+- **am Funkgerät:** im Menü die Kachel **Betriebsart** (oder *Einstellungen › Sprechen & Hören › Freifunk-Modus*),
+- **im CPS:** *Codeplug › Grundeinstellungen › Betriebsart*, dann „Codeplug schreiben“.
+
+| Betriebsart | Senden |
+|---|---|
+| Amateurfunk (AFU) | auf allen Bändern frei; auf den PMR446- und Freenet-Kanälen gelten trotzdem deren Grenzen |
+| Freifunk | nur PMR446 (FM und DMR, 100 mW oder 500 mW) und Freenet (FM und DMR, 100 mW, 500 mW oder 1 W) |
+
+Freifunk ist für Geräte gedacht, die ohne Amateurfunk-Zulassung genutzt werden. Die Statuszeile zeigt dann FREI,
+sonst AFU.
+
+### Grundeinstellungen im CPS: voreinstellen und sichern
+
+*Codeplug › Grundeinstellungen* legt Einstellungen des Funkgeräts im Codeplug fest: die Betriebsart und die Hinweistöne
+(Ruf-Ende, Sendezeitbegrenzung, Akku, abgelehntes Senden). Jede Einstellung hat drei Stellungen:
+
+| Stellung | Wirkung |
+|---|---|
+| An / Aus, AFU / Freifunk | der Codeplug setzt die Einstellung bei jedem Schreiben, auch wenn am Gerät inzwischen umgeschaltet wurde |
+| Gerät entscheidet | der Codeplug sagt nichts dazu; das Funkgerät behält, was am Gerät eingestellt ist |
+
+Schaltest du am Gerät um, steht das beim nächsten „Codeplug lesen“ auch im CPS.
+
+**Vorlage:** „Als Vorlage sichern“ schreibt die Grundeinstellungen in eine Datei (`.n8set`), auf Wunsch mit Rufzeichen,
+DMR-ID und Startbild. „Vorlage laden“ übernimmt sie in einen anderen Codeplug, zum Beispiel um mehrere Geräte gleich
+voreinzustellen. Was in der Vorlage fehlt, bleibt, wie es ist. Den ganzen Codeplug sicherst du weiterhin als Projekt
+oder Abbild (`.n8cp`); ab dieser Version enthält er auch die Grundeinstellungen.
+
+![Grundeinstellungen](../../screenshots/cps-grundeinstellungen.png)
 
 **Amateurfunk hören im Freifunk-Modus:** Empfangen geht immer überall. Mit *Codeplug › Bandplan & Relais* und der
 Betriebsart „Nur hören“ legst du Relais und Simplex-Kanäle als reine Empfangskanäle an (siehe Abschnitt 5).
