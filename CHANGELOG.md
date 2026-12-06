@@ -2,7 +2,32 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
-## v26.12 – 06.12.2026
+## v26.12.1 – 06.12.2026
+
+Anzeige: Rauschpegel als grauer Schatten im S-Meter, Statuszeile und Zweikanal-Anzeige aufgeräumt.
+
+### Geändert
+
+- **Rauschpegel im S-Meter.** Unter dem S-Balken liegt jetzt ein schmaler grauer Streifen: der Pegel, den der
+  Empfänger auf dem Kanal ohne Signal misst. Das Gerät lernt ihn, solange der Kanal frei ist. So liest man ein Signal
+  gegen das Rauschen, auf dem es steht: Je weiter der farbige Balken über den Schatten hinausragt, desto besser.
+  In der Einkanal-Anzeige und im Zweikanal-Betrieb im Messfeld von Kanal A.
+- **Feldstärke-Balken aus der Statuszeile entfernt.** Die vier Balken vor dem Akku gibt es nicht mehr; die Feldstärke
+  steht im S-Meter. Die Statuszeile zeigt Zustand, Sendeart, Betriebsart, GPS und Akku.
+- **Zweikanal-Anzeige ohne Empfangszeile.** Die Zeile „Empfang auf A“ mit ihrem Pegelverlauf unter den beiden Kanälen
+  entfällt: Jeder Kanal hat sein eigenes S-Meter, und Farbe und Kennung zeigen, wo ein Ruf läuft.
+
+### Dokumentation
+
+- Handbuch, Abschnitt 2: nummerierte Bildschirmfotos und Tabellen neu, Absatz zum Rauschpegel. Alle Bildschirmfotos
+  des Funkgeräts neu aufgenommen (Statuszeile ohne Balken).
+
+### Hinweis
+
+- Am Gerät ungeprüft. Der Rauschpegel kommt aus der Messung, mit der die Firmware schon die Rauschsperre steuert.
+- Die Firmware ist neu, der CPS unverändert bis auf die Versionsnummer.
+
+
 
 Die erste Version ohne Vorschau-Kennzeichen. Gegenüber v26.12b13 neu: eine Prüfrunde über alle Funktionen, zwei
 Korrekturen beim Relais-Import, ein neu geschriebenes Handbuch und eine Kurzanleitung.

@@ -73,22 +73,24 @@ darunter eine Zeile mit Tastenhinweisen.
 | 2 | **FM** oder **DMR** | die Sendeart des Kanals |
 | 3 | **AFU** oder **FREI** | die Betriebsart: Amateurfunk oder Freifunk (Abschnitt 5) |
 | 4 | Schüssel mit Zahl | GPS: die Zahl der Satelliten des Fix. Gelb heißt: Das Gerät sucht noch und sieht so viele |
-| 5 | Balken | Feldstärke des Empfangs |
-| 6 | Akku mit Prozent | Ladezustand |
-| 7 | Zone | die gewählte Zone |
-| 8 | Nummer und Name | der Kanal: blau die Kanalnummer, groß der Name |
-| 9 | → Sprechziel | bei DMR die Sprechgruppe oder der Einzelruf, an den du sendest; bei FM die Frequenz |
-| 10 | Abzeichen | DMR: Zeitschlitz (TS1/TS2) und Color Code (CC). FM: Ton und Bandbreite. Dazu die **Leistung** mit Balken und Wattzahl |
-| 11 | Zuletzt gehört | die letzten Rufe; „Noch keine Rufe gehört“, solange nichts kam |
-| 12 | **Messfeld** | Balkenmesser mit Skala; das Feld links sagt, was er misst: S, BER oder MIC (Abschnitt 2.3) |
+| 5 | Akku mit Prozent | Ladezustand |
+| 6 | Zone | die gewählte Zone |
+| 7 | Nummer und Name | der Kanal: blau die Kanalnummer, groß der Name |
+| 8 | → Sprechziel | bei DMR die Sprechgruppe oder der Einzelruf, an den du sendest; bei FM die Frequenz |
+| 9 | Abzeichen | DMR: Zeitschlitz (TS1/TS2) und Color Code (CC). FM: Ton und Bandbreite. Dazu die **Leistung** mit Balken und Wattzahl |
+| 10 | Zuletzt gehört | die letzten Rufe; „Noch keine Rufe gehört“, solange nichts kam |
+| 11 | **Messfeld** | Balkenmesser mit Skala; das Feld links sagt, was er misst: S, BER oder MIC (Abschnitt 2.3) |
+| 12 | grauer Schatten | der **Rauschpegel** des Kanals, unter dem S-Balken (Abschnitt 2.3) |
 | 13 | Tastenhinweise | was die Tasten hier tun |
 | 14 | 3/16 | Platz des Kanals in der Zone |
 | 15 | Messwert | der Wert zum Balken, hier S8 |
 
-**Die Leistung** im Abzeichen (10) hat drei Farben: normal ist sie die Stufe des Kanals; **gelb mit Punkt** heißt, du
+Die Feldstärke steht nicht mehr als Balken in der Statuszeile: Sie steht im Messfeld, mit dem Rauschpegel darunter.
+
+**Die Leistung** im Abzeichen (9) hat drei Farben: normal ist sie die Stufe des Kanals; **gelb mit Punkt** heißt, du
 hast sie mit der Leistungstaste vorübergehend geändert; **rot** ist die höchste Stufe.
 
-| Ruhe auf einem FM-Kanal | Leistung vorübergehend auf 5 W |
+| Ruhe auf einem FM-Kanal | Leistung vorübergehend geändert |
 |---|---|
 | ![FM](../../screenshots/firmware/home_fm.png) | ![Leistung](../../screenshots/firmware/home_leistung.png) |
 
@@ -118,6 +120,11 @@ Das Messfeld wechselt von selbst. Links steht, was es gerade misst:
 | **BER** | bei einem DMR-Ruf | Bitfehlerrate der Sprache von 10 % (links) bis 0,01 % (rechts). Grün unter 1 %, gelb bis etwa 5 %, rot darüber |
 | **MIC** | beim Senden mit eigener Stimme (Einkanal-Anzeige) | Mikrofonpegel in dB unter Vollaussteuerung. Blau ist gut, gelb laut, rot übersteuert |
 
+**Der Rauschpegel.** Unter dem S-Balken liegt ein schmaler grauer Streifen: der Pegel, den der Empfänger auf diesem
+Kanal ohne Signal misst. Das Gerät lernt ihn, solange der Kanal frei ist. Ein Signal ist umso besser, je weiter der
+farbige Balken über den grauen Schatten hinausragt. Reicht der Schatten selbst weit nach rechts, ist der Kanal
+verrauscht oder gestört. Den Schatten zeigen die Einkanal-Anzeige und im Zweikanal-Betrieb das Messfeld von Kanal A.
+
 **Wozu BER?** Die Feldstärke sagt, wie stark ein Signal ist, die Bitfehlerrate, wie gut es zu verstehen ist. Ein
 starkes, aber gestörtes Signal hat viele Balken im S-Meter und wenige bei BER. Die Firmware misst sie an der
 Fehlerkorrektur der Sprachrahmen.
@@ -144,14 +151,16 @@ darunter klein. Jeder hat sein eigenes Messfeld.
 | 4 | Frequenz | in der größten Schrift, mit Zone und Leistung rechts (12) |
 | 5 | Anrufer und Ziel | bei einem Ruf die DMR-ID oder der Name und die Sprechgruppe; sonst das Sprechziel des Kanals |
 | 6 | großes Messfeld | S, bei einem DMR-Ruf BER, beim Senden MIC |
-| 7 | **B** mit Nummer und Name | der zweite Empfänger, darunter sein Sprechziel |
-| 8 | kleines S-Meter | die Feldstärke auf dem zweiten Empfänger |
-| 9 | „Empfang auf A“ | auf welchem Empfänger gerade ein Ruf läuft, mit Pegelverlauf; sonst die letzten Rufe |
+| 7 | grauer Schatten | der Rauschpegel von Kanal A unter dem S-Balken (Abschnitt 2.3) |
+| 8 | **B** mit Nummer und Name | der zweite Empfänger, darunter sein Sprechziel |
+| 9 | kleines S-Meter | die Feldstärke auf dem zweiten Empfänger |
 | 10 | Tastenhinweise | was die Tasten hier tun: `#` öffnet die Optionen |
 | 11 | **RX** / **PTT** / **TX** | rechts am gewählten Kanal: PTT heißt „hier sendest du“, RX „hier kommt ein Ruf an“, TX „hier sendest du gerade“ |
 | 12 | Zone und Leistung | des gewählten Kanals |
 | 13 | Messwert | zum großen Messfeld, hier S9+22 dB |
 | 14 | Frequenz, TS und CC | des zweiten Empfängers |
+
+Auf welchem Kanal ein Ruf läuft, zeigen Farbe und Kennung des Kanals; jeder Kanal hat sein eigenes S-Meter.
 
 Die Seitentaste über der PTT (SK1) tauscht A und B: Der gewählte Kanal ist immer der große. Lang gedrückt schaltet sie
 den Zweikanal-Betrieb ein und aus.

@@ -328,6 +328,7 @@ void ui_bands_text(char *out, size_t len, bool tx)
 	}
 }
 
+#if !CONFIG_N8_HOME
 static uint8_t rssi_bars(int16_t dbm)
 {
 	if (dbm >= -88) return 4;
@@ -336,6 +337,7 @@ static uint8_t rssi_bars(int16_t dbm)
 	if (dbm >= -118) return 1;
 	return 0;
 }
+#endif
 
 // The mode word: AM where an FM channel or the VFO is received in AM (the air band); a channel of another kind
 // (docs/spec/channel-modes.md) its kind's short name
@@ -527,9 +529,11 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 			rx -= bw + 2;
 			gfx_icon_battery(rx, ty + f->ascent - bh, bw, bh, s->battery_pct, sfg, bc);
 		}
+#if !CONFIG_N8_HOME	// N8 Home: the strength is the S meter's, with the receiver's floor under it (n8_meter)
 		int sw = bh + 4;
 		rx -= sw + f->w / 2;
 		gfx_icon_bars(rx, ty + f->ascent - bh - 1, sw, bh + 1, 4, rssi_bars(v->rssi_dbm), sfg, filled ? ui_col.idle : ui_col.line);
+#endif
 #if CONFIG_GPS
 		if (s->gps != UI_GPS_NONE) {
 			const gps_glyph_t *g = gps_glyph(bh + 1);
@@ -1551,7 +1555,21 @@ static int n8_scale(int x, int y, int lo, int hi, const char *t)
 
 // One meter: full (the scale row over the bar, n8_panel_h high) or compact (the bar alone, one text row high), across
 // x .. x + w. dbm, e4 or mic is read by kind; live says a call or the user's voice is there (else the bar is gray)
-static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t dbm, uint16_t e4, uint8_t mic, bool live)
+// The S meter's segments lit at `dbm` (0: none): one per S unit to S9, then +10, +20 and +40 dB
+static int n8_s_lit(int16_t dbm)
+{
+	if (dbm == 0)
+		return 0;
+	if (dbm < S9_DBM)
+		return dbm < S9_DBM - 8 * S_UNIT_DB ? 0 : (dbm - (S9_DBM - 8 * S_UNIT_DB)) / S_UNIT_DB + 1;
+	return 9 + (dbm - S9_DBM >= 10) + (dbm - S9_DBM >= 20) + (dbm - S9_DBM >= 40);
+}
+
+// `floor_dbm` (0 none): the receiver's floor, the channel's noise with no carrier. The S meter of a full panel shows it
+// as a gray shadow under the bar, a lane a quarter of the bar's height, so the signal reads against the noise it
+// stands on. It takes the place of the strip's strength bars, which N8 Home leaves out
+static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t dbm, uint16_t e4, uint8_t mic, bool live,
+		     int16_t floor_dbm)
 {
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->small, *tf = L->tiny;
@@ -1607,13 +1625,7 @@ static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t db
 		label = "S";
 		seg = 12;
 		gap_at = 9;
-		if (dbm == 0) {
-			lit = 0;
-		} else if (dbm < S9_DBM) {
-			lit = dbm < S9_DBM - 8 * S_UNIT_DB ? 0 : (dbm - (S9_DBM - 8 * S_UNIT_DB)) / S_UNIT_DB + 1;
-		} else {
-			lit = 9 + (dbm - S9_DBM >= 10) + (dbm - S9_DBM >= 20) + (dbm - S9_DBM >= 40);
-		}
+		lit = n8_s_lit(dbm);
 		amber = 9;
 		red = 11;
 		if (dbm == 0)
@@ -1640,6 +1652,13 @@ static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t db
 	if (pitch < 3)
 		return;
 	int sy = y + 3, by = compact ? y + 3 : sy + tf->h, bh = compact ? f->h - 6 : h - 3 - tf->h - 3;
+	// The noise lane under the S bar: at least one segment once the floor is known, so "known and low" shows
+	int shadow = 0, lane = 0;
+	if (kind == N8_METER_S && !compact && floor_dbm != 0 && bh >= 8) {
+		lane = bh / 4 < 2 ? 2 : bh / 4;
+		shadow = n8_s_lit(floor_dbm) < 1 ? 1 : n8_s_lit(floor_dbm);
+		bh -= lane + 1;
+	}
 	for (int i = 0; i < seg; i++) {
 		int sx = bx + i * pitch + (gap_at >= 0 && i >= gap_at ? gap : 0);
 		color_t c = i >= red ? ui_col.tx : i >= amber ? ui_col.warn : on;
@@ -1650,6 +1669,8 @@ static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t db
 		else if (!live)
 			c = ui_col.dim;	// the level on a quiet channel: there, but not a call
 		gfx_fill(sx, by, pitch - 1, bh, c);
+		if (lane)
+			gfx_fill(sx, by + bh + 1, pitch - 1, lane, i < shadow ? ui_col.dim : ui_col.line);
 	}
 	if (compact)
 		return;
@@ -1685,7 +1706,7 @@ static void n8_meter_panel(int y, const radio_view_t *v)
 	e4 = v->dmr.ber_e4;
 #endif
 	n8_meter(0, y, gfx_width(), false, n8_meter_kind(v), dbm, e4, v->mic_level,
-		 v->state == RS_RX || v->state == RS_TX || v->monitor);
+		 v->state == RS_RX || v->state == RS_TX || v->monitor, v->floor_dbm);
 }
 #else
 // RX signal meter: segments for -120 .. -60 dBm
@@ -3582,7 +3603,8 @@ static bool n8_home_dual(const radio_view_t *v, const ui_state_t *s)
 	if (tx && n8_meter_kind(v) == N8_METER_MIC)
 		kind = N8_METER_MIC;
 	int16_t dbm = rx && p->rssi_dbm != 0 ? p->rssi_dbm : (d->both || rx) ? v->rssi_dbm : 0;
-	n8_meter(0, y, w, false, kind, dbm, e4, v->mic_level, tx || rx);
+	// The floor is the first receiver's: under A's meter, and under either with one receiver for both
+	n8_meter(0, y, w, false, kind, dbm, e4, v->mic_level, tx || rx, (i == 0 || !d->both) ? v->floor_dbm : 0);
 	y += n8_panel_h() + 2;
 	gfx_hline(0, y, w, ui_col.line);
 	y += 3;
@@ -3617,14 +3639,8 @@ static bool n8_home_dual(const radio_view_t *v, const ui_state_t *s)
 	n8_dual_info(s, j, sm->w + sm->w / 2 + 2 + sm->w / 2, y, false);
 	y += sm->h + 2;
 	// Its signal: the call's level, or with two receivers the second one's own
-	n8_meter(0, y, w, true, N8_METER_S, qrx ? q->rssi_dbm : 0, 0xFFFFu, 0, qrx);
-	y += sm->h + 2;
-
-	// What is left: the last calls
-	if (L->hint_y - y >= sm->h) {
-		gfx_hline(0, y - 1, w, ui_col.line);
-		dual_activity(v, s, y + 1, (L->hint_y - y - 1) / sm->h);
-	}
+	// No activity row under it: each channel has its own meter, and its tag and color say which one hears a call
+	n8_meter(0, y, w, true, N8_METER_S, qrx ? q->rssi_dbm : 0, 0xFFFFu, 0, qrx, 0);
 	return true;
 }
 #endif

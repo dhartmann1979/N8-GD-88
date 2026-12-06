@@ -1306,6 +1306,27 @@ static void peak_open(uint8_t thr, int16_t rssi)
 // squelch holds through it, and still closes at once when the carrier goes (also when the strength reading lags the
 // noise by a poll), after two polls when the strength falls, after RADIO_SQL_PEAK_POLLS when the noise stays up, and
 // as before on a carrier near the floor or a 25 kHz channel
+// The receiver's floor in the view (floor_dbm), for a meter to show under the signal: learned on idle polls, down at
+// once, and a carrier leaves it where it was
+static void test_floor_in_view(void)
+{
+	setup_codeplug();
+	start();
+	uint8_t thr = radio_sm_squelch_open_below(RADIO_SQUELCH_DEFAULT);
+	hw.st.noise = (uint8_t)(RADIO_SQL_OPEN_L1 + RADIO_SQL_HYST_DB + 5);	// no carrier at any squelch level
+	hw.st.rssi_dbm = -119;
+	poll_for(3 * RADIO_POLL_MS);
+	CHECK(sm.view.floor_dbm == -119);
+	hw.st.rssi_dbm = -124;	// quieter: down at once
+	poll_for(2 * RADIO_POLL_MS);
+	CHECK(sm.view.floor_dbm == -124);
+	hw.st.noise = (uint8_t)(thr - 10);	// a carrier: not the floor
+	hw.st.rssi_dbm = -70;
+	poll_for(5 * RADIO_POLL_MS);
+	CHECK(sm.view.state == RS_RX);
+	CHECK(sm.view.floor_dbm == -124);
+}
+
 static void test_squelch_voice_peak(void)
 {
 	setup_codeplug();
@@ -12066,6 +12087,7 @@ int main(void)
 	test_squelch();
 	test_squelch_step();
 	test_squelch_voice_peak();
+	test_floor_in_view();
 	test_parked_kind();
 	test_tx();
 	test_deny_flash_then_tx();

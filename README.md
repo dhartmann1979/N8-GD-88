@@ -12,7 +12,7 @@
 </p>
 
 > [!NOTE]
-> **Version 26.12.** Die erste Version ohne Vorschau-Kennzeichen. Sie baut auf der GD-88-Portierung von RadioFoundry
+> **Version 26.12.** Die erste Versionsreihe ohne Vorschau-Kennzeichen. Sie baut auf der GD-88-Portierung von RadioFoundry
 > auf, die dort noch in Arbeit ist (Pull Request #183). Was am Gerät erprobt ist und was nur im Simulator, steht im
 > [Handbuch, Abschnitt 18](docs/anleitung/de/README.md#18-stand-der-erprobung). Vor dem Flashen die Original-Firmware
 > und den Codeplug mit der Hersteller-Software sichern; zurück geht es jederzeit über den Update-Modus.

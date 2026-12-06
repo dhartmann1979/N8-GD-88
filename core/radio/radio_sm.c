@@ -9870,6 +9870,7 @@ static void track_floor(radio_sm_t *sm, const radio_status_t *st, uint32_t now_m
 	} else if (st->rssi_dbm > sm->sql_floor && (now_ms / RADIO_POLL_MS) % RADIO_SQL_FLOOR_RISE_POLLS == 0) {
 		sm->sql_floor++;
 	}
+	sm->view.floor_dbm = sm->sql_floor;	// for a meter to show under the signal; published with the next change
 }
 
 // Polls of noise above the line before the squelch closes on this reading: close_polls(), or RADIO_SQL_PEAK_POLLS

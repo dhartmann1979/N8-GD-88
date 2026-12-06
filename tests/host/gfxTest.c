@@ -890,7 +890,7 @@ int main(void)
 	flushes = flushed_rows = 0;
 	gfx_flush();
 	CHECK(flushes == 0);
-	v.rssi_dbm = -80;
+	s.battery_pct = 61;	// a change in the strip alone (the strength bars aren't in every strip: N8 Home has none)
 	ui_draw_home(&v, &s);
 	flushes = flushed_rows = 0;
 	gfx_flush();

@@ -2726,6 +2726,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	view.vfo_step_hz = 12500;
 	view.tot_s = 180;
 	view.rssi_dbm = -95;
+	view.floor_dbm = -121;	// the receiver's floor: the gray lane under N8 Home's S meter
 	view.source = CODEPLUG_OPENFW;
 	view.dmr.own_id = 9996543;
 	view.zone_index = 0;
