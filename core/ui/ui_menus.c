@@ -7016,6 +7016,8 @@ static const set_item_t s_talk[] = {
 #if CONFIG_FREIFUNK
 	TOGGLE(TRN(SET_LABEL_FREIFUNK, "Freifunk mode"), "PMR446 Freenet licence free license free 500 mW",
 		UI_SET_FREIFUNK),
+	TOGGLE(TRN(SET_LABEL_FF_BORDER, "Border strip BE/PL"),
+		"Freenet 500 mW within 10 km Belgium Poland border Grenzstreifen", UI_SET_FF_BORDER),
 #endif
 };
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY

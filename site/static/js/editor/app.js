@@ -487,6 +487,7 @@ function radioTab() {
 			onOff("batteryTone", t("editor.general.battery_tone")),
 			onOff("txDenyTone", t("editor.general.tx_deny_tone")),
 			onOff("freifunkMode", t("editor.general.freifunk_mode")),
+			onOff("freifunkBorder", t("editor.general.freifunk_border")),
 			...modeSettingsPart(api(), features())),
 		h("h3", {}, t("editor.sig.title")),
 		h("p", { class: "small muted" }, t("editor.sig.help")),

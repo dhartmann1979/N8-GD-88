@@ -4143,6 +4143,11 @@ msgid "Freifunk mode"
 msgstr "Mode Freifunk"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FF_BORDER"
+msgid "Border strip BE/PL"
+msgstr "Bande frontalière BE/PL"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
 msgid "Key type"
 msgstr "Type de clé"

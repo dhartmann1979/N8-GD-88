@@ -24,6 +24,9 @@
 #include "radio/tx_limit.h"
 #include "codeplug/codeplug_kv.h"	// the settings area fakes
 #include "radio/radio_keys.h"
+#if CONFIG_FREIFUNK
+#include "radio/freifunk.h"	// the border strip checks (test_n8_power_and_mic)
+#endif
 
 static int failures;
 static int checks;
@@ -355,14 +358,14 @@ uint32_t codeplug_dmr_id(void) { return 9996543; }
 // The settings area holds only the Settings > Sound tone keys and the operating mode's here: one-byte bools, -1 absent
 // (kv_tone_set, kv_opmode_set)
 static int16_t kv_tone[CODEPLUG_KEY_TX_DENY_TONE - CODEPLUG_KEY_CALL_END_TONE + 1] = { -1, -1, -1, -1 };
-static int16_t kv_opmode = -1;
+static int16_t kv_opmode = -1, kv_border = -1;
 static uint8_t kv_serial;
 static int16_t kv_value(uint16_t key)
 {
 	if (key >= CODEPLUG_KEY_CALL_END_TONE && key <= CODEPLUG_KEY_TX_DENY_TONE) {
 		return kv_tone[key - CODEPLUG_KEY_CALL_END_TONE];
 	}
-	return key == CODEPLUG_KEY_FREIFUNK ? kv_opmode : -1;
+	return key == CODEPLUG_KEY_FREIFUNK ? kv_opmode : key == CODEPLUG_KEY_FF_BORDER ? kv_border : -1;
 }
 int codeplug_kv_get(uint16_t key, void *buf, uint16_t max)
 {
@@ -387,11 +390,16 @@ static void kv_opmode_set(int16_t v)
 	kv_opmode = v;
 	kv_serial++;
 }
+static void kv_border_set(int16_t v)
+{
+	kv_border = v;
+	kv_serial++;
+}
 #endif
 void codeplug_kv_begin(codeplug_kv_cursor_t *c, uint16_t lo, uint16_t hi)
 {
 	c->at = lo < CODEPLUG_KEY_CALL_END_TONE ? CODEPLUG_KEY_CALL_END_TONE : lo;
-	c->hi = hi > CODEPLUG_KEY_FREIFUNK ? CODEPLUG_KEY_FREIFUNK : hi;
+	c->hi = hi > CODEPLUG_KEY_FF_BORDER ? CODEPLUG_KEY_FF_BORDER : hi;
 }
 // No settings area to write: the radio core writes no tag
 bool codeplug_kv_set(uint16_t key, const void *value, uint16_t len) { (void)key; (void)value; (void)len; return false; }
@@ -5086,6 +5094,27 @@ static void test_n8_power_and_mic(void)
 	run(1000);
 	req(RREQ_POWER, 1);
 	CHECK(sm.view.power == 0);			// and no higher
+	// The border strip from the CPS: Freenet at most 500 mW, and a channel at 1 W comes down to it at once
+	req(RREQ_POWER, 1);
+	req(RREQ_POWER, 1);
+	CHECK(sm.view.power == 2);
+	kv_border_set(1);
+	run(50);
+	CHECK(sm.set.freifunk_border && freifunk_border() && sm.view.power == 1);
+	req(RREQ_PTT, 1);
+	CHECK(sm.view.state == RS_TX && hw.tx_power == 1);
+	req(RREQ_PTT, 0);
+	run(1000);
+	req(RREQ_POWER, 1);
+	CHECK(sm.view.power == 0);			// the key wraps at 500 mW now
+	req(RREQ_VFO_SET, 446006250);
+	CHECK(freifunk_max_mw(446006250u) == 500);	// PMR446 is the same either way
+	kv_border_set(0);
+	run(50);
+	CHECK(!sm.set.freifunk_border && !freifunk_border());
+	kv_border_set(-1);
+	run(50);
+	CHECK(!sm.set.freifunk_border);			// the key gone: the radio keeps its last value
 	req(RREQ_VFO_SET, 438500000);
 	req(RREQ_POWER, -1);
 	CHECK(sm.view.power == 4);			// elsewhere every level

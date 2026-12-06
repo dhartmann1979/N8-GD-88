@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../src/codeplug.dart';
+import '../src/kv.dart';
 import '../src/power.dart';
 import '../src/state.dart';
 import 'pages_device.dart';
@@ -1093,8 +1094,8 @@ class _FreifunkPageState extends State<FreifunkPage> {
         ..dmr = f.dmr
         ..colorCode = 1
         ..timeslot = 1
-        // PMR446 mit 500 mW, Freenet mit 1 W: jeweils das Erlaubte; weniger ist im Kanal wählbar
-        ..power = powerMwToByte(freifunkMaxMw(f.hz) ?? 500));
+        // PMR446 mit 500 mW, Freenet mit 1 W (im Grenzstreifen 500 mW): jeweils das Erlaubte; weniger ist im Kanal wählbar
+        ..power = powerMwToByte(freifunkMaxMw(f.hz, border: cp.kv.getBool(KvKey.ffBorder) == true) ?? 500));
       added.add(n);
     }
     cp.channels.sort((a, b) => a.number.compareTo(b.number));

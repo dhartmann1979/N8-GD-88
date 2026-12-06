@@ -3,7 +3,7 @@
 //
 // Der Einstellungsbereich im Codeplug (docs/spec/codeplug-settings.md): ein 4-KB-Sektor bei 0xE000 im EEPROM-Abbild mit
 // Schlüssel-Wert-Einträgen. Hier stehen Grundeinstellungen des Funkgeräts, für die das Codeplug-Format kein Feld hat:
-// Betriebsart (Amateurfunk/Freifunk) und die Hinweistöne. Ein Schlüssel, der fehlt, heißt „der Codeplug sagt nichts“:
+// Betriebsart (Amateurfunk/Freifunk), Grenzstreifen und die Hinweistöne. Ein Schlüssel, der fehlt, heißt „der Codeplug sagt nichts“:
 // das Funkgerät behält dann seine eigene Einstellung. Unbekannte Schlüssel bleiben Byte für Byte erhalten.
 import 'dart:convert';
 import 'dart:typed_data';
@@ -14,6 +14,9 @@ const int kvAddr = 0xE000, kvSize = 0x1000, kvHeader = 16;
 class KvKey {
   static const int callEndTone = 0x0003, totWarnTone = 0x0004, batteryTone = 0x0005, txDenyTone = 0x0006;
   static const int freifunk = 0x000A;
+
+  /// Grenzstreifen Belgien/Polen: Freenet höchstens 500 mW
+  static const int ffBorder = 0x000B;
 }
 
 /// Zustand des Bereichs (codeplug-settings.md 2.3)
@@ -142,6 +145,7 @@ class BasicsPreset {
   static const String kind = 'n8-gd-88-grundeinstellungen';
   static const Map<String, int> keys = {
     'freifunk': KvKey.freifunk,
+    'grenzstreifen': KvKey.ffBorder,
     'callEndTone': KvKey.callEndTone,
     'totWarnTone': KvKey.totWarnTone,
     'batteryTone': KvKey.batteryTone,

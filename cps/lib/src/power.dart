@@ -13,10 +13,11 @@ const powerQdmrMw = [100, 100, 500, 500, 1000, 1000, 2500, 2500, 5000, 5000];
 /// Alle wählbaren Leistungen in mW, aufsteigend
 const powerSteps = [100, 500, 1000, 2500, 5000];
 
-/// Freifunk-Sperre der Firmware (docs/spec/freifunk.md): höchstens so viel auf PMR446 und Freenet, sonst null
-int? freifunkMaxMw(int txHz) {
+/// Freifunk-Sperre der Firmware (docs/spec/freifunk.md): höchstens so viel auf PMR446 und Freenet, sonst null.
+/// [border]: Grenzstreifen (10 km zu Belgien und Polen), dort Freenet höchstens 500 mW (Vfg. 45/2025)
+int? freifunkMaxMw(int txHz, {bool border = false}) {
   if (txHz >= 446000000 && txHz <= 446200000) return 500;
-  if (txHz >= 149018750 && txHz <= 149118750) return 1000;
+  if (txHz >= 149018750 && txHz <= 149118750) return border ? 500 : 1000;
   return null;
 }
 

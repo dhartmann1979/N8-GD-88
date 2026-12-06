@@ -85,6 +85,7 @@ class _BasicsPageState extends State<BasicsPage> {
     final kv = cp.kv;
     final locked = kv.state == KvState.newer;
     final mode = kv.getBool(KvKey.freifunk);
+    final border = kv.getBool(KvKey.ffBorder);
     return PageFrame(title: 'Grundeinstellungen', children: [
       if (locked)
         const N8Note(
@@ -114,9 +115,21 @@ class _BasicsPageState extends State<BasicsPage> {
             false => 'Amateurfunk: Senden auf allen Bändern frei. Auf den PMR446- und Freenet-Kanälen gelten trotzdem '
                 'deren Grenzen (500 mW und 1 W, 12,5 kHz).',
             true => 'Freifunk: Senden nur auf den 16 PMR446-Kanälen (FM und DMR, bis 500 mW) und den 6 Freenet-Kanälen '
-                '(FM und DMR, bis 1 W). Kleinere Stufen sind frei wählbar. Hören geht überall, auch im Amateurfunk.',
+                '(FM und DMR, bis ${border == true ? '500 mW im Grenzstreifen' : '1 W'}). Kleinere Stufen sind frei wählbar. '
+                'Hören geht überall, auch im Amateurfunk.',
             null => 'Der Codeplug legt die Betriebsart nicht fest. Am Gerät schaltet die Kachel „Betriebsart“ im Menü um.',
           }),
+          const SizedBox(height: 16),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          _tone('Grenzstreifen Belgien/Polen (10 km): Freenet höchstens 500 mW', KvKey.ffBorder, kv, locked),
+          Text(switch (border) {
+            true => 'Grenzstreifen an: Auf Freenet sendet das Gerät höchstens mit 500 mW, in beiden Betriebsarten. '
+                'Am Gerät: Einstellungen › Sprechen & Hören › Grenzstreifen BE/PL.',
+            false => 'Grenzstreifen aus: Freenet bis 1 W (Vfg. 45/2025).',
+            null => 'Der Codeplug legt den Grenzstreifen nicht fest. Am Gerät: Einstellungen › Sprechen & Hören › '
+                'Grenzstreifen BE/PL.',
+          }, style: const TextStyle(color: n8Dim)),
         ]),
       ),
       BlockRow(children: [

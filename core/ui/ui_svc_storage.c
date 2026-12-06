@@ -140,7 +140,7 @@ static uint16_t tone_row_key(uint8_t id)
 }
 static bool tone_post(uint16_t key, bool on);
 #if CONFIG_FREIFUNK
-static bool opmode_post(bool freifunk);
+static bool opmode_post(bool border, bool on);
 #endif
 #if CONFIG_SIG_TONES
 static bool sig_post(uint8_t id, int32_t value);	// a job: the record's write is the housekeeping task's
@@ -208,6 +208,9 @@ static __attribute__((noinline)) int32_t setting_get_radio(uint8_t id)
 	case UI_SET_FREIFUNK:
 		radio_get_settings(&rs);
 		return rs.freifunk;
+	case UI_SET_FF_BORDER:
+		radio_get_settings(&rs);
+		return rs.freifunk_border;
 #endif
 #if CONFIG_SIG_TONES
 	case UI_SET_SIG_DMR ... UI_SET_SIG_DMR_LAST:
@@ -692,7 +695,8 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		return tone_post(tone_row_key(id), value != 0);
 #if CONFIG_FREIFUNK
 	case UI_SET_FREIFUNK:
-		return opmode_post(value != 0);
+	case UI_SET_FF_BORDER:
+		return opmode_post(id == UI_SET_FF_BORDER, value != 0);
 #endif
 	case UI_SET_EMERGENCY_TONE: {
 		dmr_emergency_settings_t es;
@@ -1033,29 +1037,39 @@ static void tone_job(void *ctx)
 }
 
 #if CONFIG_FREIFUNK
-// Freifunk mode on or off, set as every keyed setting is (tone_job): the key is written when the settings area can
-// be, so a CPS read shows the radio's mode and a key the CPS wrote doesn't put the old one back; then the radio core
-// takes it and saves it as the radio's own. On or off in job.temp
+// Freifunk mode or the Freenet border strip on or off, set as every keyed setting is (tone_job): the key is written when
+// the settings area can be, so a CPS read shows the radio's setting and a key the CPS wrote doesn't put the old one
+// back; then the radio core takes it and saves it as the radio's own. job.temp: bit 0 on or off, bit 1 the border strip
+// (else Freifunk mode). Only the one key is written: the other stays as it is, present or absent
 static void opmode_job(void *ctx)
 {
 	(void)ctx;
-	radio_opmode_t now = { .freifunk = job.temp != 0 };
-	radio_opmode_t was = { .freifunk = !now.freifunk };	// written whatever the radio has: the key may differ from it
+	bool border = (job.temp & 2u) != 0, on = (job.temp & 1u) != 0;
+	radio_settings_t rs;
+	radio_get_settings(&rs);
+	radio_opmode_t now = { .freifunk = rs.freifunk, .border = rs.freifunk_border };
+	radio_opmode_t was = now;
+	if (border) {
+		now.border = on;
+		was.border = !on;	// written whatever the radio has: the key may differ from it
+	} else {
+		now.freifunk = on;
+		was.freifunk = !on;
+	}
 	if (!codeplug_keys_store(radio_opmode_rows, RADIO_OPMODE_ROWS_N, &was, &now)) {
 		save_failed(TRN(STORE_ERR_CODEPLUG_WRITE, "Couldn't write the codeplug: not saved"));
 		return;
 	}
-	radio_settings_t rs;
-	radio_get_settings(&rs);
 	rs.freifunk = now.freifunk;
+	rs.freifunk_border = now.border;
 	radio_set_settings(&rs);
 }
 
-static bool opmode_post(bool freifunk)
+static bool opmode_post(bool border, bool on)
 {
 	if (job_busy())
 		return false;
-	job.temp = freifunk ? 1u : 0u;
+	job.temp = (border ? 2u : 0u) | (on ? 1u : 0u);
 	return storage_job_post(opmode_job, NULL);
 }
 #endif

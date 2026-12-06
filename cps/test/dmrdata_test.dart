@@ -27,6 +27,9 @@ void main() {
     expect(freifunkMaxMw(446006250), 500);
     expect(freifunkMaxMw(149025000), 1000);
     expect(freifunkMaxMw(438500000), isNull);
+    // Grenzstreifen Belgien/Polen: Freenet höchstens 500 mW, PMR446 unverändert
+    expect(freifunkMaxMw(149025000, border: true), 500);
+    expect(freifunkMaxMw(446006250, border: true), 500);
   });
 
   test('Kanal: Zwischenstufe aus b7 wird beim Lesen zur Stufe darunter', () {

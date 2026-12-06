@@ -89,6 +89,7 @@ typedef struct {
 	bool roger_beep;	// FM: a short tone pair at the end of each transmission (CONFIG_FM_TX_TONES)
 	bool tx_inhibit;	// refuse every transmission
 	bool freifunk;		// N8: Freifunk mode, transmit on PMR446 and Freenet channels only (radio/freifunk.h)
+	bool freifunk_border;	// N8: the Freenet border strip (Belgium, Poland): at most 500 mW there
 	// Scan (CONFIG_SCAN)
 	uint8_t scan_resume;	// scan_resume_t (radio/scan.h): 0 time, 1 carrier, 2 stop
 	uint8_t scan_hold_s;	// time mode: move on after this long on a signal

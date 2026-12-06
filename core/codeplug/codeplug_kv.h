@@ -28,6 +28,7 @@
 #define CODEPLUG_KEY_SIG_END	0x0008u		// record: ... of its end
 #define CODEPLUG_KEY_SIG_IDLE	0x0009u		// record: ... of a reception's end
 #define CODEPLUG_KEY_FREIFUNK	0x000Au		// bool: Freifunk mode, transmit on the licence-free channels only
+#define CODEPLUG_KEY_FF_BORDER	0x000Bu		// bool: the Freenet border strip, at most 500 mW there
 
 // Key families (record lists): record n is base + n (docs/spec/channel-modes.md 3). Every range is reserved whole,
 // so a later mode never renumbers

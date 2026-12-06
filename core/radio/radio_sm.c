@@ -359,16 +359,21 @@ static bool tones_apply(radio_settings_t *s)
 	return true;
 }
 
-// The operating mode's key over s->freifunk, the radio's own copy (docs/spec/codeplug-settings.md 5.2): true if it
-// changed it. A build without Freifunk mode has no row for it (the row's `built`), so nothing is applied
+// The operating mode's keys over s->freifunk and s->freifunk_border, the radio's own copies
+// (docs/spec/codeplug-settings.md 5.2): true if they changed one. A build without Freifunk mode has no rows for them (the
+// rows' `built`), so nothing is applied
 static bool opmode_apply(radio_settings_t *s)
 {
-	radio_opmode_t m = { .freifunk = s->freifunk };
-	if (!codeplug_keys_apply(radio_opmode_rows, RADIO_OPMODE_ROWS_N, &m)) {
-		return false;
+	radio_opmode_t m = { .freifunk = s->freifunk, .border = s->freifunk_border };
+	bool changed_one = codeplug_keys_apply(radio_opmode_rows, RADIO_OPMODE_ROWS_N, &m);
+	if (changed_one) {
+		s->freifunk = m.freifunk;
+		s->freifunk_border = m.border;
 	}
-	s->freifunk = m.freifunk;
-	return true;
+#if CONFIG_FREIFUNK
+	freifunk_set_border(s->freifunk_border);	// the limits (freifunk_max_mw) follow at once
+#endif
+	return changed_one;
 }
 
 #if CONFIG_SIG_TONES
@@ -1580,8 +1585,9 @@ static bool key_tx(const radio_sm_t *sm, uint32_t hz, radio_bw_t bw, uint8_t pow
 	}
 #if CONFIG_FREIFUNK
 	// Every keying keeps to the Freifunk lock, whatever keys it: on a licence-free channel 12.5 kHz and at most
-	// the band's power (500 mW on PMR446, 1 W on Freenet), between the channels nothing, and with Freifunk mode nothing off them. The mode (Freenet: FM only) is
-	// the channel's, checked by tx_check
+	// the band's power (500 mW on PMR446, 1 W on Freenet, 500 mW there in the border strip), between the channels
+	// nothing, and with Freifunk mode nothing off them
+	freifunk_set_border(sm->set.freifunk_border);
 	if (freifunk_tx_check(hz, false, sm->set.freifunk) != FREIFUNK_TX_OK) {
 		return false;
 	}
@@ -8104,6 +8110,7 @@ static void settings_to_radio(const settings_t *st, radio_settings_t *s)
 	s->roger_beep = (st->rs_flags & SETTINGS_RS_ROGER_BEEP) != 0;
 	s->tx_inhibit = (st->rs_flags & SETTINGS_RS_TX_INHIBIT) != 0;
 	s->freifunk = (st->rs_flags & SETTINGS_RS_FREIFUNK) != 0;
+	s->freifunk_border = (st->rs_flags & SETTINGS_RS_FF_BORDER) != 0;
 	s->scan_priority = (st->rs_flags & SETTINGS_RS_SCAN_PRIORITY) != 0;
 	s->scan_beep = (st->rs_flags & SETTINGS_RS_SCAN_BEEP) != 0;
 	s->key_beep = (st->rs_flags & SETTINGS_RS_KEY_BEEP) != 0;
@@ -8134,7 +8141,8 @@ static void radio_to_settings(const radio_settings_t *s, uint32_t now_ms)
 	st->rs_flags = (uint8_t)((s->roger_beep ? SETTINGS_RS_ROGER_BEEP : 0) | (s->tx_inhibit ? SETTINGS_RS_TX_INHIBIT : 0) |
 				 (s->scan_priority ? SETTINGS_RS_SCAN_PRIORITY : 0) |
 				 (s->scan_beep ? SETTINGS_RS_SCAN_BEEP : 0) | (s->key_beep ? SETTINGS_RS_KEY_BEEP : 0) |
-				 (s->talk_permit ? 0 : SETTINGS_RS_NO_TALK_PERMIT) | (s->freifunk ? SETTINGS_RS_FREIFUNK : 0));
+				 (s->talk_permit ? 0 : SETTINGS_RS_NO_TALK_PERMIT) | (s->freifunk ? SETTINGS_RS_FREIFUNK : 0) |
+				 (s->freifunk_border ? SETTINGS_RS_FF_BORDER : 0));
 	st->rs_scan_resume = s->scan_resume;
 	st->rs_scan_hold_s = s->scan_hold_s;
 	st->rs_scan_delay_ms = s->scan_delay_ms;
@@ -8186,6 +8194,9 @@ static void use_settings(radio_sm_t *sm, const radio_settings_t *s, uint32_t now
 #endif
 	sm->set = *s;
 	clamp_settings(&sm->set);
+#if CONFIG_FREIFUNK
+	freifunk_set_border(sm->set.freifunk_border);	// before changed(): the view's power follows the limit
+#endif
 	apply_tot(sm);
 #if CONFIG_DMR_ROAMING
 	roam_cfg_t rc;

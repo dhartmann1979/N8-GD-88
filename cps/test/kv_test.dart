@@ -98,13 +98,15 @@ void main() {
   test('Vorlage: sichern und laden', () {
     final a = KvArea()
       ..setBool(KvKey.freifunk, true)
+      ..setBool(KvKey.ffBorder, true)
       ..setBool(KvKey.batteryTone, false);
     final text = BasicsPreset.toJson(a, callsign: 'DO1ABC', dmrId: 2621234);
     final p = BasicsPreset.parse(text);
     expect(p['callsign'], 'DO1ABC');
     final b = KvArea()..setBool(KvKey.txDenyTone, false);
-    expect(BasicsPreset.applyKeys(p, b), 2);
+    expect(BasicsPreset.applyKeys(p, b), 3);
     expect(b.getBool(KvKey.freifunk), true);
+    expect(b.getBool(KvKey.ffBorder), true);
     expect(b.getBool(KvKey.batteryTone), false);
     expect(b.getBool(KvKey.txDenyTone), false); // nicht in der Vorlage: bleibt
     expect(() => BasicsPreset.parse('{"kind":"x"}'), throwsFormatException);

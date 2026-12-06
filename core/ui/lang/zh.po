@@ -4145,6 +4145,11 @@ msgid "Freifunk mode"
 msgstr "Freifunk"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FF_BORDER"
+msgid "Border strip BE/PL"
+msgstr "边境地带 BE/PL"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
 msgid "Key type"
 msgstr "按键类型"

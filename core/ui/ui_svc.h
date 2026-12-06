@@ -470,6 +470,7 @@ typedef enum {
 	// UI_SIG_STEP(event, step, Hz, ms). Write only
 	UI_SET_SIG_STEP,
 	UI_SET_FREIFUNK,	// N8: Freifunk mode 0 / 1 (Settings > Talk & listen, CONFIG_FREIFUNK; radio_settings_t.freifunk)
+	UI_SET_FF_BORDER,	// N8: the Freenet border strip 0 / 1 (Settings > Talk & listen; radio_settings_t.freifunk_border)
 	UI_SET_COUNT
 } ui_setting_t;
 

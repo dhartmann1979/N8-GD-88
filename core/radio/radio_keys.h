@@ -42,14 +42,17 @@ static const codeplug_key_row_t radio_tone_rows[] = {
 #define RADIO_TONE_ROWS_N	((uint8_t)(sizeof(radio_tone_rows) / sizeof(radio_tone_rows[0])))
 #define RADIO_TONES_MASK	((uint8_t)((1u << RADIO_TONE_ROWS_N) - 1u))	// the bits of tones_off
 
-// The operating mode (docs/spec/freifunk.md): Freifunk mode on or off, one bool key (absent: the radio's own copy,
-// radio_settings_t.freifunk). Its owner copies the field into this struct for the table and back
+// The operating mode (docs/spec/freifunk.md): Freifunk mode and the Freenet border strip, a bool key each (absent: the
+// radio's own copy, radio_settings_t.freifunk and .freifunk_border). Its owner copies the fields into this struct for the
+// table and back
 typedef struct {
 	bool freifunk;		// on: transmit on the licence-free channels only
+	bool border;		// on: the border strip, Freenet at most 500 mW
 } radio_opmode_t;
 
 static const codeplug_key_row_t radio_opmode_rows[] = {
 	CODEPLUG_KEY_ROW(CODEPLUG_KEY_FREIFUNK, CODEPLUG_T_BOOL, CONFIG_FREIFUNK, radio_opmode_t, freifunk, 0, 1),
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_FF_BORDER, CODEPLUG_T_BOOL, CONFIG_FREIFUNK, radio_opmode_t, border, 0, 1),
 };
 #define RADIO_OPMODE_ROWS_N	((uint8_t)(sizeof(radio_opmode_rows) / sizeof(radio_opmode_rows[0])))
 

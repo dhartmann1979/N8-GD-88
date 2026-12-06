@@ -19,6 +19,19 @@ static const uint32_t freenet_hz[FREIFUNK_FREENET_CHANNELS] = {
 // A tolerance for a frequency typed or stored in coarser units (the codeplug's 10 Hz)
 #define GRID_TOL_HZ	50u
 
+// The border strip setting (freifunk_set_border): written by the radio core, read by any task that asks for a limit
+static volatile bool border;
+
+void freifunk_set_border(bool on)
+{
+	border = on;
+}
+
+bool freifunk_border(void)
+{
+	return border;
+}
+
 static uint8_t pmr_channel(uint32_t hz)
 {
 	for (uint8_t i = 0; i < FREIFUNK_PMR_CHANNELS; i++) {
@@ -85,7 +98,7 @@ uint32_t freifunk_max_mw(uint32_t hz)
 	case FREIFUNK_PMR446:
 		return FREIFUNK_PMR_MAX_MW;
 	case FREIFUNK_FREENET:
-		return FREIFUNK_FREENET_MAX_MW;
+		return border ? FREIFUNK_FREENET_BORDER_MW : FREIFUNK_FREENET_MAX_MW;
 	default:
 		return 0;
 	}

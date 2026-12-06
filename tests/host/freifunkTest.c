@@ -37,6 +37,14 @@ int main(void)
 	// The most each band allows
 	CHECK(freifunk_max_mw(446106250u) == 500 && freifunk_max_mw(149100000u) == 1000);
 	CHECK(freifunk_max_mw(446012500u) == 0 && freifunk_max_mw(438000000u) == 0);
+	// The border strip (within 10 km of Belgium and Poland): Freenet at most 500 mW, PMR446 unchanged
+	CHECK(!freifunk_border());
+	freifunk_set_border(true);
+	CHECK(freifunk_border());
+	CHECK(freifunk_max_mw(149100000u) == FREIFUNK_FREENET_BORDER_MW && freifunk_max_mw(446106250u) == 500);
+	CHECK(freifunk_max_mw(438000000u) == 0);
+	freifunk_set_border(false);
+	CHECK(freifunk_max_mw(149100000u) == 1000);
 	// Power labels
 	CHECK(freifunk_label_mw("100mW") == 100);
 	CHECK(freifunk_label_mw("500mW") == 500);

@@ -446,6 +446,7 @@ void ui_svc_apply(uint8_t id, int32_t value)
 		break;
 #if CONFIG_FREIFUNK
 	case UI_SET_FREIFUNK:	// a job in ui_svc_storage.c (the settings area's key), which sets it
+	case UI_SET_FF_BORDER:
 		return;
 #endif
 	case UI_SET_SIG_DMR ... UI_SET_SIG_STEP:	// a job in ui_svc_storage.c (the settings area's record), which sets them

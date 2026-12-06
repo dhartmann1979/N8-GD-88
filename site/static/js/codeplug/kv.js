@@ -27,6 +27,7 @@ export const KEYS = [
 	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1 },
 	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1 },
 	{ name: "freifunkMode", key: 0x000a, type: "bool", size: 1, min: 0, max: 1 },
+	{ name: "freifunkBorder", key: 0x000b, type: "bool", size: 1, min: 0, max: 1 },
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 
