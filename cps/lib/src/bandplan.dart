@@ -20,6 +20,13 @@ import 'dmrdata.dart';
 const radioIdRepeatersUrl = 'https://radioid.net/static/rptrs.json';
 const n8RepeatersUrl = 'https://raw.githubusercontent.com/dhartmann1979/n8schicht/main/repeaters.json';
 
+/// repeatermap.de: Relais im Umkreis eines Locators, ohne Zugangs-Token (die Suchseite, eine HTML-Tabelle)
+String repeatermapSearchUrl(String locator) =>
+    'https://repeatermap.de/search.php?q=${Uri.encodeQueryComponent(locator.trim().toUpperCase())}';
+
+/// Ob ein Locator (4 oder 6 Stellen, Maidenhead) gültig aussieht
+bool validLocator(String s) => RegExp(r'^[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?$').hasMatch(s.trim());
+
 /// Ein Abschnitt eines Bandplans
 class BandSegment {
   final String band; // „2 m“, „70 cm“, „PMR446“, „Freenet“
@@ -112,9 +119,11 @@ class Repeater {
   final int colorCode;
   final String tone; // FM: CTCSS
   final List<({int tg, int ts, String name})> talkgroups;
+  final String locator; // repeatermap.de
+  final double? distanceKm; // repeatermap.de-Umkreissuche: Entfernung zum gesuchten Locator
   const Repeater({required this.call, required this.rxHz, required this.txHz, this.city = '', this.state = '',
       this.country = '', this.network = '', this.dmr = false, this.colorCode = 1, this.tone = '',
-      this.talkgroups = const []});
+      this.talkgroups = const [], this.locator = '', this.distanceKm});
 
   String get band => rxHz < 300000000 ? '2 m' : '70 cm';
 
@@ -232,9 +241,45 @@ List<Repeater> parseChirpCsv(String csv) {
   return out;
 }
 
+String _cellText(String html) => html
+    .replaceAll(RegExp(r'<[^>]*>'), '')
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#039;', "'")
+    .replaceAll('&nbsp;', ' ')
+    .trim();
+
+/// Die Umkreissuche von repeatermap.de (search.php?q=LOCATOR): eine Tabelle mit Rufzeichen, RX (Eingabe des Relais),
+/// TX (Ausgabe des Relais), Mode, QTH, Locator und Entfernung. Nur FM und DMR, die anderen Betriebsarten kann das GD-88
+/// nicht. Der Color Code steht dort nicht: CC 1, im Kanal zu prüfen
+List<Repeater> parseRepeatermapSearch(String html) {
+  final out = <Repeater>[];
+  final body = RegExp(r'<tbody>(.*?)</tbody>', dotAll: true).firstMatch(html)?.group(1) ?? html;
+  for (final row in RegExp(r'<tr[^>]*>(.*?)</tr>', dotAll: true).allMatches(body)) {
+    final cells = [for (final c in RegExp(r'<td[^>]*>(.*?)</td>', dotAll: true).allMatches(row.group(1)!)) _cellText(c.group(1)!)];
+    if (cells.length < 6) continue;
+    final input = _hz(cells[1]), output = _hz(cells[2]);
+    final mode = cells[3].toUpperCase();
+    if (output <= 0 || (mode != 'FM' && mode != 'DMR')) continue;
+    out.add(Repeater(
+      call: cells[0],
+      city: cells[4],
+      locator: cells[5],
+      distanceKm: cells.length > 6 ? double.tryParse(cells[6].replaceAll(',', '.')) : null,
+      rxHz: output,
+      txHz: input > 0 ? input : output,
+      dmr: mode == 'DMR',
+    ));
+  }
+  return out;
+}
+
 /// Eine Relaisdatei nach ihrem Inhalt lesen
 List<Repeater> parseRepeaterFile(String text) {
   final t = text.trimLeft();
+  if (t.startsWith('<')) return parseRepeatermapSearch(t);
   if (t.startsWith('{') || t.startsWith('[')) {
     final r = parseRptrs(t);
     return r.isNotEmpty ? r : parseRelaisJson(t);

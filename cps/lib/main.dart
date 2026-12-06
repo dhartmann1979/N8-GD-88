@@ -22,7 +22,7 @@ import 'ui/pages_firmware.dart';
 import 'ui/pages_system.dart';
 import 'ui/theme.dart';
 
-const appVersion = '26.12b12';
+const appVersion = '26.12b13';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -313,6 +313,24 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   String page = 'home';
   final Set<String> open = {}; // Gruppen standardmäßig zugeklappt
+
+  @override
+  void initState() {
+    super.initState();
+    // Für die Screenshots der Doku: N8_START_PAGE=basics öffnet die Seite, N8_START_PROJEKT=<Name> ein Projekt
+    final proj = Platform.environment['N8_START_PROJEKT'];
+    if (proj != null) {
+      final p = widget.state.db.projects().where((x) => x.name == proj).firstOrNull;
+      if (p != null) widget.state.loadProject(p);
+    }
+    final start = Platform.environment['N8_START_PAGE'];
+    if (start != null) {
+      page = start;
+      for (final g in navTree) {
+        if (g.items.any((i) => i.id == start)) open.add(g.label);
+      }
+    }
+  }
 
   void go(String id) => setState(() {
     page = id;

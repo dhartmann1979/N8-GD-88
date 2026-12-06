@@ -102,4 +102,33 @@ void main() {
     expect(cp.zones.firstWhere((z) => z.name == 'Viele').channels.length, 80);
     expect(cp.zones.firstWhere((z) => z.name == 'Viele 2').channels.length, 20);
   });
+
+  test('repeatermap.de: Umkreissuche nach Locator (HTML-Tabelle)', () {
+    // Aufbau wie search.php?q=JO41OR: Rufzeichen, RX (Eingabe), TX (Ausgabe), Mode, QTH, Locator, Entfernung, Karte
+    String row(String call, String rx, String tx, String mode, String qth, String loc, String km) =>
+        '<tr><td><a href="detail.php?callsign=$call">$call</a></td><td><a href="index.php?qrg=$rx">$rx</a></td>'
+        '<td><a href="index.php?qrg=$tx">$tx</a></td><td>$mode</td><td>$qth</td><td>$loc</td><td>$km</td>'
+        '<td class="text-center"><a href="index.php#12/51.7/9.3"><span class="glyphicon"></span></a></td></tr>';
+    final html = '<html><body><table class="table"><thead><tr><th>Rufzeichen</th><th>RX (MHz)</th><th>TX (MHz)</th>'
+        '<th>Mode</th><th>QTH</th><th>Locator</th><th>Entfernung (km)</th><th>Karte</th></tr></thead><tbody>'
+        '${row('DB0AA', '431.68750', '439.28750', 'FM', 'Höxter &amp; Umgebung', 'JO41QS', '11.8')}'
+        '${row('DB0AA', '430.41250', '439.81250', 'DMR', 'Höxter', 'JO41QS', '11.8')}'
+        '${row('DB0AA', '430.41250', '439.81250', 'C4FM', 'Höxter', 'JO41QS', '11.8')}'
+        '${row('DB0BB', '145.00000', '145.60000', 'FM', 'Testberg', 'JO41PU', '16.2')}'
+        '</tbody></table></body></html>';
+    final r = parseRepeaterFile(html);
+    expect(r.length, 3); // C4FM fällt weg
+    expect(r[0].call, 'DB0AA');
+    expect(r[0].rxHz, 439287500); // Ausgabe des Relais = Empfang
+    expect(r[0].txHz, 431687500);
+    expect(r[0].dmr, isFalse);
+    expect(r[0].city, 'Höxter & Umgebung');
+    expect(r[0].locator, 'JO41QS');
+    expect(r[0].distanceKm, 11.8);
+    expect(r[1].dmr, isTrue);
+    expect(r[1].colorCode, 1);
+    expect(r[2].band, '2 m');
+    expect(repeatermapSearchUrl(' jo41or'), 'https://repeatermap.de/search.php?q=JO41OR');
+    expect(validLocator('JO41OR') && validLocator('jo41') && !validLocator('JO4') && !validLocator('ZZ41AA'), isTrue);
+  });
 }

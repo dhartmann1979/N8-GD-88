@@ -59,6 +59,18 @@ class _BandplanPageState extends State<BandplanPage> {
         }
         text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
         source = f.name;
+      } else if (what == 'repeatermap') {
+        final loc = await _askLocator();
+        if (loc == null) {
+          setState(() => loading = false);
+          return;
+        }
+        final r = await http.get(Uri.parse(repeatermapSearchUrl(loc)),
+            headers: {'User-Agent': 'N8-GD-88-CPS (github.com/dhartmann1979/N8-GD-88)'}).timeout(const Duration(seconds: 60));
+        if (r.statusCode != 200) throw 'HTTP ${r.statusCode}';
+        text = utf8.decode(r.bodyBytes, allowMalformed: true);
+        source = 'repeatermap.de um ${loc.toUpperCase()}';
+        country = '';
       } else if (what == 'n8') {
         final r = await fetchOrAsset(n8RepeatersUrl, 'assets/n8_repeaters.json');
         text = r.text;
@@ -82,6 +94,35 @@ class _BandplanPageState extends State<BandplanPage> {
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  Future<String?> _askLocator() async {
+    final c = TextEditingController(text: widget.state.db.setting('locator') ?? '');
+    String? err;
+    final loc = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: const Text('Relais im Umkreis (repeatermap.de)'),
+          content: TextField(
+            controller: c,
+            autofocus: true,
+            maxLength: 6,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(labelText: 'Locator, z. B. JO41OR', errorText: err),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+            FilledButton(
+              onPressed: () => validLocator(c.text) ? Navigator.pop(ctx, c.text.trim().toUpperCase()) : set(() => err = '4 oder 6 Stellen, z. B. JO41 oder JO41OR'),
+              child: const Text('Suchen'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (loc != null) widget.state.db.setSetting('locator', loc);
+    return loc;
   }
 
   List<int> get _shown {
@@ -164,6 +205,8 @@ class _BandplanPageState extends State<BandplanPage> {
         title: 'Relais',
         icon: Icons.cell_tower,
         actions: [
+          OutlinedButton.icon(onPressed: loading ? null : () => _load('repeatermap'), icon: const Icon(Icons.my_location), label: const Text('RepeaterMap (Locator)')),
+          const SizedBox(width: 8),
           OutlinedButton.icon(onPressed: loading ? null : () => _load('radioid'), icon: const Icon(Icons.public), label: const Text('DMR-Relais (RadioID.net)')),
           const SizedBox(width: 8),
           OutlinedButton.icon(onPressed: loading ? null : () => _load('n8'), icon: const Icon(Icons.nightlight_outlined), label: const Text('N8schicht-Liste')),
@@ -171,9 +214,9 @@ class _BandplanPageState extends State<BandplanPage> {
           OutlinedButton.icon(onPressed: loading ? null : () => _load('file'), icon: const Icon(Icons.upload_file), label: const Text('Datei (CSV/JSON)')),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const N8Note('DMR-Relais kommen von RadioID.net (weltweit, mit Color Code und Sprechgruppen je Zeitschlitz). '
-              'FM-Relais liest das CPS aus einer Datei: CHIRP-CSV oder JSON-Export von repeatermap.de. Für den direkten '
-              'Abruf bei repeatermap.de vergibt der Betreiber Zugangs-Token auf Anfrage.'),
+          const N8Note('RepeaterMap: FM- und DMR-Relais im Umkreis eines Locators von repeatermap.de, nach Entfernung sortiert '
+              '(DMR mit Color Code 1 – im Kanal prüfen). RadioID.net: DMR-Relais weltweit mit Color Code und Sprechgruppen je '
+              'Zeitschlitz. Dazu Dateien: CHIRP-CSV, Relais-JSON oder eine gespeicherte Suchseite von repeatermap.de.'),
           if (status.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(status)),
           if (r.isNotEmpty) ...[
             Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -249,7 +292,14 @@ class _BandplanPageState extends State<BandplanPage> {
                     value: sel.contains(i),
                     title: Text('${x.call}  ${mhz(x.rxHz)}  ${shift == 0 ? 'Simplex' : '${shift > 0 ? '+' : '−'}${(shift.abs() / 1e6).toStringAsFixed(1)} MHz'}'
                         '  ${x.dmr ? 'DMR CC${x.colorCode}' : 'FM${x.tone.isEmpty ? '' : ' ${x.tone} Hz'}'}'),
-                    subtitle: Text([x.city, x.state, x.network, tg].where((s) => s.isNotEmpty && s != 'None').join(' · ')),
+                    subtitle: Text([
+                      x.city,
+                      x.state,
+                      x.locator,
+                      if (x.distanceKm != null) '${x.distanceKm!.toStringAsFixed(1).replaceAll('.', ',')} km',
+                      x.network,
+                      tg
+                    ].where((s) => s.isNotEmpty && s != 'None').join(' · ')),
                     onChanged: (v) => setState(() => v == true ? sel.add(i) : sel.remove(i)),
                   );
                 },

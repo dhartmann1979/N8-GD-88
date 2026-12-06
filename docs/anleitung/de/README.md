@@ -115,7 +115,7 @@ Zwischenstufe gespeichert, lies den Codeplug einmal mit diesem CPS und schreibe 
 Stufe darunter. Ohne diesen Schritt sendet das Gerät auf einem solchen Kanal mit 5 W.
 
 Auf den Freifunk-Kanälen ist die Leistung bis zur Grenze frei wählbar: PMR446 100 mW oder 500 mW, Freenet 100 mW,
-500 mW oder 1 W.
+500 mW oder 1 W (mit Grenzstreifen 100 mW oder 500 mW).
 
 ### Bandplan & Relais: Kanäle erzeugen
 
@@ -136,14 +136,18 @@ Auf den Freifunk-Kanälen ist die Leistung bis zur Grenze frei wählbar: PMR446 
    | Nur hören | APRS 144,800 und ISS 145,800 |
 
 3. **Relais** laden, filtern (Land, Bundesland, Band, FM/DMR, Suche), ankreuzen und „in den Codeplug“:
+   - **RepeaterMap (Locator):** FM- und DMR-Relais im Umkreis deines Locators (z. B. JO41OR) von
+     [repeatermap.de](https://repeatermap.de), nach Entfernung sortiert, ohne Zugangsschlüssel. Die Liste zeigt
+     Locator und Entfernung. DMR-Relais kommen mit Color Code 1 an, weil die Suchseite keinen nennt; prüfe ihn im
+     Kanal. Andere Betriebsarten (C4FM, D-STAR) lässt das CPS weg. Der Locator wird für das nächste Mal gespeichert.
    - **DMR-Relais (RadioID.net):** weltweit rund 11 000, in Deutschland rund 750, mit Color Code und den
      Sprechgruppen je Zeitschlitz. Pro Relais entstehen zwei Kanäle (TS1, TS2); die erste Sprechgruppe des
      Zeitschlitzes wird als Kontakt angelegt und als Ziel eingetragen.
    - **N8schicht-Liste:** die Relais aus dem Repository n8schicht.
-   - **Datei:** CHIRP-CSV (FM-Relais mit Ablage und CTCSS) oder eine JSON-Datei mit einer Liste „relais“.
+   - **Datei:** CHIRP-CSV (FM-Relais mit Ablage und CTCSS), eine JSON-Datei mit einer Liste „relais“ oder eine im
+     Browser gespeicherte Suchseite von repeatermap.de.
 
-   FM-Relais gibt es nur über eine Datei. repeatermap.de vergibt den Zugang zu seiner Schnittstelle als Token auf
-   Anfrage; einen direkten Abruf hat das CPS deshalb noch nicht.
+   CTCSS-Töne nennt die Suchseite von repeatermap.de nicht; trage sie bei FM-Relais im Kanal nach.
 4. Mit „Zonen anlegen“ kommt jede Vorlage in eine eigene Zone, Relais in „Relais“ (bei mehr als 80 Kanälen
    „Relais 2“ und so weiter).
 
@@ -255,7 +259,7 @@ Die Firmware schützt diese Bänder selbst, egal was im Codeplug steht:
 | Band | Senden |
 |---|---|
 | PMR446, 446,00625-446,19375 MHz | nur auf den 16 Kanälen, FM oder DMR, 12,5 kHz, 100 mW oder 500 mW |
-| Freenet, 149,025-149,1125 MHz | nur auf den 6 Kanälen, FM oder DMR, 12,5 kHz, 100 mW, 500 mW oder 1 W (Standard) |
+| Freenet, 149,025-149,1125 MHz | nur auf den 6 Kanälen, FM oder DMR, 12,5 kHz, 100 mW, 500 mW oder 1 W (Standard); im **Grenzstreifen** höchstens 500 mW |
 | zwischen den Kanälen | gar nicht |
 | alles andere | wie gewohnt; mit **Freifunk-Modus** gar nicht |
 
@@ -272,9 +276,21 @@ Zwischen **Amateurfunk (AFU)** und **Freifunk** schaltest du an zwei Stellen um:
 Freifunk ist für Geräte gedacht, die ohne Amateurfunk-Zulassung genutzt werden. Die Statuszeile zeigt dann FREI,
 sonst AFU.
 
+### Grenzstreifen Belgien/Polen
+
+Innerhalb von 10 km zur Grenze nach Belgien oder Polen erlaubt die Allgemeinzuteilung für Freenet (Vfg. 45/2025) nur
+0,5 W statt 1 W. Schalte dort den **Grenzstreifen** ein:
+
+- **am Funkgerät:** *Einstellungen › Sprechen & Hören › Grenzstreifen BE/PL*,
+- **im CPS:** *Codeplug › Grundeinstellungen › Grenzstreifen* (An, Aus oder Gerät entscheidet), dann „Codeplug schreiben“.
+
+Mit Grenzstreifen sendet das Gerät auf Freenet höchstens mit 500 mW, in beiden Betriebsarten. Ein Freenet-Kanal mit
+1 W sendet dann mit 500 mW, die Leistungstaste schaltet nur zwischen 100 mW und 500 mW. PMR446 bleibt wie es ist
+(500 mW). Neue Freifunk-Kanäle legt das CPS mit eingeschaltetem Grenzstreifen gleich mit 500 mW an.
+
 ### Grundeinstellungen im CPS: voreinstellen und sichern
 
-*Codeplug › Grundeinstellungen* legt Einstellungen des Funkgeräts im Codeplug fest: die Betriebsart und die Hinweistöne
+*Codeplug › Grundeinstellungen* legt Einstellungen des Funkgeräts im Codeplug fest: die Betriebsart, den Grenzstreifen und die Hinweistöne
 (Ruf-Ende, Sendezeitbegrenzung, Akku, abgelehntes Senden). Jede Einstellung hat drei Stellungen:
 
 | Stellung | Wirkung |

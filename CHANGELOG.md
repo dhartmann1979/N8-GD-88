@@ -2,6 +2,42 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12b13 – 06.12.2026
+
+Grenzstreifen für Freenet und Relais im Umkreis direkt von repeatermap.de.
+
+### Neu
+
+- **Grenzstreifen Belgien/Polen.** Innerhalb von 10 km zur Grenze nach Belgien oder Polen erlaubt die
+  Allgemeinzuteilung für Freenet (Vfg. 45/2025) nur 0,5 W statt 1 W. Der neue Schalter **Grenzstreifen BE/PL**
+  begrenzt Freenet dann auf 500 mW, in beiden Betriebsarten:
+  - am Funkgerät: *Einstellungen › Sprechen & Hören › Grenzstreifen BE/PL*,
+  - im CPS: *Codeplug › Grundeinstellungen › Grenzstreifen* mit An, Aus und „Gerät entscheidet“, wie die Betriebsart.
+  Ein Freenet-Kanal mit 1 W sendet dann mit 500 mW, die Leistungstaste schaltet nur bis 500 mW. PMR446 bleibt bei
+  500 mW. Der Schalter steht im Codeplug (Einstellungsbereich, Schlüssel 0x000B) und in den Einstellungen des Geräts
+  (Bit 7 von `rs_flags`); Vorlagen (`.n8set`) nehmen ihn mit. Neue Freifunk-Kanäle legt das CPS mit eingeschaltetem
+  Grenzstreifen gleich mit 500 mW an.
+- **RepeaterMap nach Locator.** *Codeplug › Bandplan & Relais › RepeaterMap (Locator)* holt die FM- und DMR-Relais im
+  Umkreis eines Locators von repeatermap.de (die Umkreissuche, ohne Zugangsschlüssel), nach Entfernung sortiert, mit
+  Locator und Entfernung in der Liste. Der Locator wird gespeichert. Eine im Browser gespeicherte Suchseite lässt sich
+  auch als Datei laden.
+- **Codeplug-Editor im Browser:** das Feld „Freenet border strip“ für den neuen Schlüssel.
+
+### Betriebsarten im Überblick
+
+| Betriebsart | Senden |
+|---|---|
+| Amateurfunk (AFU) | auf allen Bändern frei; auf PMR446 und Freenet gelten deren Grenzen |
+| Freifunk | nur PMR446: 16 Kanäle, FM und DMR, 100 mW oder 500 mW |
+| | nur Freenet: 6 Kanäle, FM und DMR, 100 mW, 500 mW oder 1 W (im Grenzstreifen bis 500 mW) |
+
+### Hinweise
+
+- Bei RepeaterMap-Relais fehlen CTCSS-Ton und Color Code (die Suchseite nennt sie nicht): DMR kommt mit CC 1, FM ohne
+  Ton an. Bitte im Kanal prüfen.
+- Am Gerät ungeprüft. Geprüft in den Host-Tests: Schlüssel aus dem CPS, Leistungsgrenze und Leistungstaste auf Freenet,
+  Schlüssel entfernt (Gerät behält seinen Wert); im CPS die Vorlage und das Lesen einer echten Suchseite.
+
 ## v26.12b12 – 06.12.2026
 
 Betriebsart Amateurfunk/Freifunk jetzt auch im CPS, Grundeinstellungen zum Voreinstellen und Sichern, DMR auf Freenet.

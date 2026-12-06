@@ -12,7 +12,7 @@
 </p>
 
 > [!WARNING]
-> **Vorschau (v26.12b12).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
+> **Vorschau (v26.12b13).** Die GD-88-Portierung von RadioFoundry ist noch im Aufbau (Pull Request #183, noch nicht in
 > RadioFoundrys Hauptzweig). Bitte zuerst auf einem Gerät flashen, bei dem ein Fehlversuch nicht wehtut, und vorher die
 > Original-Firmware und den Codeplug mit der Hersteller-Software sichern. Zurück zur Original-Firmware geht jederzeit
 > über den Update-Modus (IAP): im N8-CPS mit vollem Flash (Seite *Firmware*) oder mit dem Radioddity-Updater.
@@ -50,7 +50,8 @@
 - **Betriebsart** Amateurfunk oder Freifunk als Kachel im Menü, in der Statuszeile als AFU oder FREI; auch im CPS
   einstellbar (*Codeplug › Grundeinstellungen*).
 - **Freifunk-Sperre:** Auf PMR446 (16 Kanäle, FM und DMR) und Freenet (6 Kanäle, FM und DMR) wird nur auf den Kanälen,
-  mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet) gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt
+  mit 12,5 kHz und höchstens 500 mW (PMR446) oder 1 W (Freenet; im **Grenzstreifen** zu Belgien und Polen 500 mW, am
+  Gerät und im CPS schaltbar) gesendet. Der **Freifunk-Modus** (*Einstellungen › Sprechen & Hören*) erlaubt
   das Senden nur noch dort. Empfangen geht immer überall. Details: [docs/spec/freifunk.md](docs/spec/freifunk.md).
 - **Alles von RadioFoundry:** FM, DMR (Sprache, SMS, Daten), Zweikanal-Betrieb mit dem zweiten Empfänger, Suchlauf,
   APRS, GPS, Hotspot-Modus, P25 und NXDN (laut Upstream auf dem GD-88 getestet, Leistungsstufen noch nicht am
@@ -71,7 +72,7 @@
   Prüfsumme und schreibt den ganzen 1-MB-Bereich jedes Chips neu. Nichts von N8 bleibt stehen.
 - **Codeplug lesen und schreiben:** Kanäle (bis 1024), Zonen (68 × 80 Kanäle), Kontakte (1024), RX-Gruppen,
   Rufzeichen, DMR-ID und Startzeilen. Fertige **Freifunk-Kanäle** (PMR446, Freenet, optional in DMR) mit einem Klick.
-- **Grundeinstellungen:** Betriebsart (Amateurfunk/Freifunk) und Hinweistöne im Codeplug voreinstellen, als Vorlage
+- **Grundeinstellungen:** Betriebsart (Amateurfunk/Freifunk), Grenzstreifen BE/PL und Hinweistöne im Codeplug voreinstellen, als Vorlage
   (`.n8set`) sichern und in andere Codeplugs laden.
 - **Bluetooth mit dem TIDRADIO TD-BL-1:** Codeplug ohne Kabel lesen und schreiben. Das CPS stellt den Adapter
   selbst auf 115200 Baud, passt Block- und Stückgröße der Verbindung an, filtert doppelte Meldungen und schreibt nur
@@ -82,7 +83,8 @@
 - **Mehrfachauswahl in allen Listen:** Kanäle, Kontakte, Zonen und RX-Gruppen gemeinsam löschen, Leistung für viele
   Kanäle auf einmal setzen.
 - **Bandplan & Relais:** Kanäle aus dem Bandplan (2 m, 70 cm) und aus Relaislisten erzeugen, analog und digital,
-  zum Senden oder nur zum Hören (auch im Freifunk-Modus).
+  zum Senden oder nur zum Hören (auch im Freifunk-Modus). FM- und DMR-Relais im Umkreis deines Locators direkt von
+  **repeatermap.de**, DMR-Relais von RadioID.net.
 - **Sprechgruppen-Liste der N8schicht** (über 1400 TGs) und **DMR-ID-Datenbank von FreeRadioID.net** (Rufzeichen und
   Namen bei Rufen, D-A-CH voreingestellt, wahlweise alle RadioID.net-IDs).
 - **Sprechgruppe und Einzelruf (TG/PC):** Art pro Kontakt mit einem Klick, Vorlagen für BrandMeister Deutschland
