@@ -2,6 +2,81 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12.3 – 07.12.2026
+
+S-Meter flüssig animiert mit Spitzenmarke und Rauschbalken, Absturzprotokoll entfernt, Code abgesichert: statische
+Analyse und strengere Warnungen in der CI, neun Fehler behoben, Zeichnen etwa doppelt so schnell.
+
+### Geändert
+
+- **S-Meter läuft stufenlos und flüssig.** Der S-Balken springt nicht mehr Segment für Segment, sondern läuft wie die
+  Nadel eines Zeigerinstruments auf den Wert, auch zwischen zwei S-Stufen (1 dB genau). Er steigt in wenigen
+  Hundertstelsekunden (70 % des Wegs im ersten Bild) und sinkt langsamer zurück, damit man den Pegel ablesen kann.
+- **Spitzenmarke.** Eine schmale helle Marke bleibt eine Sekunde an der höchsten Stelle stehen und sinkt dann nach.
+  So sieht man auch kurze Spitzen, etwa bei Fading oder den Bursts eines DMR-Rufs.
+- **Rauschpegel als eigener schmaler Balken** unter dem S-Balken, durchgehend auf derselben Skala statt in Segmenten,
+  und ebenso animiert. Er ist immer da, damit der S-Balken seine Höhe behält, und füllt sich, sobald das Gerät den
+  Rauschpegel des Kanals kennt.
+- **Nur oben.** Großes S-Meter und Rauschbalken gibt es nur beim oberen Kanal. Im Zweikanal-Betrieb behält der untere
+  Kanal sein kleines S-Meter ohne Rauschbalken. BER und MIC zeigen wie bisher ganze Segmente.
+- **Neu gezeichnet wird nur, solange sich das Meter bewegt**, im Takt der Anzeige (20 Bilder pro Sekunde). Steht der
+  Balken, fordert er kein Bild an; die stehende Spitzenmarke erst, wenn sie zu sinken beginnt.
+- **Zeichnen etwa doppelt so schnell.** Die Kantenglättung der Schrift merkt sich die Farbe jeder Kante, statt sie für
+  jeden Bildpunkt neu zu mischen und in der Palette zu suchen, und Flächen werden byteweise gefüllt. Gemessen mit
+  callgrind auf der animierten Startanzeige: 230 statt 530 Millionen Befehle für dieselben Bilder, die Bilder sind
+  Pixel für Pixel gleich. Das lässt dem Gerät mehr Rechenzeit für Funk und Ton.
+
+### Entfernt
+
+- **Absturzprotokoll.** *Einstellungen › Erweitert › Absturzprotokoll*, die Frage nach einem Absturz und der
+  Absturzbericht über DMR sind weg (`CONFIG_CRASH_SCREEN=n`). Nach einem Fehler in der Firmware startet das Gerät
+  weiterhin von selbst neu, statt stehen zu bleiben.
+- **Symbol-ZIP** (`N8-GD-88-<Version>-symbols.zip`) in den Releases: Sie diente nur dazu, Adressen aus dem
+  Absturzprotokoll zu deuten.
+
+### Behoben
+
+Gefunden mit der neuen statischen Analyse (Clang-Analyzer und cppcheck):
+
+- Vier Stellen lasen ein Byte hinter ihrer Grenze, bevor sie die Grenze prüften: der DMR-Talker-Alias beim Senden,
+  der APRS-Empfänger einer Nachricht, die Tasknamen im Debug-Link und die MMDVM-Gerätebeschreibung.
+- Beim Teilen einer Zone über DMR konnte ein Aufruf ohne Puffer trotzdem hineinschreiben (Null-Zeiger).
+- Codeplug: Beim Ändern einer APRS-Konfiguration wurde die Kennung aus einem nicht gelesenen Puffer geprüft.
+- ID-Datenbank per TFTP: Bei einem fehlerhaften Kopf wurde die Datensatzzahl uninitialisiert gelesen.
+- Einstellungsspeicher: Die Prüfung eines abgebrochenen Speichervorgangs konnte hinter die 4-Byte-Kennung greifen.
+
+Diese Fehler betreffen Randfälle; ein Zusammenhang mit den gemeldeten Neustarts im DMR-Betrieb ist nicht belegt.
+
+### Absicherung (CI)
+
+- **Statische Analyse bei jedem Pull Request:** `tools/static_analysis.py` lässt den Clang-Analyzer und cppcheck über
+  den gesamten gemeinsamen Code (`core/`) laufen. Jeder neue Fund lässt die CI scheitern. Geprüfte Fehlalarme stehen
+  mit Begründung in `tools/static_analysis_baseline.txt`.
+- **Strengere Compiler-Warnungen** für Firmware und Host-Tests (`-Wformat=2`, `-Wvla`, `-Wpointer-arith`,
+  `-Wstrict-prototypes`, `-Wold-style-definition`, `-Wduplicated-cond`), und **null Warnungen**: Eine Warnung aus
+  unserem Code beim Firmware-Bau lässt die CI scheitern.
+- **Host-Tests zusätzlich unter AddressSanitizer und UndefinedBehaviorSanitizer** in jedem Lauf.
+- Die Stack-Prüfung beider Chips läuft weiter bei jedem Bau.
+
+### Tests
+
+- `meterBallisticsTest`: Anstieg, Abfall, Spitzenmarke, Ruhe, lange Pause, Zeitüberlauf.
+- Ablauftests im Simulator auf 320×240: Das Meter bewegt sich zu einem neuen Wert und steht danach still
+  (Simulator-Befehl `rssi:<dBm>`).
+- Tests für den Talker-Alias ohne Endzeichen (fängt den Lesefehler unter AddressSanitizer) und das Zonen-Teilen ohne
+  Puffer.
+
+### Dokumentation
+
+- Handbuch Abschnitt 2.3 (Bewegung des S-Meters, Rauschbalken nur oben), Abschnitt 17 (Neustart melden ohne
+  Absturzprotokoll), Kurzanleitung; Bildschirmfotos des Funkgeräts neu.
+
+### Hinweis
+
+- Am Gerät ungeprüft. Wie flüssig das S-Meter auf dem Gerät läuft, hängt von der Rechenzeit der Anzeige ab; die
+  Stack-Prüfung der CI zeigt, ob die Anzeige-Task genug Reserve behält.
+- Die Firmware ist neu, der CPS unverändert bis auf die Versionsnummer.
+
 ## v26.12.2 – 07.12.2026
 
 CPS: Relais von repeatermap.de aus der Umkreissuche, mit CTCSS-Ton und Color Code aus den Bemerkungen.

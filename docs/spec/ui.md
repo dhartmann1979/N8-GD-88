@@ -415,10 +415,21 @@ On a color display 200 px wide and more, with the room for it, Home and the DMR 
 | BER | a DMR call heard, once its rate is known | `radio_dmr_view_t.ber_e4`, errors per 10 000 bits, `0xFFFF` unknown (`core/dmr/call/dmr_ber.c`, `CONFIG_DMR_BER`) | 10 segments, a third of a decade each from 10 % to 0.01 %; green under 1 %, amber to 4.6 %, red above |
 | S | otherwise | `rssi_dbm` (the call's in a DMR call) | S1 to S9 at 6 dB a unit, S9 = -93 dBm, then +10, +20 and +40 dB; dim while nothing is heard |
 
-Under the S bar of a full panel runs a noise lane, a quarter of the bar's height: gray up to the receiver's floor
-(`radio_view_t.floor_dbm`, the strength with no carrier that the radio core learns on idle polls, 0 not known), at
-least one segment once it is known. The signal reads against the noise it stands on. With N8 Home the status strip
+Under the S bar of a full panel runs a noise lane, a quarter of the bar's height, one continuous bar on the S scale:
+gray up to the receiver's floor (`radio_view_t.floor_dbm`, the strength with no carrier that the radio core learns on
+idle polls, 0 not known), at least half a segment once it is known. The lane is there whether the floor is known or
+not, so the bar keeps its height. The signal reads against the noise it stands on. With N8 Home the status strip
 leaves out its strength bars: the meter has them.
+
+**Motion.** The full S meter and its lane move as an analog meter does (`core/ui/meter_ballistics.c`). The position
+is continuous, `METER_Q` (256) to a segment: below S9 a dB at a time, so the whole part is the segment count above.
+Each frame steps it toward the reading by a first-order filter: dt / (dt + 20 ms) of the way up, dt / (dt + 180 ms)
+down but at least 2 segments a second, snapping within 1/16 segment; a pause longer than two frames counts as two.
+A peak mark, two pixels in the color of its segment, stays where the bar last reached for 1 s and then sinks 6
+segments a second; it shows while it is more than 1/8 segment over the bar. While a meter drawn in the last frame
+still moves, `ui_meter_moving()` makes `ui_app_tick` ask for the next frame, so the frame limit (`FRAME_MIN_MS`, 50 ms)
+paces it; a settled meter asks for nothing, and a held peak mark only from the frame before it starts to sink. The
+compact meter and the MIC and BER meters show whole segments.
 
 The bit error rate counts what the voice frames' error correction repaired: 47 protected bits a frame, a frame past
 correcting or lost as 7 errors, smoothed with a quarter of each burst. It is measured before any decryption.
@@ -431,8 +442,9 @@ satellite count right of the GPS icon: the satellites of the fix, or in amber th
 the other small under it. The large pane has its tag, number and name, the frequency in the largest font with the
 power and zone at its right, the talk target or the caller, and the full meter (MIC, BER or S as above). The small
 pane has name and frequency on one row, the target or caller on the next, and a compact S meter of its own. There is
-no activity row under them: each pane's tag and color say where a call is heard. The noise lane is under the first
-receiver's meter (pane A, or either pane on a radio with one receiver). A VFO pane
+no activity row under them: each pane's tag and color say where a call is heard. Only the large (upper) pane has the
+moving S meter and the noise lane; the lane is filled when the floor is the first receiver's (pane A, or either pane
+on a radio with one receiver) and empty otherwise. A VFO pane
 says `VFO <mode>`. The words PTT, TX, RX and Busy, the colors and the lines under the panes are those of
 [dual-watch.md](../ux/dual-watch.md).
 
