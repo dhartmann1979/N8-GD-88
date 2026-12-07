@@ -266,7 +266,6 @@ Einstellungen, Werkzeuge und die Aktionen auf einem Kontakt sind Listen mit eine
 | Sprecherlaubnis-Ton | *Einstellungen › Ton › Sprecherlaubnis-Ton* (siehe Abschnitt 17, PTT) |
 | Lautstärke der Töne | *Einstellungen › Ton › Tonlautstärke*. Die Töne folgen nicht dem Lautstärkeknopf |
 | Version und Build | *Einstellungen › Erweitert › Über* |
-| Absturzprotokoll | *Einstellungen › Erweitert › Absturzprotokoll* |
 
 ## 5. Betriebsart: Amateurfunk oder Freifunk
 
@@ -634,19 +633,9 @@ nie angefasst. Nach dem Zurücksetzen hat die Original-Firmware ihre Symbole, Sc
 
 ### Wenn das Gerät von selbst neu startet
 
-Öffne gleich nach dem Neustart, **ohne das Gerät auszuschalten**, *Einstellungen › Erweitert › Absturzprotokoll* und
-fotografiere den Bildschirm. Die letzte Zeile nennt den Grund für den letzten Start und die Laufzeit davor.
-
-![Absturzprotokoll](../../screenshots/firmware/absturzprotokoll.png)
-
-| Anzeige | Bedeutung |
-|---|---|
-| „Fault … at … in …“, „Hang …“, „Stack …“ | Fehler in der Firmware. Mit dem Foto und der Versionsnummer lässt sich die Stelle im Programm finden |
-| „Kein Absturz aufgezeichnet“ und „Watchdog-Reset oder Spannungseinbruch“ | Reset von außerhalb der Firmware: Das Programm stand mit gesperrten Unterbrechungen, oder die Akkuspannung ist kurz eingebrochen, zum Beispiel beim Senden mit schwachem Akku |
-| „Letzter Start: eingeschaltet“ | das Gerät war ganz ohne Spannung: ausgeschaltet oder Akku ab |
-
-Melde das Foto bitte mit der Versionsnummer und dazu: Kanal (Simplex oder Relais), Empfang oder Senden, Zweikanal an
-oder aus.
+Seit v26.12.3 hat das Gerät kein Absturzprotokoll mehr auf dem Bildschirm. Nach einem Fehler in der Firmware startet es
+weiterhin von selbst neu. Melde einen Neustart bitte mit der Versionsnummer (*Einstellungen › Erweitert › Über*) und
+dazu: Kanal (Simplex oder Relais), Empfang oder Senden, Zweikanal an oder aus und den Ladestand des Akkus.
 
 ## 18. Stand der Erprobung
 
@@ -665,8 +654,8 @@ sind:
 
 Bekannt und offen:
 
-- **Neustarts im DMR-Betrieb** wurden gemeldet; die Ursache ist nicht gefunden. Das Absturzprotokoll (Abschnitt 17)
-  hilft, sie zu finden.
+- **Neustarts im DMR-Betrieb** wurden gemeldet; die Ursache ist nicht gefunden. Was zu einer Meldung gehört, steht in
+  Abschnitt 17.
 - **PTT im DMR-Betrieb** fühlt sich träge an; die bekannte Wartezeit ist der Sprecherlaubnis-Ton (Abschnitt 17).
 
 Rückmeldungen dazu sind willkommen.

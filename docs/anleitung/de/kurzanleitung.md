@@ -74,5 +74,5 @@ Die Betriebsart schaltest du am Gerät mit der Kachel **Betriebsart** im Menü u
 
 ## Wenn etwas nicht geht
 
-[Fehlerbehebung im Handbuch](README.md#17-fehlerbehebung). Startet das Gerät von selbst neu: nicht ausschalten,
-*Einstellungen › Erweitert › Absturzprotokoll* öffnen und fotografieren.
+[Fehlerbehebung im Handbuch](README.md#17-fehlerbehebung). Startet das Gerät von selbst neu, melde es bitte mit
+Versionsnummer, Kanal und ob du gerade empfangen oder gesendet hast.
