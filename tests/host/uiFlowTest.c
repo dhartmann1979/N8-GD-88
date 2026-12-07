@@ -1626,6 +1626,21 @@ static const flow_t flows_f[] = {
 #endif
 };
 
+#if CONFIG_N8_HOME
+// N8 Home's S meter on the GD-88's 320x240 screen: the bar moves to a new reading over a few frames and then stands
+// still (no redraw asked for), falls slower than it rises, and its peak mark holds and sinks before it settles
+static const flow_t flows_n8[] = {
+	{ "N8 S meter: a stronger signal moves the bar", "wait:600", "rssi:-60", "screen=home meter=1", 0, false },
+	{ "N8 S meter: settles at the reading", "wait:600", "rssi:-60 wait:500", "meter=0", 0, false },
+	{ "N8 S meter: a weaker signal, still falling", "wait:600 rssi:-60 wait:500", "rssi:-120 wait:200", "meter=1", 0,
+	  false },
+	{ "N8 S meter: the peak mark sinks after its hold", "wait:600 rssi:-60 wait:500", "rssi:-120 wait:1100", "meter=1",
+	  0, false },
+	{ "N8 S meter: all settled", "wait:600 rssi:-60 wait:500", "rssi:-120 wait:3500", "meter=0", 0, false },
+	{ "N8 S meter: still on a steady signal", "wait:600", "wait:1000", "meter=0", 0, false },
+};
+#endif
+
 // The MD-9600's front panel alone on its 128x64 screen (information-architecture.md 7.4): no digits, P1 / P2 as QUICK /
 // CONTEXT and named so in the hints, the encoder, P3 / P4 / the orange key as side keys
 static const flow_t flows_p[] = {
@@ -2514,6 +2529,10 @@ int main(void)
 		run_flow(&flows_k[i], sim_geom_find("160x120i5"), SIM_MAP_K, "K DM-1701");
 	for (size_t i = 0; i < sizeof flows_p / sizeof flows_p[0]; i++)
 		run_flow(&flows_p[i], sim_geom_find("128x64"), SIM_MAP_P, "P MD-9600 panel");
+#if CONFIG_N8_HOME
+	for (size_t i = 0; i < sizeof flows_n8 / sizeof flows_n8[0]; i++)
+		run_flow(&flows_n8[i], sim_geom_find("320x240"), SIM_MAP_K, "K 320x240");
+#endif
 	const sim_geom_t *gf = sim_geom_find("160x128");
 	for (size_t i = 0; i < sizeof flows_f / sizeof flows_f[0]; i++)
 		run_flow(&flows_f[i], gf, SIM_MAP_F, "F few keys");

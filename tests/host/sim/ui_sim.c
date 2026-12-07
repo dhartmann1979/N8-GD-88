@@ -3103,6 +3103,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "zs_one") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_one);
 	else if (strcmp(key, "zs_zone") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_zone);
 	else if (strcmp(key, "zs_pos") == 0) snprintf(got, sizeof got, "%u", zs_sim.sent_pos);
+	else if (strcmp(key, "meter") == 0) snprintf(got, sizeof got, "%u", ui_meter_moving() ? 1u : 0u);
 	else if (strcmp(key, "crash_sends") == 0) snprintf(got, sizeof got, "%u", crash_sim.sends);
 	else if (strcmp(key, "crash_seen") == 0) snprintf(got, sizeof got, "%u", crash_sim.seen);
 	else if (strcmp(key, "crash_have") == 0) snprintf(got, sizeof got, "%u", crash_sim.have);
@@ -3605,6 +3606,12 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #endif
+	if (strcmp(t, "rssi") == 0 && arg != NULL) {	// N8: the signal strength moves to <dBm>; the next frame draws it
+		view.rssi_dbm = (int16_t)atoi(arg);
+		changed();
+		step();
+		return true;
+	}
 	if (strcmp(t, "fmrx") == 0) {		// an FM signal opens the squelch; fmrxend closes it
 		view.state = RS_RX;
 		view.rssi_dbm = -84;

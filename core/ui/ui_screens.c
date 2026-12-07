@@ -12,6 +12,7 @@
 #include "ui_svc_aprs.h"
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
+#include "meter_ballistics.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
 #if CONFIG_DMR_TRUNK
 #include "dmr/trunk/t3_ms.h"	// the engine's states, for the trunked status words
@@ -1426,6 +1427,25 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 		chip_text(f, x, y, buf, ui_col.fg);
 }
 
+// N8: the motion of Home's full S meter and the noise lane under it (meter_ballistics.h). ui_app_draw gives each
+// frame's time; a meter still moving after a frame asks ui_app_tick for the next one
+static struct {
+	meter_ballistics_t s, floor;
+	uint32_t now;
+	bool moving;
+} n8_anim;
+
+void ui_meter_frame(uint32_t now_ms)
+{
+	n8_anim.now = now_ms;
+	n8_anim.moving = false;
+}
+
+bool ui_meter_moving(void)
+{
+	return n8_anim.moving;
+}
+
 #if CONFIG_N8_HOME
 // N8: the S-meter (IARU Region 1 for VHF / UHF: S9 = -93 dBm, 6 dB a unit, so S1 = -141 dBm). Nine segments for S1 to
 // S9 in the RX green, then S9+10, +20 and +40 dB in amber, amber and red, after a gap
@@ -1565,9 +1585,37 @@ static int n8_s_lit(int16_t dbm)
 	return 9 + (dbm - S9_DBM >= 10) + (dbm - S9_DBM >= 20) + (dbm - S9_DBM >= 40);
 }
 
+// The S meter's position at `dbm` in METER_Q to a segment, continuous: n8_s_lit's segments are its whole part, and
+// between them the bar grows a dB at a time, so it moves smoothly instead of a segment at a time
+static int32_t n8_s_pos(int16_t dbm)
+{
+	if (dbm == 0)
+		return 0;
+	int32_t d = dbm - S9_DBM;
+	if (d < 0) {
+		int32_t p = (d + 9 * S_UNIT_DB) * METER_Q / S_UNIT_DB;	// S1 (d = -48) one segment, S0 none
+		return p < 0 ? 0 : p;
+	}
+	if (d < 20)
+		return 9 * METER_Q + d * METER_Q / 10;			// +10 and +20: a segment each
+	if (d < 40)
+		return 11 * METER_Q + (d - 20) * METER_Q / 20;		// +40
+	return 12 * METER_Q;
+}
+
+// The x of position p (METER_Q to a segment) on a bar of segments from bx, `pitch` apart, the gap before gap_at
+static int n8_pos_x(int bx, int pitch, int gap, int gap_at, int seg, int32_t p)
+{
+	int i = (int)(p / METER_Q);
+	if (i >= seg)
+		return bx + seg * pitch + gap - 1;
+	return bx + i * pitch + (gap_at >= 0 && i >= gap_at ? gap : 0) + (int)((p % METER_Q) * (pitch - 1) / METER_Q);
+}
+
 // `floor_dbm` (0 none): the receiver's floor, the channel's noise with no carrier. The S meter of a full panel shows it
-// as a gray shadow under the bar, a lane a quarter of the bar's height, so the signal reads against the noise it
-// stands on. It takes the place of the strip's strength bars, which N8 Home leaves out
+// in a narrow lane under the bar, a quarter of its height, so the signal reads against the noise it stands on. It
+// takes the place of the strip's strength bars, which N8 Home leaves out. The full S meter and its lane move as an
+// analog meter does (n8_anim): the bar to the dB between its segments, with a peak mark
 static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t dbm, uint16_t e4, uint8_t mic, bool live,
 		     int16_t floor_dbm)
 {
@@ -1652,25 +1700,57 @@ static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t db
 	if (pitch < 3)
 		return;
 	int sy = y + 3, by = compact ? y + 3 : sy + tf->h, bh = compact ? f->h - 6 : h - 3 - tf->h - 3;
-	// The noise lane under the S bar: at least one segment once the floor is known, so "known and low" shows
-	int shadow = 0, lane = 0;
-	if (kind == N8_METER_S && !compact && floor_dbm != 0 && bh >= 8) {
-		lane = bh / 4 < 2 ? 2 : bh / 4;
-		shadow = n8_s_lit(floor_dbm) < 1 ? 1 : n8_s_lit(floor_dbm);
-		bh -= lane + 1;
+	// The full S meter moves (n8_anim) and has the noise lane under it, there whether the floor is known or not so the
+	// bar keeps its height; the other meters show whole segments
+	int32_t pos = (int32_t)lit * METER_Q, peak = 0;
+	int lane = 0;
+	bool moves = kind == N8_METER_S && !compact;
+	if (moves) {
+		if (meter_ballistics_step(&n8_anim.s, n8_s_pos(dbm), n8_anim.now))
+			n8_anim.moving = true;
+		pos = n8_anim.s.pos;
+		peak = n8_anim.s.peak;
+		if (bh >= 8) {
+			lane = bh / 4 < 2 ? 2 : bh / 4;
+			bh -= lane + 1;
+		}
 	}
+	color_t peak_c = ui_col.fg;
 	for (int i = 0; i < seg; i++) {
 		int sx = bx + i * pitch + (gap_at >= 0 && i >= gap_at ? gap : 0);
 		color_t c = i >= red ? ui_col.tx : i >= amber ? ui_col.warn : on;
 		if (kind == N8_METER_BER)	// one color for the bar: good under 1 %, fair to 4.6 %, bad above
 			c = lit >= 4 ? ui_col.rx : lit >= 2 ? ui_col.warn : ui_col.tx;
-		if (i >= lit)
-			c = ui_col.line;
-		else if (!live)
+		if (!live)
 			c = ui_col.dim;	// the level on a quiet channel: there, but not a call
-		gfx_fill(sx, by, pitch - 1, bh, c);
-		if (lane)
-			gfx_fill(sx, by + bh + 1, pitch - 1, lane, i < shadow ? ui_col.dim : ui_col.line);
+		if (peak > (int32_t)i * METER_Q)
+			peak_c = c;
+		// The part of the segment the bar reaches, to the pixel, on the unlit segment
+		int32_t fill = pos - (int32_t)i * METER_Q;
+		int fw = fill >= METER_Q ? pitch - 1 : fill <= 0 ? 0 : (int)((fill * (pitch - 1) + METER_Q / 2) / METER_Q);
+		if (fw < pitch - 1)
+			gfx_fill(sx + fw, by, pitch - 1 - fw, bh, ui_col.line);
+		if (fw > 0)
+			gfx_fill(sx, by, fw, bh, c);
+	}
+	// The peak mark: two pixels where the bar last reached, while it stands clear of the bar
+	if (moves && peak > pos + METER_Q / 8) {
+		int px = n8_pos_x(bx, pitch, gap, gap_at, seg, peak);
+		gfx_fill(px > bx + 1 ? px - 2 : bx, by, 2, bh, peak_c);
+	}
+	// The noise lane: one bar on the S scale up to the floor, at least half a segment once it is known, so "known and
+	// low" shows; it moves as the S bar does
+	if (lane) {
+		int32_t fp = floor_dbm != 0 ? n8_s_pos(floor_dbm) : 0;
+		if (floor_dbm != 0 && fp < METER_Q / 2)
+			fp = METER_Q / 2;
+		if (meter_ballistics_step(&n8_anim.floor, fp, n8_anim.now))
+			n8_anim.moving = true;
+		int lny = by + bh + 1, end = bx + seg * pitch + gap - 1;
+		int fx = n8_anim.floor.pos > 0 ? n8_pos_x(bx, pitch, gap, gap_at, seg, n8_anim.floor.pos) : bx;
+		gfx_fill(fx, lny, end - fx, lane, ui_col.line);
+		if (fx > bx)
+			gfx_fill(bx, lny, fx - bx, lane, ui_col.dim);
 	}
 	if (compact)
 		return;
@@ -4099,7 +4179,7 @@ static bool grid_label_split(const font_t *f, const char *label, int w, int *cut
 	// The space where both lines fit and the longer of them is shortest: two lines of about equal length
 	char a[40];
 	int best = 0, best_w = 0;
-	for (int i = 1; label[i] && i < (int)sizeof a - 1; i++) {
+	for (int i = 1; i < (int)sizeof a - 1 && label[i]; i++) {
 		if (label[i] != ' ')
 			continue;
 		memcpy(a, label, (size_t)i);
