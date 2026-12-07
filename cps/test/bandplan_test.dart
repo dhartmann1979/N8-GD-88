@@ -136,6 +136,41 @@ void main() {
     expect(parseRepeaterFile(other), isEmpty);
   });
 
+  test('repeatermap.de: Umkreissuche (aroundme.php), echte Seite um JO41OR', () {
+    final r = parseRepeaterFile(File('test/repeatermap_aroundme.html').readAsStringSync());
+    // 51 Einträge: ohne C4FM, D-Star, TETRA, ATV, 10 m und 23 cm
+    expect(r.every((x) => x.band == '2 m' || x.band == '70 cm'), isTrue);
+    final hx = r.firstWhere((x) => x.call == 'DB0HX' && !x.dmr);
+    expect(hx.rxHz, 439287500);
+    expect(hx.txHz, 431687500);
+    expect(hx.locator, 'JO41QS');
+    expect(hx.distanceKm, 7.3);
+    expect(hx.network, 'Echolink #438372');
+    expect(r.firstWhere((x) => x.call == 'DB0HOL' && !x.dmr).tone, '88.5');
+    expect(r.firstWhere((x) => x.call == 'DB0PBS' && !x.dmr).tone, '136.5');
+    expect(r.firstWhere((x) => x.call == 'DB0XE').tone, '67.0');
+    expect(r.firstWhere((x) => x.call == 'DB0KB').tone, '', reason: 'Rufton 1750 Hz ist kein CTCSS');
+    expect(r.firstWhere((x) => x.call == 'DB0NHM' && !x.dmr).tone, '');
+    expect(r.firstWhere((x) => x.call == 'DB0HOL' && x.dmr).colorCode, 1);
+    expect(r.where((x) => x.band == '2 m'), isNotEmpty);
+  });
+
+  test('repeatermap.de: Adresse der Umkreissuche, Locator, Radius, Bemerkungen', () {
+    final p = locatorToLatLon('JO41OR')!;
+    expect(p.lat, closeTo(51.729, 0.001));
+    expect(p.lon, closeTo(9.2083, 0.001));
+    final u = repeatermapAroundUrl(p.lat, p.lon, radiusKm: 60);
+    expect(Uri.parse(u).queryParameters['radius_km'], '100');
+    expect(Uri.parse(u).queryParametersAll['bands[]'], ['2m', '70cm']);
+    expect(Uri.parse(u).queryParametersAll['modes[]'], ['FM', 'DMR']);
+    expect(repeatermapRadius(10), 25);
+    expect(repeatermapRadius(500), 150);
+    expect(ctcssFromText('FM CTCSS 88,5 Hz + FM, 1750Hz  + DMR CC1'), '88.5');
+    expect(ctcssFromText('ID: 262370 / BM262 mit D+ als TG9262'), '');
+    expect(colorCodeFromText('DMRplus Netz, Color Code CC3'), 3);
+    expect(colorCodeFromText('BM TS2 TG26345'), isNull);
+  });
+
   test('Relais mit gleichem Namen: das zweite bekommt die Frequenz in den Namen', () {
     final cp = empty();
     const a = Repeater(call: 'DB0AA', city: 'Berg', rxHz: 439287500, txHz: 431687500);

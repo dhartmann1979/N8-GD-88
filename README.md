@@ -83,8 +83,8 @@
 - **Mehrfachauswahl in allen Listen:** Kanäle, Kontakte, Zonen und RX-Gruppen gemeinsam löschen, Leistung für viele
   Kanäle auf einmal setzen.
 - **Bandplan & Relais:** Kanäle aus dem Bandplan (2 m, 70 cm) und aus Relaislisten erzeugen, analog und digital,
-  zum Senden oder nur zum Hören (auch im Freifunk-Modus). FM- und DMR-Relais im Umkreis deines Locators direkt von
-  **repeatermap.de**, DMR-Relais von RadioID.net.
+  zum Senden oder nur zum Hören (auch im Freifunk-Modus). FM- und DMR-Relais im Umkreis deines Locators direkt aus der
+  Umkreissuche von **repeatermap.de**, mit CTCSS und Color Code aus den Bemerkungen, DMR-Relais von RadioID.net.
 - **Sprechgruppen-Liste der N8schicht** (über 1400 TGs) und **DMR-ID-Datenbank von FreeRadioID.net** (Rufzeichen und
   Namen bei Rufen, D-A-CH voreingestellt, wahlweise alle RadioID.net-IDs).
 - **Sprechgruppe und Einzelruf (TG/PC):** Art pro Kontakt mit einem Klick, Vorlagen für BrandMeister Deutschland

@@ -2,6 +2,35 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12.2 – 07.12.2026
+
+CPS: Relais von repeatermap.de aus der Umkreissuche, mit CTCSS-Ton und Color Code aus den Bemerkungen.
+
+### Geändert
+
+- **RepeaterMap (Locator) nutzt die Umkreissuche** von repeatermap.de (`aroundme.php`) statt der Textsuche. Auch sie
+  braucht keinen Zugangsschlüssel. Der CPS fragt gezielt FM und DMR auf 2 m und 70 cm an, also nur das, was das GD-88
+  kann. Mittelpunkt ist dein Locator.
+- **Umkreis wählbar:** 25, 50, 100 oder 150 km, wie auf der Seite. Locator und Umkreis werden gespeichert.
+- **Bemerkungen** der Einträge stehen in der Relaisliste (Echolink-Node, Netz, Hinweise der Sysops).
+- **CTCSS-Ton aus den Bemerkungen:** „CTCSS 88,5 Hz“, „Subton 67 Hz“ oder „123 Hz“ werden erkannt und als Ton des
+  FM-Kanals übernommen. Nur die 50 üblichen Töne zählen, der Rufton 1750 Hz nicht.
+- **Color Code aus den Bemerkungen:** „CC1“, „Color Code 3“ oder „Farbcode 7“ setzt den Color Code des DMR-Kanals.
+  Ohne Angabe bleibt CC 1.
+- Der Parser findet die Spalten über die Kopfzeile und liest damit Such- und Umkreisseite, auch als gespeicherte Datei.
+
+### Tests
+
+- Test gegen eine echte Umkreisseite um JO41OR: Töne, Color Code, Rufton 1750 Hz, Bänder.
+
+### Dokumentation
+
+- Handbuch, Abschnitt Bandplan & Relais: Umkreissuche, Umkreis, CTCSS und Color Code aus den Bemerkungen.
+
+### Hinweis
+
+- Die Firmware ist unverändert bis auf die Versionsnummer.
+
 ## v26.12.1 – 06.12.2026
 
 Anzeige: Rauschpegel als grauer Schatten im S-Meter, Statuszeile und Zweikanal-Anzeige aufgeräumt.

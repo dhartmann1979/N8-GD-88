@@ -490,16 +490,17 @@ DMR446-Kanäle, 6 Freenet-DMR-Kanäle), und eine Zone „Freifunk“.
 
    | Quelle | Was sie liefert |
    |---|---|
-   | **RepeaterMap (Locator)** | FM- und DMR-Relais im Umkreis deines Locators (z. B. JO41OR) von [repeatermap.de](https://repeatermap.de), nach Entfernung sortiert, mit Locator und Kilometern. Ohne Zugangsschlüssel. Der Locator wird gespeichert |
+   | **RepeaterMap (Locator)** | FM- und DMR-Relais auf 2 m und 70 cm im Umkreis deines Locators (z. B. JO41OR) aus der Umkreissuche von [repeatermap.de](https://repeatermap.de), nach Entfernung sortiert, mit Locator, Kilometern und Bemerkungen. Umkreis 25, 50, 100 oder 150 km. Ohne Zugangsschlüssel. Locator und Umkreis werden gespeichert |
    | **DMR-Relais (RadioID.net)** | weltweit rund 11 000 DMR-Relais mit Color Code und den Sprechgruppen je Zeitschlitz. Pro Relais entstehen zwei Kanäle (TS1, TS2) |
    | **N8schicht-Liste** | die Relais aus dem Repository n8schicht |
-   | **Datei** | CHIRP-CSV (FM-Relais mit Ablage und CTCSS), eine JSON-Datei mit einer Liste „relais“ oder eine im Browser gespeicherte Suchseite von repeatermap.de |
+   | **Datei** | CHIRP-CSV (FM-Relais mit Ablage und CTCSS), eine JSON-Datei mit einer Liste „relais“ oder eine im Browser gespeicherte Such- oder Umkreisseite von repeatermap.de |
 
 4. Mit „Zonen anlegen“ kommt jede Vorlage in eine eigene Zone, Relais in „Relais“ (bei mehr als 80 Kanälen
    „Relais 2“ und so weiter).
 
-**Zu RepeaterMap:** Die Suchseite nennt **weder CTCSS noch Color Code**. FM-Relais kommen ohne Ton, DMR-Relais mit
-Color Code 1: bitte im Kanal nachtragen. C4FM, D-STAR und Relais auf Bändern außerhalb von 2 m und 70 cm lässt der CPS
+**Zu RepeaterMap:** CTCSS-Ton und Color Code stehen bei repeatermap.de nur in den Bemerkungen. Der CPS übernimmt sie
+von dort, wenn sie genannt sind („CTCSS 88,5 Hz“, „Subton 67 Hz“, „CC1“, „Color Code 3“; der Rufton 1750 Hz zählt
+nicht). Fehlen sie, kommen FM-Relais ohne Ton und DMR-Relais mit Color Code 1: bitte im Kanal prüfen. C4FM, D-STAR und Relais auf Bändern außerhalb von 2 m und 70 cm lässt der CPS
 weg, weil das Funkgerät sie nicht kann. Hat ein Rufzeichen mehrere Relais am selben Ort, bekommt das zweite die
 Frequenz in den Namen (`DB0XX 145.675`), damit keines verloren geht.
 
@@ -629,7 +630,7 @@ nie angefasst. Nach dem Zurücksetzen hat die Original-Firmware ihre Symbole, Sc
 | Rauschen nach einiger Zeit im Leerlauf | *Einstellungen › Energiesparen › Akkusparen* aus und bitte melden, mit Zweikanal an oder aus |
 | Bluetooth: Adapter wird nicht gefunden | Funkgerät an? Adapter fest in der K1-Buchse? Noch mit einer anderen App verbunden? Bluetooth am Rechner an? |
 | Bluetooth: viele Wiederholungen oder Abbrüche | Stückgröße auf 20 Byte stellen, Rechner näher ans Funkgerät |
-| Relais aus RepeaterMap ohne Ton oder mit falschem Color Code | die Suchseite nennt beides nicht: im Kanal nachtragen (Abschnitt 11) |
+| Relais aus RepeaterMap ohne Ton oder mit falschem Color Code | die Bemerkung des Eintrags nennt ihn nicht: im Kanal nachtragen (Abschnitt 11) |
 
 ### Wenn das Gerät von selbst neu startet
 

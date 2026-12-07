@@ -27,6 +27,76 @@ String repeatermapSearchUrl(String locator) =>
 /// Ob ein Locator (4 oder 6 Stellen, Maidenhead) gültig aussieht
 bool validLocator(String s) => RegExp(r'^[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?$').hasMatch(s.trim());
 
+/// Mittelpunkt eines Maidenhead-Locators (4 oder 6 Stellen), null bei einem ungültigen
+({double lat, double lon})? locatorToLatLon(String loc) {
+  final l = loc.trim().toUpperCase();
+  if (!validLocator(l)) return null;
+  var lon = (l.codeUnitAt(0) - 65) * 20.0 - 180 + (l.codeUnitAt(2) - 48) * 2.0;
+  var lat = (l.codeUnitAt(1) - 65) * 10.0 - 90 + (l.codeUnitAt(3) - 48) * 1.0;
+  if (l.length == 6) {
+    lon += (l.codeUnitAt(4) - 65) * (2 / 24) + 1 / 24;
+    lat += (l.codeUnitAt(5) - 65) * (1 / 24) + 0.5 / 24;
+  } else {
+    lon += 1;
+    lat += 0.5;
+  }
+  return (lat: lat, lon: lon);
+}
+
+/// Die Radien der Umkreissuche von repeatermap.de (km)
+const List<int> repeatermapRadii = [25, 50, 100, 150];
+
+/// Kleinster angebotener Radius, der [km] abdeckt (höchstens 150 km)
+int repeatermapRadius(num km) => repeatermapRadii.firstWhere((r) => r >= km, orElse: () => repeatermapRadii.last);
+
+/// Umkreissuche von repeatermap.de (aroundme.php), ohne Zugangsschlüssel: Relais um eine Position, nach Entfernung
+/// sortiert, mit Bemerkungen. [modes] und [bands] wie auf der Seite; das GD-88 kann FM und DMR auf 2 m und 70 cm
+String repeatermapAroundUrl(double lat, double lon,
+    {num radiusKm = 50, Iterable<String> modes = const ['FM', 'DMR'], Iterable<String> bands = const ['2m', '70cm']}) {
+  final q = [
+    'step=2',
+    'lat=${lat.toStringAsFixed(6)}',
+    'lon=${lon.toStringAsFixed(6)}',
+    'radius_km=${repeatermapRadius(radiusKm)}',
+    for (final m in modes) 'modes%5B%5D=${Uri.encodeQueryComponent(m)}',
+    for (final b in bands) 'bands%5B%5D=${Uri.encodeQueryComponent(b)}',
+  ];
+  return 'https://repeatermap.de/aroundme.php?${q.join('&')}';
+}
+
+/// Die 50 üblichen CTCSS-Töne (Hz)
+const List<double> ctcssTones = [
+  67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5, 91.5, 94.8, 97.4, 100.0, 103.5, 107.2, 110.9, 114.8, 118.8,
+  123.0, 127.3, 131.8, 136.5, 141.3, 146.2, 150.0, 151.4, 156.7, 159.8, 162.2, 165.5, 167.9, 171.3, 173.8, 177.3,
+  179.9, 183.5, 186.2, 189.9, 192.8, 196.6, 199.5, 203.5, 206.5, 210.7, 218.1, 225.7, 229.1, 233.6, 241.8, 250.3,
+  254.1,
+];
+
+/// CTCSS-Ton aus einer Bemerkung („CTCSS 88,5 Hz“, „Subton 67Hz“, „123 Hz“) als „88.5“, leer ohne. Der Rufton
+/// 1750 Hz zählt nicht
+String ctcssFromText(String t) {
+  final candidates = [
+    ...RegExp(r'(?<![\d.,])(\d{2,3}(?:[.,]\d)?)\s*Hz', caseSensitive: false).allMatches(t),
+    ...RegExp(r'(?:ctcss|subton|pl-?ton)\D{0,12}?(?<![\d.,])(\d{2,3}(?:[.,]\d)?)(?![\d])', caseSensitive: false)
+        .allMatches(t),
+  ];
+  for (final m in candidates) {
+    final v = double.tryParse(m.group(1)!.replaceAll(',', '.'));
+    if (v == null) continue;
+    for (final tone in ctcssTones) {
+      if ((tone - v).abs() < 0.05) return tone.toStringAsFixed(1);
+    }
+  }
+  return '';
+}
+
+/// DMR-Color-Code aus einer Bemerkung („CC1“, „Color Code 3“, „Farbcode: 7“), null ohne
+int? colorCodeFromText(String t) {
+  final m = RegExp(r'(?:\bCC|colou?r\s*code|farbcode)\s*:?\s*(\d{1,2})\b', caseSensitive: false).firstMatch(t);
+  final v = m == null ? null : int.tryParse(m.group(1)!);
+  return v != null && v <= 15 ? v : null;
+}
+
 /// Ein Abschnitt eines Bandplans
 class BandSegment {
   final String band; // „2 m“, „70 cm“, „PMR446“, „Freenet“
@@ -249,39 +319,55 @@ String _cellText(String html) => html
     .replaceAll('&quot;', '"')
     .replaceAll('&#039;', "'")
     .replaceAll('&nbsp;', ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
     .trim();
 
-/// Die Umkreissuche von repeatermap.de (search.php?q=LOCATOR): eine Tabelle mit Rufzeichen, RX (Eingabe des Relais),
-/// TX (Ausgabe des Relais), Mode, QTH, Locator und Entfernung. Nur FM und DMR, die anderen Betriebsarten kann das GD-88
-/// nicht. Der Color Code steht dort nicht: CC 1, im Kanal zu prüfen
-List<Repeater> parseRepeatermapSearch(String html) {
+/// Die Tabellen von repeatermap.de: Suche (search.php) und Umkreissuche (aroundme.php). Die Spalten werden über die
+/// Kopfzeile gefunden: Rufzeichen, RX (Eingabe des Relais), TX (Ausgabe des Relais), Mode, QTH, Locator, Bemerkungen,
+/// Entfernung. Nur FM und DMR, die anderen Betriebsarten kann das GD-88 nicht. CTCSS und Color Code stehen nur in den
+/// Bemerkungen der Umkreissuche; fehlen sie, gilt kein Ton und CC 1 (im Kanal zu prüfen)
+List<Repeater> parseRepeatermapTable(String html) {
+  final head = [
+    for (final m in RegExp(r'<th[^>]*>(.*?)</th>', dotAll: true).allMatches(html)) _cellText(m.group(1)!).toLowerCase()
+  ];
+  int col(String start, int fallback) => head.isEmpty ? fallback : head.indexWhere((h) => h.startsWith(start));
+  final iCall = col('rufzeichen', 0), iRx = col('rx', 1), iTx = col('tx', 2), iMode = col('mode', 3);
+  final iQth = col('qth', 4), iLoc = col('locator', 5), iKm = col('entfernung', 6), iRem = col('bemerk', -1);
+  String at(List<String> c, int i) => i >= 0 && i < c.length ? c[i] : '';
   final out = <Repeater>[];
   final body = RegExp(r'<tbody>(.*?)</tbody>', dotAll: true).firstMatch(html)?.group(1) ?? html;
   for (final row in RegExp(r'<tr[^>]*>(.*?)</tr>', dotAll: true).allMatches(body)) {
     final cells = [for (final c in RegExp(r'<td[^>]*>(.*?)</td>', dotAll: true).allMatches(row.group(1)!)) _cellText(c.group(1)!)];
-    if (cells.length < 6) continue;
-    final input = _hz(cells[1]), output = _hz(cells[2]);
-    final mode = cells[3].toUpperCase();
+    if (cells.length < 4) continue;
+    final input = _hz(at(cells, iRx)), output = _hz(at(cells, iTx));
+    final mode = at(cells, iMode).toUpperCase();
     if (output <= 0 || (mode != 'FM' && mode != 'DMR')) continue;
     // Nur was das Funkgerät empfangen kann (136–174 und 400–480 MHz): die Suche nennt auch 23 cm, 6 m und 10 m
     if (!((output >= 136000000 && output <= 174000000) || (output >= 400000000 && output <= 480000000))) continue;
+    final remark = at(cells, iRem);
     out.add(Repeater(
-      call: cells[0],
-      city: cells[4],
-      locator: cells[5],
-      distanceKm: cells.length > 6 ? double.tryParse(cells[6].replaceAll(',', '.')) : null,
+      call: at(cells, iCall),
+      city: at(cells, iQth),
+      locator: at(cells, iLoc).toUpperCase(),
+      distanceKm: double.tryParse(at(cells, iKm).replaceAll(',', '.')),
       rxHz: output,
       txHz: input > 0 ? input : output,
       dmr: mode == 'DMR',
+      tone: mode == 'FM' ? ctcssFromText(remark) : '',
+      colorCode: mode == 'DMR' ? (colorCodeFromText(remark) ?? 1) : 1,
+      network: remark,
     ));
   }
   return out;
 }
 
+/// Die Suchseite (search.php): derselbe Parser wie [parseRepeatermapTable]
+List<Repeater> parseRepeatermapSearch(String html) => parseRepeatermapTable(html);
+
 /// Eine Relaisdatei nach ihrem Inhalt lesen
 List<Repeater> parseRepeaterFile(String text) {
   final t = text.trimLeft();
-  if (t.startsWith('<')) return parseRepeatermapSearch(t);
+  if (t.startsWith('<')) return parseRepeatermapTable(t);
   if (t.startsWith('{') || t.startsWith('[')) {
     final r = parseRptrs(t);
     return r.isNotEmpty ? r : parseRelaisJson(t);

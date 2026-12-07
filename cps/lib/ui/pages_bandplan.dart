@@ -60,16 +60,17 @@ class _BandplanPageState extends State<BandplanPage> {
         text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
         source = f.name;
       } else if (what == 'repeatermap') {
-        final loc = await _askLocator();
-        if (loc == null) {
+        final ask = await _askLocator();
+        final pos = ask == null ? null : locatorToLatLon(ask.loc);
+        if (ask == null || pos == null) {
           setState(() => loading = false);
           return;
         }
-        final r = await http.get(Uri.parse(repeatermapSearchUrl(loc)),
+        final r = await http.get(Uri.parse(repeatermapAroundUrl(pos.lat, pos.lon, radiusKm: ask.km)),
             headers: {'User-Agent': 'N8-GD-88-CPS (github.com/dhartmann1979/N8-GD-88)'}).timeout(const Duration(seconds: 60));
         if (r.statusCode != 200) throw 'HTTP ${r.statusCode}';
         text = utf8.decode(r.bodyBytes, allowMalformed: true);
-        source = 'repeatermap.de um ${loc.toUpperCase()}';
+        source = 'repeatermap.de, ${ask.km} km um ${ask.loc}';
         country = '';
       } else if (what == 'n8') {
         final r = await fetchOrAsset(n8RepeatersUrl, 'assets/n8_repeaters.json');
@@ -96,21 +97,34 @@ class _BandplanPageState extends State<BandplanPage> {
     }
   }
 
-  Future<String?> _askLocator() async {
+  Future<({String loc, int km})?> _askLocator() async {
     final c = TextEditingController(text: widget.state.db.setting('locator') ?? '');
+    var km = repeatermapRadius(int.tryParse(widget.state.db.setting('repeatermapKm') ?? '') ?? 50);
     String? err;
     final loc = await showDialog<String>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, set) => AlertDialog(
           title: const Text('Relais im Umkreis (repeatermap.de)'),
-          content: TextField(
-            controller: c,
-            autofocus: true,
-            maxLength: 6,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(labelText: 'Locator, z. B. JO41OR', errorText: err),
-          ),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            TextField(
+              controller: c,
+              autofocus: true,
+              maxLength: 6,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(labelText: 'Locator, z. B. JO41OR', errorText: err),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              initialValue: km,
+              decoration: const InputDecoration(labelText: 'Umkreis'),
+              items: [for (final r in repeatermapRadii) DropdownMenuItem(value: r, child: Text('$r km'))],
+              onChanged: (v) => set(() => km = v ?? km),
+            ),
+            const SizedBox(height: 12),
+            const Text('Lädt FM- und DMR-Relais auf 2 m und 70 cm. CTCSS-Ton und Color Code übernimmt das CPS aus den '
+                'Bemerkungen, wenn sie dort stehen.'),
+          ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
             FilledButton(
@@ -121,8 +135,10 @@ class _BandplanPageState extends State<BandplanPage> {
         ),
       ),
     );
-    if (loc != null) widget.state.db.setSetting('locator', loc);
-    return loc;
+    if (loc == null) return null;
+    widget.state.db.setSetting('locator', loc);
+    widget.state.db.setSetting('repeatermapKm', '$km');
+    return (loc: loc, km: km);
   }
 
   List<int> get _shown {
