@@ -325,8 +325,10 @@ OPT ?= -Os
 # check (make stack-check, tools/stack_check.py). Output files only: the image is the same with or without it
 STACK_INFO := -fcallgraph-info=su
 COMMON := $(CPUFLAGS) $(OPT) -g3 -ffunction-sections -fdata-sections -fno-common -MMD -MP $(STACK_INFO) $(TP_PREFIX_MAP)
+# N8: the stricter warnings (WARN_STRICT) are clean in core/ on GCC and Clang; CI fails on any warning of ours
+WARN_STRICT := -Wduplicated-cond -Wvla -Wpointer-arith -Wstrict-prototypes -Wold-style-definition -Wformat=2
 CFLAGS_APP := $(COMMON) -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Wshadow -Wdouble-promotion -Werror=date-time \
-	$(DEFS) $(INCLUDES)
+	$(WARN_STRICT) $(DEFS) $(INCLUDES)
 CFLAGS_3P := $(COMMON) -std=gnu11 -w $(DEFS) $(INCLUDES)
 # The C library flavor and linker extras come from the platform (platform.mk); these are the arm-none-eabi ones
 LDSPECS ?= --specs=nano.specs --specs=nosys.specs -Wl,--no-warn-rwx-segments

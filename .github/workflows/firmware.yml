@@ -22,11 +22,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Pakete
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq zlib1g-dev python3
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zlib1g-dev python3 clang-tidy cppcheck
       - name: Übersetzungen prüfen
         run: python3 tools/i18n.py --check
       - name: Host-Tests
         run: make -C tests/host -j"$(nproc)"
+      # Clang-Analyzer und cppcheck über core/: neue Funde schlagen fehl (tools/static_analysis_baseline.txt)
+      - name: Statische Analyse
+        run: python3 tools/static_analysis.py --jobs "$(nproc)"
+      # Die Host-Tests noch einmal unter AddressSanitizer und UndefinedBehaviorSanitizer
+      - name: Host-Tests mit Sanitizern
+        run: |
+          make -C tests/host clean
+          make -C tests/host -j"$(nproc)" SANITIZE=1
       - name: Bildschirmfotos (Simulator)
         run: |
           make -C tests/host uiSim
@@ -58,10 +66,17 @@ jobs:
         env:
           RUN: ${{ steps.tc.outputs.run }}
         run: |
-          set -eu
+          set -eu -o pipefail
           v=$(tr -d ' \n' < VERSION)
-          $RUN make BOARD=gd88 -j"$(nproc)" RELEASE="v$v"
-          $RUN make BOARD=gd88b -j"$(nproc)" RELEASE="v$v"
+          $RUN make BOARD=gd88 -j"$(nproc)" RELEASE="v$v" 2>&1 | tee build-gd88.log
+          $RUN make BOARD=gd88b -j"$(nproc)" RELEASE="v$v" 2>&1 | tee build-gd88b.log
+          # Null Warnungen (AGENTS.md): eine Warnung aus unserem Code schlägt fehl; Fremdcode (third_party) zählt nicht
+          { grep -h "warning:" build-gd88.log build-gd88b.log || true; } | { grep -v "third_party/" || true; } | sort -u > warnings.log
+          if [ -s warnings.log ]; then
+            cat warnings.log
+            { echo "### Compiler-Warnungen"; echo '```'; cat warnings.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           mkdir -p dist
           # The install images (first stage + application) go through the radio's IAP update mode; the N8 CPS merges
           # the codec from the stock A file into them on the user's computer (the codec is never distributed)

@@ -75,7 +75,7 @@ static void put_c(out_t *o, char c)
 
 static void put_s(out_t *o, const char *s, size_t limit)
 {
-	for (size_t i = 0; s != NULL && s[i] && i < limit; i++) {
+	for (size_t i = 0; s != NULL && i < limit && s[i]; i++) {
 		put_c(o, s[i]);
 	}
 }
@@ -245,7 +245,7 @@ size_t aprs_build_message(const char *addressee, const char *text, const char *m
 {
 	out_t o = { out, 0, max, false };
 	put_addressee(&o, addressee);
-	for (size_t i = 0; text[i] && i < APRS_MSG_TEXT_MAX; i++) {
+	for (size_t i = 0; i < APRS_MSG_TEXT_MAX && text[i]; i++) {
 		char c = text[i];
 		put_c(&o, (c == '|' || c == '~' || c == '{') ? ' ' : c);	// characters the spec reserves in messages
 	}
