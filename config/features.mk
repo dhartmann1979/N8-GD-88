@@ -300,8 +300,9 @@ CONFIG_STUB_ENTRY ?= $(CONFIG_HOSTLINK)
 # (core/crash, docs/spec/crash-log.md). Off: a crash stops the radio until a power cycle, as before. Needs nothing else
 CONFIG_CRASH_LOG ?= y
 # the crash log's screen: Settings > Advanced > Crash log, the record's summary and Clear (needs CRASH_LOG). Off, the
-# debug link still shows the record
-CONFIG_CRASH_SCREEN ?= $(CONFIG_CRASH_LOG)
+# debug link still shows the record. N8: off, the radio has no crash log screen or crash report (v26.12.3); the record
+# is still kept and the radio still restarts after a crash
+CONFIG_CRASH_SCREEN ?= n
 # the crash report: the crash log's record, packed (76-124 bytes), as one UDP datagram over DMR packet data to a
 # codeplug contact, from the Crash log screen or after the restart (off / ask / automatic; docs/spec/crash-log.md 5)
 # (needs CRASH_SCREEN and DMR)

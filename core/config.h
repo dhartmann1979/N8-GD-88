@@ -342,7 +342,7 @@
 #define CONFIG_CRASH_LOG		1
 #endif
 #ifndef CONFIG_CRASH_SCREEN
-#define CONFIG_CRASH_SCREEN		CONFIG_CRASH_LOG
+#define CONFIG_CRASH_SCREEN		0	// N8: no crash log screen or report (config/features.mk)
 #endif
 #ifndef CONFIG_CRASH_REPORT
 #define CONFIG_CRASH_REPORT		(CONFIG_CRASH_SCREEN && CONFIG_DMR)
