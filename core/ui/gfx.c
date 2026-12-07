@@ -34,6 +34,7 @@ static uint8_t pal_n, pal_n_sent;	// entries set
 static uint16_t pal_used;		// bit n: entry n drawn since the last gfx_clear
 static color_t last_color;		// the last lookup, for runs of one color (text is drawn pixel by pixel)
 static uint8_t last_index = 0xFFu;	// 0xFF: none
+static uint32_t pal_gen = 1;		// changes with pal[], pal_n and pal_used: what a lookup's answer depends on
 
 static inline void put4(uint8_t *row, int x, uint8_t i)
 {
@@ -47,6 +48,17 @@ static void pal_reset(color_t c)
 	pal_n = 1;
 	pal_used = 1;
 	last_index = 0xFFu;
+	pal_gen++;
+}
+
+// Entry i is drawn: a new use changes what a blend's nearest entry may be
+static inline void pal_use(uint8_t i)
+{
+	uint16_t bit = (uint16_t)(1u << i);
+	if (!(pal_used & bit)) {
+		pal_used |= bit;
+		pal_gen++;
+	}
 }
 
 // Squared distance, each channel scaled to 6 bits and weighted for the eye (green most, blue least)
@@ -69,6 +81,7 @@ static uint8_t pal_index(color_t c)
 	while (i < pal_n && pal[i] != c)
 		i++;
 	if (i == pal_n) {
+		pal_gen++;
 		if (pal_n < 16) {
 			pal[pal_n++] = c;
 		} else {
@@ -88,7 +101,7 @@ static uint8_t pal_index(color_t c)
 			}
 		}
 	}
-	pal_used |= (uint16_t)(1u << i);
+	pal_use(i);
 	last_color = c;
 	last_index = i;
 	return i;
@@ -100,7 +113,7 @@ static uint8_t pal_index_blend(color_t c)
 	int free_n = 16;
 	for (uint8_t i = 0; i < pal_n; i++) {
 		if (pal[i] == c) {
-			pal_used |= (uint16_t)(1u << i);
+			pal_use(i);
 			return i;
 		}
 		if ((pal_used >> i) & 1u)
@@ -214,7 +227,16 @@ static void span(int x0, int x1, int y, color_t c)
 #if GFX_INDEXED
 	} else if (bpp == 4) {
 		uint8_t i = pal_index(c);
-		for (int x = x0; x < x1; x++)
+		int x = x0;
+		if ((x & 1) && x < x1)
+			put4(row, x++, i);
+		// Whole bytes (two pixels each) at once: fills and clears are most of a frame's pixels
+		int n = (x1 - x) >> 1;
+		if (n > 0) {
+			memset(row + (x >> 1), i * 0x11, (size_t)n);
+			x += 2 * n;
+		}
+		if (x < x1)
 			put4(row, x, i);
 #endif
 	} else {
@@ -250,13 +272,30 @@ static void edge_pixel(int x, int y, color_t fg, unsigned a)
 			span(x, x + 1, y, fg);
 		return;
 	}
-	color_t c = blend(fg, raw_pixel(x, y), a);
 #if GFX_INDEXED
 	if (bpp == 4) {
-		put4((uint8_t *)fb_words + y * stride, x, pal_index_blend(c));
+		// Text repeats a few edges (its color, the index under it, the coverage) thousands of times a frame, and each
+		// costs a blend and a palette search: their answers are kept while the palette and its use stay the same
+		static struct {
+			uint32_t gen;
+			uint32_t key;
+			uint8_t index;
+		} memo[32];
+		uint8_t *row = (uint8_t *)fb_words + y * stride;
+		uint8_t under = (uint8_t)((row[x >> 1] >> ((x & 1) ? 0 : 4)) & 0x0Fu);
+		uint32_t key = (uint32_t)fg << 8 | (uint32_t)under << 2 | a;
+		unsigned h = (unsigned)(fg ^ (fg >> 7) ^ (under * 5u) ^ (a << 3)) & 31u;
+		if (memo[h].gen != pal_gen || memo[h].key != key) {
+			uint8_t i = pal_index_blend(blend(fg, pal[under], a));
+			memo[h].gen = pal_gen;	// after the lookup: it may have changed the palette
+			memo[h].key = key;
+			memo[h].index = i;
+		}
+		put4(row, x, memo[h].index);
 		return;
 	}
 #endif
+	color_t c = blend(fg, raw_pixel(x, y), a);
 	span(x, x + 1, y, c);
 }
 #endif
