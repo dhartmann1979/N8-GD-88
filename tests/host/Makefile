@@ -589,6 +589,15 @@ run: run-freifunk
 run-freifunk: freifunkTest
 	./freifunkTest
 .PHONY: run-freifunk
+# N8: the bar meter's motion (core/ui/meter_ballistics.h)
+TESTS += meterBallisticsTest
+meterBallisticsTest: meterBallisticsTest.c $(CORE)/ui/meter_ballistics.c $(CORE)/ui/meter_ballistics.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ meterBallisticsTest.c $(CORE)/ui/meter_ballistics.c
+
+run: run-meter-ballistics
+run-meter-ballistics: meterBallisticsTest
+	./meterBallisticsTest
+.PHONY: run-meter-ballistics
 # N8: the DMR voice bit error rate (core/dmr/call/dmr_ber.h)
 TESTS += dmrBerTest
 dmrBerTest: dmrBerTest.c $(CORE)/dmr/call/dmr_ber.c $(CORE)/dmr/call/dmr_ber.h $(CORE)/dmr/ambe/ambeFec.c
@@ -753,7 +762,7 @@ ifneq ($(filter i18n-failed,$(shell python3 $(ROOT)/tools/i18n.py --gen $(LANG_H
 $(error tools/i18n.py --gen failed (above))
 endif
 # UI drawing: text helpers, changed-row flushing, Home and quick settings at each display class (out/*.ppm to look at)
-UI      := $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(CORE)/ui/ui_screens.c $(CORE)/ui/ui_svc_stub.c \
+UI      := $(CORE)/ui/gfx.c $(CORE)/ui/fonts.c $(CORE)/ui/fmt.c $(CORE)/ui/i18n.c $(CORE)/ui/ui_screens.c $(CORE)/ui/meter_ballistics.c $(CORE)/ui/ui_svc_stub.c \
            $(CORE)/dmr/trunk/t3_sys.c
 TESTS   += gfxTest
 

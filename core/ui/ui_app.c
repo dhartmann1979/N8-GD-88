@@ -2807,6 +2807,8 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		last_refresh = now;
 		dirty = true;
 	}
+	if (ui_meter_moving())
+		dirty = true;	// the meter's next step: the frame rate (ui.c FRAME_MIN_MS) paces it
 	bool d = dirty;
 	return d;
 }
@@ -2820,6 +2822,7 @@ void ui_app_draw(void)
 	uint32_t before = ui_strip_draws;
 	dirty = false;
 	draws++;
+	ui_meter_frame(now);
 #if CONFIG_VOLUME_BAR
 	uint32_t hints = ui_hint_draws;
 #endif

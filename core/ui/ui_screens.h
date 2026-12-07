@@ -311,5 +311,9 @@ const char *ui_power_name(uint8_t level, uint32_t tx_hz);
 // A call from a dialing gateway on the trunked system in use (CONFIG_DMR_TRUNK_GW): the caller's number it gave
 // (dmr-trunking.md 7.6), else "Phone line"; false (nothing written) for any other source
 bool ui_sb_gw_caller(sbuf_t *b, uint32_t src);
+// The meters' motion (N8 Home's S meter, meter_ballistics.h): each frame's time before it is drawn, and whether a
+// meter drawn in the last frame still moves, so the next frame is due
+void ui_meter_frame(uint32_t now_ms);
+bool ui_meter_moving(void);
 
 #endif
