@@ -325,7 +325,7 @@ static int write_file(uint32_t off, const uint8_t *buf, uint16_t len, const char
 			if (!tftp_iddb_header_ok(f.h, &end, msg)) {
 				return TFTP_FAIL(TFTP_ERR_OTHER);
 			}
-			uint32_t rec, count;
+			uint32_t rec = 0, count = 0;
 			parse(f.h, false, &rec, &count);
 			if (f.tsize != 0 && f.tsize != TFTP_IDDB_HEADER + count * rec) {
 				*msg = "the size isn't what the header's record count gives";

@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Die N8schicht
+# Findings of tools/static_analysis.py checked and found harmless, one a line ("file|check|message"), each under a
+# comment with the reason. A new finding fails CI: fix it, or add it here with the reason. Remove a line once the
+# tool says it is no longer found.
+
+# The analyzer can't see that a bit buffer is filled in whole before it is read (every bit of every byte is put)
+core/air/air_syms.h|clang-analyzer-core.UndefinedBinaryOperatorResult|The left operand of '&' is a garbage value
+core/air/air_syms.h|clang-analyzer-core.UndefinedBinaryOperatorResult|The left operand of '|' is a garbage value
+# The output loop runs over the whole burst: to > from > 0, so every byte of ks is written
+core/dmr/dmrAes.c|clang-analyzer-core.UndefinedBinaryOperatorResult|The left operand of '>>' is a garbage value
+# le16 reads the first bytes of the struct by its own copy, written before (the analyzer loses the copy)
+core/codeplug/codeplug.c|clang-analyzer-core.UndefinedBinaryOperatorResult|The left operand of '<<' is a garbage value
+# Callers pass a NUL-terminated version string; the loop stops at the first byte that isn't a hex digit, the NUL
+core/crash/crash.c|cppcheck-arrayIndexOutOfBounds|Array 'version[5]' accessed at index 7, which is out of bounds.
+core/crash/crash.c|cppcheck-arrayIndexOutOfBounds|Array 'version[5]' accessed at index 8, which is out of bounds.
+# The input LLRs are clamped to -127 .. 127 (clamp8), so the index is 0 .. 127
+core/dmr/fec/dmrSoftBptc.c|cppcheck-negativeIndex|Either the condition 'in[j]>0' is redundant or the array 'TANH_HALF[128]' is accessed at index -1, which is out of bounds.
+# c is only used when chan_lookup returned true, which fills it
+core/dmr/trunk/t3_ms.c|cppcheck-uninitStructMember|Uninitialized struct member: c.cc
+core/dmr/trunk/t3_ms.c|cppcheck-uninitStructMember|Uninitialized struct member: c.lcn
+core/dmr/trunk/t3_ms.c|cppcheck-uninitStructMember|Uninitialized struct member: c.rx_hz
+core/dmr/trunk/t3_ms.c|cppcheck-uninitStructMember|Uninitialized struct member: c.tx_hz
+# IMBE has 9 .. 56 harmonics, so L / 6 is at least 1
+core/mbe/imbe_enc.c|clang-analyzer-core.DivideZero|Division by zero
+# A peak is picked from i >= 1 and i < LAG_MAX - LAG_MIN, so pick - 1 and pick + 1 are inside sc
+core/mbe/mbe_est.c|clang-analyzer-core.UndefinedBinaryOperatorResult|The result of the '/' expression is undefined
+core/mbe/mbe_est.c|cppcheck-negativeIndex|Either the condition 'pick<0' is redundant or the array 'sc[54]' is accessed at index -1, which is out of bounds.
+# Comparing whole parsed structs that are zeroed before they are filled: any difference is a change
+core/nxdn/nxdn_call.c|bugprone-suspicious-string-compare|function 'memcmp' is called without explicitly comparing result
+core/p25/p25_call.c|bugprone-suspicious-string-compare|function 'memcmp' is called without explicitly comparing result
+# own_stream is only set after aud->start() succeeded, so aud is there; the analyzer takes them as independent
+core/radio/beep.c|clang-analyzer-core.NullDereference|Access to field 'stop' results in a dereference of a null pointer (loaded from variable 'aud')
+# dmr_running is only set with board.dmr present
+core/radio/radio_sm.c|clang-analyzer-core.NullDereference|Access to field 'rx_restart' results in a dereference of a null pointer (loaded from field 'dmr')
+# The roam schedule only runs when the beacon interval is set (beacons()), so the period is not 0
+core/radio/roam.c|clang-analyzer-core.DivideZero|Division by zero
+# The CORDIC shifts negative values on purpose: an arithmetic shift on every compiler this builds with
+core/satellite/orbit.c|cppcheck-shiftNegativeLHS|Shifting a negative value is technically undefined behaviour
+# Declared under CONFIG_SATELLITE_TLE, which the analysis builds off
+core/satellite/service.c|clang-diagnostic-implicit-function-declaration|call to undeclared function 'position_fix_for_satellite'; ISO C99 and later do not support implicit function declarations
+core/satellite/service.c|clang-diagnostic-implicit-function-declaration|call to undeclared function 'position_utc_fields'; ISO C99 and later do not support implicit function declarations
+core/satellite/tracking.c|clang-diagnostic-implicit-function-declaration|call to undeclared function 'position_fix_for_satellite'; ISO C99 and later do not support implicit function declarations
+core/satellite/tracking.c|clang-diagnostic-implicit-function-declaration|call to undeclared function 'position_utc_fields'; ISO C99 and later do not support implicit function declarations
+# p walks a 64-byte block given by the caller, not the local pad
+core/support/sha256.c|cppcheck-objectIndex|The address of local variable 'pad' is accessed at non-zero index.
+# Every list setting has values (n > 0): the tables are fixed in the source
+core/ui/ui_menus.c|clang-analyzer-core.DivideZero|Division by zero
+# Stores whose reader is compiled only with some switches (CONFIG_USB_NETWORK, CONFIG_P25, CONFIG_NXDN, CONFIG_SCAN)
+core/radio/radio_sm.c|clang-analyzer-deadcode.DeadStores|Value stored to 'zi' during its initialization is never read
+core/ui/ui_screens.c|clang-analyzer-deadcode.DeadStores|Value stored to 'bg' during its initialization is never read
+core/ui/ui_screens.c|clang-analyzer-deadcode.DeadStores|Value stored to 'lx' is never read
+core/ui/ui_screens.c|clang-analyzer-deadcode.DeadStores|Value stored to 'x' is never read
+# Lists measured without drawing pass no view: draw_top_as isn't reached then (list_top with draw false)
+core/ui/ui_screens.c|cppcheck-nullPointer|Possible null pointer dereference: v

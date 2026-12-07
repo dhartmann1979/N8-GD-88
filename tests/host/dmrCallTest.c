@@ -2806,6 +2806,11 @@ static void test_tx_alias(void)
 		dmr_ta_push(&rx, ta[k]);
 	CHECK(n == 4 && rx.complete && strcmp(rx.text, "ABCDEFGHIJKLMNOPQRSTUVWXYZ01234") == 0);
 	CHECK(dmr_ta_encode("", DMR_TA_ISO8, ta) == 0);
+	// Text that doesn't end within the format's length: the encoder reads no byte past it (AddressSanitizer, SANITIZE=1)
+	char *full = malloc(DMR_TA_TEXT_MAX);
+	memset(full, 'A', DMR_TA_TEXT_MAX);
+	CHECK(dmr_ta_encode(full, DMR_TA_7BIT, ta) == 4);
+	free(full);
 
 	// No alias: the voice LC in every superframe
 	c = base_cfg();

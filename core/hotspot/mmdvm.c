@@ -211,7 +211,7 @@ static void get_version(void)
 	const char *d = (io->description != NULL) ? io->description : "RadioFoundry";
 
 	p[0] = MMDVM_PROTOCOL_VERSION;
-	while ((d[n] != '\0') && (n < DESCRIPTION_MAX)) {
+	while ((n < DESCRIPTION_MAX) && (d[n] != '\0')) {
 		p[1 + n] = (uint8_t)d[n];
 		n++;
 	}
