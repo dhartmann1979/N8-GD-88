@@ -264,7 +264,7 @@ storage_slot_t storage_slot_check(const uint8_t r[STORAGE_SLOT_SIZE])
 		while (i < 4 && r[i] == magic[i]) {
 			i++;
 		}
-		if ((r[i] & magic[i]) != magic[i]) {
+		if (i < 4 && (r[i] & magic[i]) != magic[i]) {	// i is 4 only if the magic is whole
 			return STORAGE_SLOT_OTHER;
 		}
 		for (unsigned k = i + 1; k < STORAGE_SLOT_SIZE; k++) {

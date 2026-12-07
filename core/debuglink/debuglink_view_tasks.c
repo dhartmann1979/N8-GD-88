@@ -11,7 +11,7 @@ static void key_name(char *out, const char *name)
 {
 	unsigned k = 0;
 
-	for (; name[k] != '\0' && k < TASK_STACK_NAME_LEN; k++) {
+	for (; k < TASK_STACK_NAME_LEN && name[k] != '\0'; k++) {
 		char c = name[k];
 		int ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
 		out[k] = ok ? c : '_';

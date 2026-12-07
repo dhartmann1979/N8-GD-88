@@ -125,6 +125,11 @@ static void test_writer_limits(void)
 	zsWriter_t w;
 	zsChannel_t ch = dmrChannel("X", 446000000, 0, 1, 1, 0);
 
+	// No buffer: nothing is written and the record fails
+	zsWriterBegin(&w, NULL, ZS_RECORD_MAX, 1, 0, "None");
+	zsWriterChannel(&w, &ch);
+	CHECK(zsWriterEnd(&w) == 0);
+
 	// No channels, a zero zone ID, a contact after a channel, a channel referring past the contacts
 	zsWriterBegin(&w, buf, sizeof(buf), 1, 0, "Empty");
 	CHECK(zsWriterEnd(&w) == 0);

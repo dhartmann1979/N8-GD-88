@@ -467,7 +467,7 @@ int dmr_ta_encode(const char *text, uint8_t format, uint8_t lcs[DMR_TA_LC_MAX][D
 	if (format != DMR_TA_7BIT)
 		format = DMR_TA_ISO8;
 	memset(stream, 0, sizeof(stream));
-	while (text[len] && len < max) {
+	while (len < max && text[len]) {	// the bound first: text need not end within max
 		uint8_t c = (uint8_t)text[len];
 
 		if (format == DMR_TA_7BIT && c >= 0x80)

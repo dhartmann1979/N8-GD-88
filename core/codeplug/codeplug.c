@@ -1421,7 +1421,7 @@ static bool aprs_patch(uint8_t n, uint8_t off, const uint8_t *bytes, uint8_t len
 	uint32_t addr = APRS_BASE + (uint32_t)(n - 1u) * APRS_SIZE;
 	storage_lock();
 	bool ok = source == CODEPLUG_OPENFW && flash_read(addr, b, sizeof(b));
-	uint16_t magic = le16(&b[0x3E]);
+	uint16_t magic = ok ? le16(&b[0x3E]) : 0;	// b holds nothing read when the read didn't happen
 	ok = ok && b[0] != 0xFF && b[0] != 0x00 && (magic == APRS_MAGIC || magic == APRS_MAGIC - 1u) &&
 	     flash_write(addr + off, bytes, len);
 	if (ok) {

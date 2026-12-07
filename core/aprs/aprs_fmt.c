@@ -232,7 +232,7 @@ static void put_addressee(out_t *o, const char *a)
 {
 	size_t i = 0;
 	put_c(o, ':');
-	for (; a[i] && i < APRS_ADDRESSEE_LEN; i++) {
+	for (; i < APRS_ADDRESSEE_LEN && a[i]; i++) {
 		put_c(o, a[i]);
 	}
 	for (; i < APRS_ADDRESSEE_LEN; i++) {

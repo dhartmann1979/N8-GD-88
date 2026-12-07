@@ -36,7 +36,7 @@ _Static_assert(ZS_SEND_FRAGMENTS_MAX <= 4, "the first builds take at most 4 frag
 
 static void put8(zsWriter_t *w, uint8_t v)
 {
-	if (w->at >= w->size)
+	if (w->out == NULL || w->at >= w->size)	// zsWriterBegin with no buffer has failed already
 	{
 		w->failed = true;
 		return;
