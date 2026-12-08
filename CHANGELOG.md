@@ -2,6 +2,33 @@
 <!-- Copyright (c) 2026 Die N8schicht -->
 # Changelog
 
+## v26.12.4 – 08.12.2026
+
+S-Balken nur für Stationen, Rauschpegel nur im schmalen Balken darunter, Anzeige noch flüssiger.
+
+### Geändert
+
+- **Der S-Balken zeigt nur noch Stationen.** Er füllt sich, sobald eine Station zu hören ist: ein DMR-Ruf, ein
+  FM-Träger, der die Rauschsperre öffnet, oder das, was du mit der Monitor-Taste öffnest. Ist nichts zu hören, ist er
+  leer und der Messwert rechts lautet „--“. Bisher stand im Leerlauf dort ein grauer Balken mit dem Rauschen, der sich
+  leicht mit einem schwachen Signal verwechseln ließ.
+- **Der Rauschpegel steht nur im schmalen Balken darunter.** Ohne Station zeigt der graue Balken das Rauschen, das der
+  Empfänger gerade misst, vor der ersten Messung den im Leerlauf gelernten Wert. Kommt eine Station, fällt er auf 0
+  und der S-Balken übernimmt; endet der Empfang, läuft der S-Balken zurück und der Rauschbalken wieder hoch. So steht
+  immer nur eine Größe auf dem Messfeld, und man sieht auf einen Blick, ob der Kanal frei, verrauscht oder belegt ist.
+- **Noch flüssiger.** Solange sich ein Balken bewegt, zeichnet das Gerät 30 statt 20 Bilder pro Sekunde, und der
+  S-Balken steigt schneller auf den neuen Wert (Zeitkonstante 15 statt 20 ms). Steht alles still, zeichnet es weiter
+  gar nicht neu. Weil nur die geänderten Zeilen zum Display gehen und das Zeichnen seit v26.12.3 etwa doppelt so schnell
+  ist, kostet das kaum Rechenzeit.
+- Wie bisher gilt das nur für das große S-Meter des oberen Kanals. Das kleine S-Meter des unteren Kanals im
+  Zweikanal-Betrieb sowie BER und MIC bleiben unverändert.
+
+### Tests und Doku
+
+- Zwei neue Abläufe im Anzeige-Test: ohne Station bleibt der S-Wert leer, mit Station zeigt er den Pegel.
+- Handbuch (Abschnitt 2.3 und Legenden), Kurzanleitung, Spezifikation `docs/spec/ui.md` und alle Bildschirmfotos mit
+  dem Messfeld neu.
+
 ## v26.12.3 – 07.12.2026
 
 S-Meter flüssig animiert mit Spitzenmarke und Rauschbalken, Absturzprotokoll entfernt, Code abgesichert: statische

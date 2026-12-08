@@ -1638,6 +1638,9 @@ static const flow_t flows_n8[] = {
 	  0, false },
 	{ "N8 S meter: all settled", "wait:600 rssi:-60 wait:500", "rssi:-120 wait:3500", "meter=0", 0, false },
 	{ "N8 S meter: still on a steady signal", "wait:600", "wait:1000", "meter=0", 0, false },
+	// The bar reads a station only; with none the noise is the lane's, and the reading says --
+	{ "N8 S meter: no station, no reading", "wait:600", "", "hides=S8 hides=S7", 0, false },
+	{ "N8 S meter: a station reads", "down down wait:600", "fmrx", "shows=S9+9", 0, false },
 };
 #endif
 

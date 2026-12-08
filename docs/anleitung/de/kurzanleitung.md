@@ -67,7 +67,7 @@ Codeplug als Projekt.
 | `#` lang | Sprechziel bei DMR wählen |
 
 Oben in der Statuszeile steht, was gilt: **RUHE/RX/TX**, **FM/DMR**, **AFU** oder **FREI**, GPS-Satelliten und Akku.
-Unten das Messfeld: **S** für die Feldstärke (der schmale graue Balken darunter ist der Rauschpegel), **BER** für die Qualität eines DMR-Rufs, **MIC** für deinen
+Unten das Messfeld: **S** für die Feldstärke (der Balken zeigt nur Stationen; ohne Station zeigt der schmale graue Balken darunter den Rauschpegel, beim Empfang steht er auf 0), **BER** für die Qualität eines DMR-Rufs, **MIC** für deinen
 Mikrofonpegel. Was jede Anzeige bedeutet, erklärt das [Handbuch, Abschnitt 2](README.md#2-das-display-erklärt).
 
 Die Betriebsart schaltest du am Gerät mit der Kachel **Betriebsart** im Menü um.

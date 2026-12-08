@@ -80,10 +80,10 @@ darunter eine Zeile mit Tastenhinweisen.
 | 9 | Abzeichen | DMR: Zeitschlitz (TS1/TS2) und Color Code (CC). FM: Ton und Bandbreite. Dazu die **Leistung** mit Balken und Wattzahl |
 | 10 | Zuletzt gehört | die letzten Rufe; „Noch keine Rufe gehört“, solange nichts kam |
 | 11 | **Messfeld** | Balkenmesser mit Skala; das Feld links sagt, was er misst: S, BER oder MIC (Abschnitt 2.3) |
-| 12 | schmaler grauer Balken | der **Rauschpegel** des Kanals, unter dem S-Balken (Abschnitt 2.3) |
+| 12 | schmaler grauer Balken | der **Rauschpegel** des Kanals ohne Station, unter dem S-Balken; beim Empfang 0 (Abschnitt 2.3) |
 | 13 | Tastenhinweise | was die Tasten hier tun |
 | 14 | 3/16 | Platz des Kanals in der Zone |
-| 15 | Messwert | der Wert zum Balken, hier S8 |
+| 15 | Messwert | der Wert zum Balken; „--“, solange keine Station zu hören ist |
 
 Die Feldstärke steht nicht mehr als Balken in der Statuszeile: Sie steht im Messfeld, mit dem Rauschpegel darunter.
 
@@ -116,19 +116,22 @@ Das Messfeld wechselt von selbst. Links steht, was es gerade misst:
 
 | Anzeige | Wann | Skala und Farben |
 |---|---|---|
-| **S** | immer, wenn nichts anderes gilt; im Leerlauf grau, beim Empfang farbig | S-Stufen nach IARU (S9 = −93 dBm, 6 dB je Stufe). Grün bis S9, gelb +10 und +20 dB, rot +40 dB |
+| **S** | immer, wenn nichts anderes gilt; der Balken nur beim Empfang einer Station, sonst der Rauschbalken darunter | S-Stufen nach IARU (S9 = −93 dBm, 6 dB je Stufe). Grün bis S9, gelb +10 und +20 dB, rot +40 dB |
 | **BER** | bei einem DMR-Ruf | Bitfehlerrate der Sprache von 10 % (links) bis 0,01 % (rechts). Grün unter 1 %, gelb bis etwa 5 %, rot darüber |
 | **MIC** | beim Senden mit eigener Stimme (Einkanal-Anzeige) | Mikrofonpegel in dB unter Vollaussteuerung. Blau ist gut, gelb laut, rot übersteuert |
 
-**Wie sich das S-Meter bewegt.** Der S-Balken läuft stufenlos, auch zwischen zwei Stufen, wie die Nadel eines
-Zeigerinstruments: Er steigt in wenigen Hundertstelsekunden auf den neuen Wert und sinkt langsamer zurück. Eine kurze
-helle Marke bleibt eine Sekunde an der höchsten Stelle stehen und sinkt dann nach, so sieht man auch kurze Spitzen.
+**S-Balken und Rauschbalken teilen sich die Arbeit.** Der große S-Balken zeigt nur eine Station: einen Ruf, einen
+Träger oder das, was du mit der Monitor-Taste öffnest. Ist nichts zu hören, ist er leer und der Wert lautet „--“.
+Der schmale graue Balken darunter zeigt dann den Rauschpegel, also den Pegel, den der Empfänger auf diesem Kanal ohne
+Station misst (vor der ersten Messung den Wert, den das Gerät im Leerlauf gelernt hat). Sobald eine Station kommt,
+läuft der S-Balken hoch und der Rauschbalken fällt auf 0; endet der Empfang, kehrt sich das um. Reicht der graue
+Balken im Leerlauf weit nach rechts, ist der Kanal verrauscht oder gestört. Großes S-Meter und Rauschbalken zeigt nur
+der obere Kanal; im Zweikanal-Betrieb hat der untere Kanal ein kleines S-Meter ohne Rauschbalken.
 
-**Der Rauschpegel.** Unter dem S-Balken liegt ein schmaler grauer Balken: der Pegel, den der Empfänger auf diesem
-Kanal ohne Signal misst. Das Gerät lernt ihn, solange der Kanal frei ist. Ein Signal ist umso besser, je weiter der
-farbige Balken über den grauen Balken hinausragt. Reicht der graue Balken selbst weit nach rechts, ist der Kanal
-verrauscht oder gestört. Großes S-Meter und Rauschpegel zeigt nur der obere Kanal; im Zweikanal-Betrieb hat der untere
-Kanal ein kleines S-Meter ohne Rauschpegel.
+**Wie sich das S-Meter bewegt.** Beide Balken laufen stufenlos, auch zwischen zwei Stufen, wie die Nadel eines
+Zeigerinstruments: Sie steigen in wenigen Hundertstelsekunden auf den neuen Wert und sinken langsamer zurück. Solange
+sich ein Balken bewegt, zeichnet das Gerät 30 Bilder pro Sekunde, sonst keines. Eine kurze helle Marke bleibt eine
+Sekunde an der höchsten Stelle des S-Balkens stehen und sinkt dann nach, so sieht man auch kurze Spitzen.
 
 **Wozu BER?** Die Feldstärke sagt, wie stark ein Signal ist, die Bitfehlerrate, wie gut es zu verstehen ist. Ein
 starkes, aber gestörtes Signal hat viele Balken im S-Meter und wenige bei BER. Die Firmware misst sie an der
@@ -156,7 +159,7 @@ darunter klein. Jeder hat sein eigenes Messfeld.
 | 4 | Frequenz | in der größten Schrift, mit Zone und Leistung rechts (12) |
 | 5 | Anrufer und Ziel | bei einem Ruf die DMR-ID oder der Name und die Sprechgruppe; sonst das Sprechziel des Kanals |
 | 6 | großes Messfeld | S, bei einem DMR-Ruf BER, beim Senden MIC |
-| 7 | schmaler grauer Balken | der Rauschpegel unter dem S-Balken, nur beim oberen Kanal (Abschnitt 2.3) |
+| 7 | schmaler grauer Balken | der Rauschpegel unter dem S-Balken, nur beim oberen Kanal und nur ohne Station (Abschnitt 2.3) |
 | 8 | **B** mit Nummer und Name | der zweite Empfänger, darunter sein Sprechziel |
 | 9 | kleines S-Meter | die Feldstärke auf dem zweiten Empfänger |
 | 10 | Tastenhinweise | was die Tasten hier tun: `#` öffnet die Optionen |
