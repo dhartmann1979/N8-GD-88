@@ -80,10 +80,10 @@ darunter eine Zeile mit Tastenhinweisen.
 | 9 | Abzeichen | DMR: Zeitschlitz (TS1/TS2) und Color Code (CC). FM: Ton und Bandbreite. Dazu die **Leistung** mit Balken und Wattzahl |
 | 10 | Zuletzt gehört | die letzten Rufe; „Noch keine Rufe gehört“, solange nichts kam |
 | 11 | **Messfeld** | Balkenmesser mit Skala; das Feld links sagt, was er misst: S, BER oder MIC (Abschnitt 2.3) |
-| 12 | schmaler grauer Balken | der **Rauschpegel** des Kanals, unter dem S-Balken (Abschnitt 2.3) |
+| 12 | schmaler grauer Balken | der **Rauschpegel** des Kanals ohne Station, unter dem S-Balken; beim Empfang 0 (Abschnitt 2.3) |
 | 13 | Tastenhinweise | was die Tasten hier tun |
 | 14 | 3/16 | Platz des Kanals in der Zone |
-| 15 | Messwert | der Wert zum Balken, hier S8 |
+| 15 | Messwert | der Wert zum Balken; „--“, solange keine Station zu hören ist |
 
 Die Feldstärke steht nicht mehr als Balken in der Statuszeile: Sie steht im Messfeld, mit dem Rauschpegel darunter.
 
@@ -116,19 +116,22 @@ Das Messfeld wechselt von selbst. Links steht, was es gerade misst:
 
 | Anzeige | Wann | Skala und Farben |
 |---|---|---|
-| **S** | immer, wenn nichts anderes gilt; im Leerlauf grau, beim Empfang farbig | S-Stufen nach IARU (S9 = −93 dBm, 6 dB je Stufe). Grün bis S9, gelb +10 und +20 dB, rot +40 dB |
+| **S** | immer, wenn nichts anderes gilt; der Balken nur beim Empfang einer Station, sonst der Rauschbalken darunter | S-Stufen nach IARU (S9 = −93 dBm, 6 dB je Stufe). Grün bis S9, gelb +10 und +20 dB, rot +40 dB |
 | **BER** | bei einem DMR-Ruf | Bitfehlerrate der Sprache von 10 % (links) bis 0,01 % (rechts). Grün unter 1 %, gelb bis etwa 5 %, rot darüber |
 | **MIC** | beim Senden mit eigener Stimme (Einkanal-Anzeige) | Mikrofonpegel in dB unter Vollaussteuerung. Blau ist gut, gelb laut, rot übersteuert |
 
-**Wie sich das S-Meter bewegt.** Der S-Balken läuft stufenlos, auch zwischen zwei Stufen, wie die Nadel eines
-Zeigerinstruments: Er steigt in wenigen Hundertstelsekunden auf den neuen Wert und sinkt langsamer zurück. Eine kurze
-helle Marke bleibt eine Sekunde an der höchsten Stelle stehen und sinkt dann nach, so sieht man auch kurze Spitzen.
+**S-Balken und Rauschbalken teilen sich die Arbeit.** Der große S-Balken zeigt nur eine Station: einen Ruf, einen
+Träger oder das, was du mit der Monitor-Taste öffnest. Ist nichts zu hören, ist er leer und der Wert lautet „--“.
+Der schmale graue Balken darunter zeigt dann den Rauschpegel, also den Pegel, den der Empfänger auf diesem Kanal ohne
+Station misst (vor der ersten Messung den Wert, den das Gerät im Leerlauf gelernt hat). Sobald eine Station kommt,
+läuft der S-Balken hoch und der Rauschbalken fällt auf 0; endet der Empfang, kehrt sich das um. Reicht der graue
+Balken im Leerlauf weit nach rechts, ist der Kanal verrauscht oder gestört. Großes S-Meter und Rauschbalken zeigt nur
+der obere Kanal; im Zweikanal-Betrieb hat der untere Kanal ein kleines S-Meter ohne Rauschbalken.
 
-**Der Rauschpegel.** Unter dem S-Balken liegt ein schmaler grauer Balken: der Pegel, den der Empfänger auf diesem
-Kanal ohne Signal misst. Das Gerät lernt ihn, solange der Kanal frei ist. Ein Signal ist umso besser, je weiter der
-farbige Balken über den grauen Balken hinausragt. Reicht der graue Balken selbst weit nach rechts, ist der Kanal
-verrauscht oder gestört. Großes S-Meter und Rauschpegel zeigt nur der obere Kanal; im Zweikanal-Betrieb hat der untere
-Kanal ein kleines S-Meter ohne Rauschpegel.
+**Wie sich das S-Meter bewegt.** Beide Balken laufen stufenlos, auch zwischen zwei Stufen, wie die Nadel eines
+Zeigerinstruments: Sie steigen in wenigen Hundertstelsekunden auf den neuen Wert und sinken langsamer zurück. Solange
+sich ein Balken bewegt, zeichnet das Gerät 30 Bilder pro Sekunde, sonst keines. Eine kurze helle Marke bleibt eine
+Sekunde an der höchsten Stelle des S-Balkens stehen und sinkt dann nach, so sieht man auch kurze Spitzen.
 
 **Wozu BER?** Die Feldstärke sagt, wie stark ein Signal ist, die Bitfehlerrate, wie gut es zu verstehen ist. Ein
 starkes, aber gestörtes Signal hat viele Balken im S-Meter und wenige bei BER. Die Firmware misst sie an der
@@ -156,7 +159,7 @@ darunter klein. Jeder hat sein eigenes Messfeld.
 | 4 | Frequenz | in der größten Schrift, mit Zone und Leistung rechts (12) |
 | 5 | Anrufer und Ziel | bei einem Ruf die DMR-ID oder der Name und die Sprechgruppe; sonst das Sprechziel des Kanals |
 | 6 | großes Messfeld | S, bei einem DMR-Ruf BER, beim Senden MIC |
-| 7 | schmaler grauer Balken | der Rauschpegel unter dem S-Balken, nur beim oberen Kanal (Abschnitt 2.3) |
+| 7 | schmaler grauer Balken | der Rauschpegel unter dem S-Balken, nur beim oberen Kanal und nur ohne Station (Abschnitt 2.3) |
 | 8 | **B** mit Nummer und Name | der zweite Empfänger, darunter sein Sprechziel |
 | 9 | kleines S-Meter | die Feldstärke auf dem zweiten Empfänger |
 | 10 | Tastenhinweise | was die Tasten hier tun: `#` öffnet die Optionen |
@@ -400,7 +403,20 @@ Passwort setzen, ändern oder entfernen geht später unter *System › Datenbank
 
 ## 9. Firmware flashen
 
-Im CPS unter *Firmware flashen*:
+Die Seite *Firmware flashen* passt ganz ins Fenster, ohne Scrollen. Links zeigt ein **Display im N8-Stil** alles, was
+beim Flashen zählt:
+
+- **Statuszeile:** Zustand (BEREIT, IAP, FERTIG, FEHLER), der gewählte Anschluss und ob du N8 installierst oder die
+  Original-Firmware zurückschreibst. Bei Bluetooth oder ohne Anschluss wird die Angabe rot.
+- **GERÄT:** die Firmware im Funkgerät. „Abfragen“ fragt die laufende N8-Firmware nach ihrer Version, „Verbindung
+  prüfen“ trägt sie ebenfalls ein. Ein Release erkennt das CPS am Commit und zeigt z. B. `v26.12.2 · b85157e4`.
+- **A Hauptchip / B Empfänger:** Version alt → neu, Zustand (OFFEN, BEREIT, WARTE, LÖSCHT, SCHREIBT, FERTIG, FEHLER)
+  und ein Fortschrittsbalken in Segmenten wie das S-Meter.
+- **CODEC:** der erkannte Codec-Spender, gelb, solange er fehlt.
+- **NÄCHSTER SCHRITT:** was jetzt zu tun ist, während des Flashens der laufende Vorgang, bei Fehlern die Meldung in Rot.
+- **Hilfe** unten links öffnet die ausführlichen Erklärungen, **Abbrechen** erscheint während des Flashens.
+
+Rechts stehen nur die Knöpfe, oben rechts wechselst du zwischen **N8 installieren** und **Original** (Abschnitt 16).
 
 1. **N8-Firmware:** „Neueste von GitHub“ lädt die aktuelle Version für beide Chips. Alternativ eigene Dateien wählen
    (`N8-GD-88-A-…-nocodec.bin`, `N8-GD-88-B-…-nocodec.bin`).
@@ -600,7 +616,8 @@ Linux mit laufendem BlueZ (`bluetoothd`).
 
 ## 16. Zurück zur Original-Firmware
 
-Im CPS unter *Firmware flashen* steht unten der Block **Zurück zur Original-Firmware (voller Flash)**:
+Im CPS unter *Firmware flashen* oben rechts auf **Original** umschalten. Das Display zeigt dann die gewählten
+Original-Dateien als „neu“, rechts stehen die Knöpfe:
 
 1. **Original A …** wählt die A-Datei (`B49E.D64.…`), **Original B …** die B-Datei (`B49C.D64.…`) aus dem
    Firmware-Paket von radioddity.com. Der CPS erkennt die bekannten Versionen an der Prüfsumme und lässt keine Datei auf
@@ -616,6 +633,8 @@ außerhalb und bleiben unverändert. Darum kommst du jederzeit wieder in den Upd
 **Symbole und Schriften der Original-Firmware** liegen im Datenspeicher des Geräts, nicht in der Firmware-Datei. Die
 N8-Firmware beschreibt dort nur ihren eigenen Bereich (4 MB am Ende); die Werksdaten liegen weit darunter und werden
 nie angefasst. Nach dem Zurücksetzen hat die Original-Firmware ihre Symbole, Schriften und ihr Startbild unverändert.
+
+![Zurück zur Original-Firmware](../../screenshots/cps-firmware-original.png)
 
 ## 17. Fehlerbehebung
 

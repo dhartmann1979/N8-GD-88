@@ -22,7 +22,7 @@ import 'ui/pages_firmware.dart';
 import 'ui/pages_system.dart';
 import 'ui/theme.dart';
 
-const appVersion = '26.12.3';
+const appVersion = '26.12.4';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -243,14 +243,14 @@ class N8Header extends StatelessWidget {
   const N8Header({super.key, this.subtitle = '', this.trailing = const []});
   @override
   Widget build(BuildContext context) => Container(
-    height: 56,
+    height: 48,
     padding: const EdgeInsets.symmetric(horizontal: 16),
     decoration: const BoxDecoration(
       color: Color(0xFF0E1424),
       border: Border(bottom: BorderSide(color: n8Blue, width: 2)),
     ),
     child: Row(children: [
-      Image.asset('assets/n8_logo.png', height: 30, filterQuality: FilterQuality.medium),
+      Image.asset('assets/n8_logo.png', height: 26, filterQuality: FilterQuality.medium),
       const SizedBox(width: 14),
       const Text('GD-88 CPS', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
       if (subtitle.isNotEmpty) ...[
@@ -407,9 +407,9 @@ class _ShellState extends State<Shell> {
           Expanded(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
-                width: 250,
+                width: 228,
                 decoration: const BoxDecoration(color: Color(0xFF0E1424), border: Border(right: BorderSide(color: n8Line))),
-                child: ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+                child: ListView(padding: const EdgeInsets.symmetric(vertical: 6), children: [
                   for (final g in navTree)
                     if (g.items.length == 1)
                       _leaf(g.items.first, 0)
@@ -453,7 +453,9 @@ class _ShellState extends State<Shell> {
       ),
       child: ListTile(
         dense: true,
-        contentPadding: EdgeInsets.only(left: 12.0 + depth * 18, right: 8),
+        contentPadding: EdgeInsets.only(left: 12.0 + depth * 14, right: 8),
+        horizontalTitleGap: 10,
+        minLeadingWidth: 20,
         leading: Icon(i.icon, size: 18, color: sel ? n8Blue : n8Dim),
         title: Text(i.label, style: TextStyle(color: sel ? n8Blue : null)),
         onTap: () => go(i.id),

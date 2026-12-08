@@ -33,6 +33,8 @@ Unter *Firmware flashen*:
 4. Dieselbe Taste lange drücken, bis **IAP_B** steht. „Chip B flashen“.
 5. Aus- und einschalten: Das N8-Startbild erscheint.
 
+Das Display links zeigt dabei Anschluss, Version alt → neu, Fortschritt je Chip und den nächsten Schritt.
+
 ![Firmware flashen](../../screenshots/cps-firmware.png)
 
 ## 3. Codeplug lesen
@@ -67,7 +69,7 @@ Codeplug als Projekt.
 | `#` lang | Sprechziel bei DMR wählen |
 
 Oben in der Statuszeile steht, was gilt: **RUHE/RX/TX**, **FM/DMR**, **AFU** oder **FREI**, GPS-Satelliten und Akku.
-Unten das Messfeld: **S** für die Feldstärke (der schmale graue Balken darunter ist der Rauschpegel), **BER** für die Qualität eines DMR-Rufs, **MIC** für deinen
+Unten das Messfeld: **S** für die Feldstärke (der Balken zeigt nur Stationen; ohne Station zeigt der schmale graue Balken darunter den Rauschpegel, beim Empfang steht er auf 0), **BER** für die Qualität eines DMR-Rufs, **MIC** für deinen
 Mikrofonpegel. Was jede Anzeige bedeutet, erklärt das [Handbuch, Abschnitt 2](README.md#2-das-display-erklärt).
 
 Die Betriebsart schaltest du am Gerät mit der Kachel **Betriebsart** im Menü um.

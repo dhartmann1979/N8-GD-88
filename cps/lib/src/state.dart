@@ -24,6 +24,9 @@ class AppState extends ChangeNotifier {
   /// Bluetooth: Name des gewählten Adapters (zur Anzeige)
   String? bleName;
 
+  /// Firmware im Funkgerät, zuletzt über „Verbindung prüfen“ oder die Flash-Seite abgefragt (null: unbekannt)
+  String? radioFw;
+
   /// Gewählter Anschluss ist Bluetooth
   bool get isBle => port?.startsWith('ble:') ?? false;
 
@@ -34,12 +37,18 @@ class AppState extends ChangeNotifier {
   }
 
   void setPort(String? p, {String? bleName}) {
+    if (p != port) radioFw = null;
     port = p;
     if (p != null) db.setSetting('port', p);
     if (bleName != null) {
       this.bleName = bleName;
       db.setSetting('ble_name', bleName);
     }
+    notifyListeners();
+  }
+
+  void setRadioFw(String? fw) {
+    radioFw = fw;
     notifyListeners();
   }
 

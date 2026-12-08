@@ -10,13 +10,13 @@
 #include <stdint.h>
 
 #define METER_Q			256	// one segment
-#define METER_RISE_MS		20	// time constant up: 70 % of the way in a frame at 20 a second
+#define METER_RISE_MS		15	// time constant up: 70 % of the way in a frame at 30 a second
 #define METER_FALL_MS		180	// time constant down
 #define METER_FALL_MIN_QS	(2 * METER_Q)	// ... and at least 2 segments a second, so it settles
 #define METER_SNAP_Q		(METER_Q / 16)	// closer than this is there (under a pixel of a segment)
 #define METER_PEAK_HOLD_MS	1000	// the peak mark stays this long
 #define METER_PEAK_FALL_QS	(6 * METER_Q)	// then sinks 6 segments a second
-#define METER_FRAME_MS		50	// the UI's shortest frame (ui.c FRAME_MIN_MS)
+#define METER_FRAME_MS		33	// the frame while a meter moves: 30 a second (ui.c FRAME_METER_MS)
 #define METER_DT_MAX_MS		(2 * METER_FRAME_MS)	// a longer pause (a still screen, another screen) counts as this:
 						// a reading that comes after it still moves the bar
 

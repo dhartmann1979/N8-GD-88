@@ -19,14 +19,14 @@ class PageFrame extends StatelessWidget {
   const PageFrame({super.key, required this.title, required this.children, this.actions = const []});
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(16),
     children: [
       Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+        Expanded(child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
         ...actions,
       ]),
-      const SizedBox(height: 16),
-      ...children.expand((w) => [w, const SizedBox(height: 16)]),
+      const SizedBox(height: 12),
+      ...children.expand((w) => [w, const SizedBox(height: 12)]),
     ],
   );
 }
@@ -38,12 +38,12 @@ class BlockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
     if (c.maxWidth < 800) {
-      return Column(children: children.expand((w) => [w, const SizedBox(height: 16)]).toList()..removeLast());
+      return Column(children: children.expand((w) => [w, const SizedBox(height: 12)]).toList()..removeLast());
     }
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(width: 16),
+          if (i > 0) const SizedBox(width: 12),
           Expanded(child: children[i]),
         ],
       ]),
@@ -185,6 +185,7 @@ class _ConnectPageState extends State<ConnectPage> {
         if (t.retries > 2 && s.bleChunk > 20) text += '\nViele Wiederholungen: stelle die Stückgröße kleiner.';
       }
       setState(() => result = text);
+      s.setRadioFw(info.git);
       s.log('Verbindung geprüft (${s.portLabel}): ${info.git}');
     } catch (e) {
       setState(() => result = '$e');

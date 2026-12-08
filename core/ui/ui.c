@@ -16,6 +16,7 @@
 #include "ui.h"
 #include "ui_app.h"
 #include "ui_screens.h"
+#include "meter_ballistics.h"
 #include "ui_svc.h"
 #include "input/input.h"
 #include "radio/radio.h"
@@ -40,6 +41,9 @@
 
 #define SPLASH_MS		1000
 #define FRAME_MIN_MS		50	// at most 20 redraws a second
+// N8: while Home's meter moves (ui_meter_moving), 30 a second, so it runs smoothly; only its rows change, and the flush
+// sends only the rows that changed (meter_ballistics.h METER_FRAME_MS)
+#define FRAME_METER_MS		METER_FRAME_MS
 // Keys still waiting put a redraw off, so a burst of keys costs one: a changed list repaints most of a large panel
 // (a full frame of a 240x320 panel on an 8-bit bus costs tens of ms). Not longer than this, so the screen keeps up
 // with a held key
@@ -170,7 +174,8 @@ static void ui_task(void *arg)
 	radio_active_ms = hal_millis();
 	for (;;) {
 		uint32_t now = hal_millis();
-		uint32_t wait = gfx_pass_wait_ms(dirty, gfx_held(now), now - last_draw, FRAME_MIN_MS, 100);
+		uint32_t frame_ms = ui_meter_moving() ? FRAME_METER_MS : FRAME_MIN_MS;
+		uint32_t wait = gfx_pass_wait_ms(dirty, gfx_held(now), now - last_draw, frame_ms, 100);
 		ui_rest();
 		// Nothing queued and a wait: input_next blocks until a key or the time-out, and the idle task gets in
 		bool rests = wait != 0 && !input_pending();
@@ -209,7 +214,7 @@ static void ui_task(void *arg)
 			radio_active_ms = now;
 		set_backlight(backlight_target(now));
 
-		if (dirty && have_fb && now - last_draw >= FRAME_MIN_MS && !gfx_held(now) &&
+		if (dirty && have_fb && now - last_draw >= frame_ms && !gfx_held(now) &&
 		    (!input_pending() || now - last_draw >= FRAME_DEFER_MS)) {
 			dirty = false;
 			last_draw = now;

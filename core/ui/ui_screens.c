@@ -1612,10 +1612,10 @@ static int n8_pos_x(int bx, int pitch, int gap, int gap_at, int seg, int32_t p)
 	return bx + i * pitch + (gap_at >= 0 && i >= gap_at ? gap : 0) + (int)((p % METER_Q) * (pitch - 1) / METER_Q);
 }
 
-// `floor_dbm` (0 none): the receiver's floor, the channel's noise with no carrier. The S meter of a full panel shows it
-// in a narrow lane under the bar, a quarter of its height, so the signal reads against the noise it stands on. It
-// takes the place of the strip's strength bars, which N8 Home leaves out. The full S meter and its lane move as an
-// analog meter does (n8_anim): the bar to the dB between its segments, with a peak mark
+// The full S meter splits the strength: its bar shows a station (live), the narrow lane under it, a quarter of its
+// height, the noise with no station (the reading then, else `floor_dbm`, the receiver's learned floor; 0 none). It
+// takes the place of the strip's strength bars, which N8 Home leaves out. Bar and lane move as an analog meter does
+// (n8_anim): to the dB between the segments, the bar with a peak mark
 static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t dbm, uint16_t e4, uint8_t mic, bool live,
 		     int16_t floor_dbm)
 {
@@ -1676,7 +1676,7 @@ static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t db
 		lit = n8_s_lit(dbm);
 		amber = 9;
 		red = 11;
-		if (dbm == 0)
+		if (dbm == 0 || (!compact && !live))	// the full meter reads a station only: the noise is the lane's
 			sb_str(&b, "--");
 		else
 			sb_s_unit(&b, dbm);
@@ -1706,7 +1706,8 @@ static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t db
 	int lane = 0;
 	bool moves = kind == N8_METER_S && !compact;
 	if (moves) {
-		if (meter_ballistics_step(&n8_anim.s, n8_s_pos(dbm), n8_anim.now))
+		// The bar shows a station only (a call, a carrier, the monitor); with none it falls back to empty
+		if (meter_ballistics_step(&n8_anim.s, live ? n8_s_pos(dbm) : 0, n8_anim.now))
 			n8_anim.moving = true;
 		pos = n8_anim.s.pos;
 		peak = n8_anim.s.peak;
@@ -1738,11 +1739,13 @@ static void n8_meter(int x, int y, int w, bool compact, uint8_t kind, int16_t db
 		int px = n8_pos_x(bx, pitch, gap, gap_at, seg, peak);
 		gfx_fill(px > bx + 1 ? px - 2 : bx, by, 2, bh, peak_c);
 	}
-	// The noise lane: one bar on the S scale up to the floor, at least half a segment once it is known, so "known and
-	// low" shows; it moves as the S bar does
+	// The noise lane: one bar on the S scale up to the noise the receiver hears with no station (its reading now, else
+	// the learned floor), at least half a segment once it is known, so "known and low" shows; 0 while a station is
+	// heard, as the S bar has it then. It moves as the S bar does
 	if (lane) {
-		int32_t fp = floor_dbm != 0 ? n8_s_pos(floor_dbm) : 0;
-		if (floor_dbm != 0 && fp < METER_Q / 2)
+		int16_t noise = live ? 0 : dbm != 0 ? dbm : floor_dbm;
+		int32_t fp = noise != 0 ? n8_s_pos(noise) : 0;
+		if (noise != 0 && fp < METER_Q / 2)
 			fp = METER_Q / 2;
 		if (meter_ballistics_step(&n8_anim.floor, fp, n8_anim.now))
 			n8_anim.moving = true;
