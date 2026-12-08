@@ -9,7 +9,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart' show getCrc32;
 import 'package:crypto/crypto.dart' show sha256;
 
 class CodecError implements Exception {
@@ -164,7 +163,25 @@ Uint8List moveCode(Uint8List code, CodecMap m, int newRun) {
   return out;
 }
 
-int _crc(List<int> data, [int crc = 0]) => getCrc32(data, crc);
+int _crc(List<int> data, [int crc = 0]) => crc32(data, crc);
+
+/// CRC-32 (IEEE 802.3, wie zlib), fortsetzbar über [crc]. Eigene Umsetzung statt des archive-Pakets, das nur dafür
+/// eingebunden war
+int crc32(List<int> data, [int crc = 0]) {
+  var c = crc ^ 0xFFFFFFFF;
+  for (final b in data) {
+    c = _crcTable[(c ^ b) & 0xFF] ^ (c >>> 8);
+  }
+  return c ^ 0xFFFFFFFF;
+}
+
+final List<int> _crcTable = List<int>.generate(256, (n) {
+  var c = n;
+  for (var k = 0; k < 8; k++) {
+    c = (c & 1) != 0 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+  }
+  return c;
+}, growable: false);
 
 /// slot_bytes: Kopf (128 Bytes), Code (auf die Laufadresse des Boards verschoben), Tabellen, Relokationsliste
 Uint8List slotBytes(CodecData d, String board, CodecProfile p, Uint8List code, Uint8List tables, {List<CodecMap>? maps}) {

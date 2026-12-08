@@ -69,7 +69,9 @@ jobs:
         shell: bash
         run: |
           flutter pub get
-          flutter build ${{ matrix.target }} --release
+          # Die Debug-Symbole kommen nicht ins Paket (etwa 1,5 MB kleiner); Stacktraces bleiben lesbar, weil nicht
+          # verschleiert wird
+          flutter build ${{ matrix.target }} --release --split-debug-info=build/symbols
       - name: Paket (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

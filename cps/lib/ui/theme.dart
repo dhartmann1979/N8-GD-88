@@ -25,6 +25,8 @@ ThemeData n8Theme() {
   );
   return ThemeData(
     useMaterial3: true,
+    // Kompakt: Knöpfe, Listen und Felder etwas niedriger, damit mehr ohne Scrollen ins Fenster passt
+    visualDensity: VisualDensity.compact,
     colorScheme: scheme,
     scaffoldBackgroundColor: n8Bg,
     dividerColor: n8Line,
@@ -76,7 +78,7 @@ class N8Block extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -85,7 +87,7 @@ class N8Block extends StatelessWidget {
             Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             ...actions,
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           child,
         ],
       ),
@@ -100,7 +102,7 @@ class N8Note extends StatelessWidget {
   const N8Note(this.text, {super.key, this.color = n8Blue, this.icon = Icons.info_outline});
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.10),
       border: Border.all(color: color.withValues(alpha: 0.6)),

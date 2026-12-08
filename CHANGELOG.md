@@ -4,9 +4,14 @@
 
 ## v26.12.4 – 08.12.2026
 
-S-Balken nur für Stationen, Rauschpegel nur im schmalen Balken darunter, Anzeige noch flüssiger.
+Firmware: Der große S-Balken zeigt nur noch Stationen, der Rauschpegel steht nur im schmalen Balken darunter und
+fällt beim Empfang auf 0, die Anzeige läuft mit 30 Bildern pro Sekunde noch flüssiger. CPS: Die Seite *Firmware
+flashen* passt ohne Scrollen ins Fenster und zeigt alles Wichtige auf einem Display im N8-Stil, die ganze Oberfläche
+ist kompakter und das Programmpaket kleiner.
 
-### Geändert
+### Firmware: S-Meter und Rauschbalken
+
+#### Geändert
 
 - **Der S-Balken zeigt nur noch Stationen.** Er füllt sich, sobald eine Station zu hören ist: ein DMR-Ruf, ein
   FM-Träger, der die Rauschsperre öffnet, oder das, was du mit der Monitor-Taste öffnest. Ist nichts zu hören, ist er
@@ -23,11 +28,60 @@ S-Balken nur für Stationen, Rauschpegel nur im schmalen Balken darunter, Anzeig
 - Wie bisher gilt das nur für das große S-Meter des oberen Kanals. Das kleine S-Meter des unteren Kanals im
   Zweikanal-Betrieb sowie BER und MIC bleiben unverändert.
 
-### Tests und Doku
+#### Tests und Doku
 
 - Zwei neue Abläufe im Anzeige-Test: ohne Station bleibt der S-Wert leer, mit Station zeigt er den Pegel.
 - Handbuch (Abschnitt 2.3 und Legenden), Kurzanleitung, Spezifikation `docs/spec/ui.md` und alle Bildschirmfotos mit
   dem Messfeld neu.
+
+### CPS: Flash-Display und schlankere Oberfläche
+
+#### Neu
+
+- **Flash-Display.** Links auf der Flash-Seite steht ein Display im Stil der N8-Firmware, eigenständig gezeichnet und
+  kein Nachbau eines Geräts:
+  - **Statuszeile** in N8-Blau mit Zustand (BEREIT, IAP, FERTIG, FEHLER), Anschluss und Modus (N8 oder ORIGINAL).
+    Ohne Anschluss oder bei Bluetooth wird die Anschlussangabe rot, denn geflasht wird nur mit dem Kabel.
+  - **GERÄT:** die Firmware im Funkgerät. Der Knopf „Abfragen“ fragt die laufende N8-Firmware, auch „Verbindung
+    prüfen“ trägt die Version ein. Das CPS ordnet den gemeldeten Commit dem passenden Release auf GitHub zu, z. B.
+    `v26.12.2 · b85157e4`; ohne Netz bleibt es beim Commit.
+  - **Chip A (Hauptchip) und Chip B (Empfänger)** je mit Version alt → neu, Zustand (OFFEN, BEREIT, WARTE, LÖSCHT,
+    SCHREIBT, FERTIG, FEHLER) und Fortschrittsbalken aus Segmenten wie das S-Meter, mit Prozentangabe.
+  - **CODEC:** der erkannte Codec-Spender, gelb, solange die A-Datei fehlt.
+  - **NÄCHSTER SCHRITT:** sagt jederzeit, was als Nächstes zu tun ist (Kabel wählen, Dateien laden, IAP_A bzw. IAP_B
+    einstellen, Chip flashen, aus- und einschalten). Während des Flashens steht dort der laufende Vorgang, nach einem
+    Fehler die Meldung in Rot. Die letzte Meldung („Release v26.12.4 geladen“) steht klein darüber.
+  - **Softkey-Zeile** mit „Hilfe“ und, während des Flashens, „Abbrechen“.
+- **Version neuer Dateien.** Bei eigenen Dateien liest das CPS die Version aus dem Dateinamen
+  (`N8-GD-88-A-v26.12.4-nocodec.bin` → `v26.12.4`), beim Download vom Release.
+
+#### Geändert
+
+- **Flash-Seite ohne Scrollen.** Statt sechs Blöcken mit langen Texten untereinander stehen rechts nur noch die vier
+  Schritte mit ihren Knöpfen (Firmware, Codec-Spender, Chip A, Chip B). Auf schmalen Fenstern rücken sie in zwei
+  Spalten unter das Display. Die Schrift des Displays wächst mit dem Fenster.
+- **Zurück zur Original-Firmware** ist kein eigener Block am Seitenende mehr, sondern ein Umschalter oben rechts
+  („N8 installieren“ / „Original“). Display und Ablauf sind dieselben, die Funktion ist unverändert.
+- **Erklärungen hinter „Hilfe“.** Die ausführlichen Texte (Sicherung vorher, Codec-Spender, Update-Modus, voller Flash,
+  Symbole und Startbild) stehen vollständig im Hilfe-Fenster. Auf der Seite bleibt nur ein kurzer Hinweis zur
+  Sicherung.
+- **Kompaktere Oberfläche überall:** Kopfzeile 48 statt 56 Pixel hoch, Seitenleiste 228 statt 250 Pixel breit,
+  kleinere Abstände zwischen und in den Blöcken, kompakte Dichte für Knöpfe, Listen und Felder. So passt auf jeder
+  Seite mehr ins Fenster.
+
+#### Kleiner
+
+- **Paket `archive` entfernt.** Es war nur für eine CRC-32-Prüfsumme eingebunden; die rechnet das CPS jetzt selbst
+  (geprüft gegen den Prüfwert von zlib). Damit fallen auch `posix` und eine Abhängigkeit weniger beim Bauen weg.
+- **Debug-Symbole außerhalb des Pakets.** Die Builds laufen mit `--split-debug-info`: Der App-Code (`libapp.so`) ist
+  unter Linux 6,6 statt 8,1 MB groß, das ganze Paket etwa 27 statt 29 MB. Fehlermeldungen bleiben lesbar.
+
+#### Tests
+
+- Neue Widget-Tests: Die Flash-Seite passt auf 1140×812, 1000×600 und 820×640 Pixel ohne Scrollen und ohne
+  Überlauf, in beiden Modi. Das Display zeigt Fortschritt, Zustände und Abbrechen richtig. Versionen aus Dateinamen
+  und die Zuordnung Commit → Release sind getestet, die neue CRC-32 gegen den Prüfwert.
+
 
 ## v26.12.3 – 07.12.2026
 

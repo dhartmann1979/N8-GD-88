@@ -403,7 +403,20 @@ Passwort setzen, ändern oder entfernen geht später unter *System › Datenbank
 
 ## 9. Firmware flashen
 
-Im CPS unter *Firmware flashen*:
+Die Seite *Firmware flashen* passt ganz ins Fenster, ohne Scrollen. Links zeigt ein **Display im N8-Stil** alles, was
+beim Flashen zählt:
+
+- **Statuszeile:** Zustand (BEREIT, IAP, FERTIG, FEHLER), der gewählte Anschluss und ob du N8 installierst oder die
+  Original-Firmware zurückschreibst. Bei Bluetooth oder ohne Anschluss wird die Angabe rot.
+- **GERÄT:** die Firmware im Funkgerät. „Abfragen“ fragt die laufende N8-Firmware nach ihrer Version, „Verbindung
+  prüfen“ trägt sie ebenfalls ein. Ein Release erkennt das CPS am Commit und zeigt z. B. `v26.12.2 · b85157e4`.
+- **A Hauptchip / B Empfänger:** Version alt → neu, Zustand (OFFEN, BEREIT, WARTE, LÖSCHT, SCHREIBT, FERTIG, FEHLER)
+  und ein Fortschrittsbalken in Segmenten wie das S-Meter.
+- **CODEC:** der erkannte Codec-Spender, gelb, solange er fehlt.
+- **NÄCHSTER SCHRITT:** was jetzt zu tun ist, während des Flashens der laufende Vorgang, bei Fehlern die Meldung in Rot.
+- **Hilfe** unten links öffnet die ausführlichen Erklärungen, **Abbrechen** erscheint während des Flashens.
+
+Rechts stehen nur die Knöpfe, oben rechts wechselst du zwischen **N8 installieren** und **Original** (Abschnitt 16).
 
 1. **N8-Firmware:** „Neueste von GitHub“ lädt die aktuelle Version für beide Chips. Alternativ eigene Dateien wählen
    (`N8-GD-88-A-…-nocodec.bin`, `N8-GD-88-B-…-nocodec.bin`).
@@ -603,7 +616,8 @@ Linux mit laufendem BlueZ (`bluetoothd`).
 
 ## 16. Zurück zur Original-Firmware
 
-Im CPS unter *Firmware flashen* steht unten der Block **Zurück zur Original-Firmware (voller Flash)**:
+Im CPS unter *Firmware flashen* oben rechts auf **Original** umschalten. Das Display zeigt dann die gewählten
+Original-Dateien als „neu“, rechts stehen die Knöpfe:
 
 1. **Original A …** wählt die A-Datei (`B49E.D64.…`), **Original B …** die B-Datei (`B49C.D64.…`) aus dem
    Firmware-Paket von radioddity.com. Der CPS erkennt die bekannten Versionen an der Prüfsumme und lässt keine Datei auf
@@ -619,6 +633,8 @@ außerhalb und bleiben unverändert. Darum kommst du jederzeit wieder in den Upd
 **Symbole und Schriften der Original-Firmware** liegen im Datenspeicher des Geräts, nicht in der Firmware-Datei. Die
 N8-Firmware beschreibt dort nur ihren eigenen Bereich (4 MB am Ende); die Werksdaten liegen weit darunter und werden
 nie angefasst. Nach dem Zurücksetzen hat die Original-Firmware ihre Symbole, Schriften und ihr Startbild unverändert.
+
+![Zurück zur Original-Firmware](../../screenshots/cps-firmware-original.png)
 
 ## 17. Fehlerbehebung
 

@@ -66,7 +66,8 @@
 **N8-GD-88 CPS** (Flutter-App für Windows, Linux und macOS):
 
 - **Firmware flashen** über den Update-Modus des Herstellers (IAP_A, IAP_B): neueste Version direkt von GitHub laden
-  oder eigene Datei wählen. Der Sprach-Codec wird **auf deinem Rechner** aus deiner Original-Firmware (A-Datei) eingesetzt
+  oder eigene Datei wählen. Die Seite passt ohne Scrollen ins Fenster: Ein Display im N8-Stil zeigt Anschluss,
+  Version alt → neu, Chip A/B mit Fortschritt und den nächsten Schritt. Der Sprach-Codec wird **auf deinem Rechner** aus deiner Original-Firmware (A-Datei) eingesetzt
   und nie mitgeliefert.
 - **Zurück zur Original-Firmware** mit vollem Flash: A- und B-Datei des Herstellers wählen, das CPS prüft sie an der
   Prüfsumme und schreibt den ganzen 1-MB-Bereich jedes Chips neu. Nichts von N8 bleibt stehen.

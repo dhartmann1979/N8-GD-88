@@ -15,6 +15,13 @@ void main() {
   final data = CodecData.fromJson(File('assets/codec_gd88.json').readAsStringSync());
   final vectors = jsonDecode(File('test/codec_vectors.json').readAsStringSync()) as List;
 
+  test('crc32 matches zlib (check value and continuation)', () {
+    final msg = ascii.encode('123456789');
+    expect(crc32(msg), 0xCBF43926);
+    expect(crc32([]), 0);
+    expect(crc32(msg.sublist(4), crc32(msg.sublist(0, 4))), 0xCBF43926);
+  });
+
   test('codec data: GD-88 A and B layouts, 9 stock files, 9 maps', () {
     expect(data.boards.keys, containsAll(['gd88', 'gd88b']));
     expect(data.profiles.length, 9);

@@ -33,6 +33,8 @@ Unter *Firmware flashen*:
 4. Dieselbe Taste lange drücken, bis **IAP_B** steht. „Chip B flashen“.
 5. Aus- und einschalten: Das N8-Startbild erscheint.
 
+Das Display links zeigt dabei Anschluss, Version alt → neu, Fortschritt je Chip und den nächsten Schritt.
+
 ![Firmware flashen](../../screenshots/cps-firmware.png)
 
 ## 3. Codeplug lesen

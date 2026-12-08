@@ -20,5 +20,5 @@ N8-Firmware. Bedienung: [../docs/anleitung/de](../docs/anleitung/de/README.md).
 flutter pub get
 make -C ../tests/host cpsSim      # für test/cps_sim_test.dart
 flutter test
-flutter build linux               # windows / macos auf dem jeweiligen System
+flutter build linux --release --split-debug-info=build/symbols   # windows / macos auf dem jeweiligen System
 ```
